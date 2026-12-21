@@ -632,3 +632,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   notice is put on top again. Adapted: valinet's frame rate box is not on this branch (removed 2026-12-24), so its
   restore and its two test cases are left out; a stub libavutil/log.h added for the test (Lite's FFmpeg log calls, PR
   205). Host tests: new test_volume_host 26 of 26 with sanitizers. Not tried on a car.
+- nbt_decoder: the volume popup's redraw under the stability notice uses vol_blit too, from valinet/nbt-aacp 058bdbee
+  (willytheazn): the same loop, now in one place, no change in what is drawn. Clean pick. Host tests: test_volume_host
+  26 of 26. Not tried on a car.
