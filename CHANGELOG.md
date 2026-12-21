@@ -266,7 +266,7 @@ switched on.
 
 - The logs in RAM can no longer fill it: each is cut back past 256 KB, only the newest 3 session logs of a kind stay,
   the two lines per MOST message in `nbt-cluster.log` and repeated decoder and FFmpeg errors are gone. `logs-off` in
-  the package turns every log off (no menu switch yet): host.
+  the package (Advanced > Logging > "Turn off all logs") turns every log off: host.
 - Save logs also takes `wifi.log`, `iapgate.log`, the watchdog report and the newest freeze snapshots, and its ZIP
   appears under its name only when it is complete.
 - The current offered to the iPhone and its power updates are in the log; times on the cluster's arrow lines.
@@ -293,8 +293,8 @@ switched on.
   environment), as RX already was: nbt_cluster sends one message per drawing command, which was about 0.5 to 6 MB an
   hour while guiding. nbt_decoder logs a run of VideoFrame / VideoRenderFrame failures as its first 3 and every 500th
   (the 5 s stats line counts them all), and FFmpeg's own messages as errors only, the first 50 and every 1000th.
-  **`logs-off`** in the package (`touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/logs-off`, read at the next start of
-  the service): native_service sends every program's log to /dev/null except `switch.log` (it reads it), boot.sh
+  **Advanced > Logging > "Turn off all logs \*"** (`logs-off` in the package, read at the next start of the service;
+  "Enable persistent logging" is greyed out while it is ticked): native_service sends every program's log to /dev/null except `switch.log` (it reads it), boot.sh
   sends native.log and nbt-cluster.log there too and starts neither persistent logging, gpu-watch nor the copies into
   `logs/`, and the plugin's and the audio shim's logs stop (`/fs/ram3/nbt-aa-logs-off`). `nbt-aa-boot.log` stays: the
   installer reads the version from it. With it, "Save diagnostic logs" has almost nothing to save.
