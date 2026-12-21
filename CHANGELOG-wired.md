@@ -297,6 +297,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   The option was for iPhones that left USB right after the 1000 mA offer on some cars (JayJay #157, #162, #35).
   carplay.500ma stays in Reset's list, so Reset still deletes it after an older install. Host tests 45 of 57 as
   before, cp_iap2.c compiles here with no message, the menu file parses and the texts build.
+
+## 2026-12-25
+
 - Build fix (audit 2026-12-25, owner: fix all 8): the boot service's refusal next to valinet's build (aa_service.h,
   aa_svc_refused_next_to_other) searched srm.cfg with strstr, which the loader is not allowed to import (build_qnx.py
   LOADER_IMPORTS), so check_loader() stopped every QNX build. It now uses a small search of its own (aa_svc_holds,
@@ -435,3 +438,11 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   cuts switch.log and query.log, which native_service reads to tell an Android phone. With every log at most 256 KB
   and 3 sessions of a kind, ours stay well under the overall limit, which now only cuts if a writer outruns the 5 s;
   both only shorten, so they never undo each other. Host-tested (test_ram_logs_host).
+- Android Auto sound: the gain limiter's state comes to rest, and the writer keeps its pace with a slow mix, from
+  valinet/nbt-aacp 07fe5fa (zikson). After Audio gain had been above 0 dB, the limiter's envelopes (and the crossover in
+  silence above 0 dB) decayed into the double's subnormal range and stayed there, a microcode assist on x87 in every
+  frame, and about 30 s later the main writer fell behind the phone for good: stutter. A state below 1e-20 is now 0
+  (an envelope below 16000 does nothing, so the sound is byte for byte the same), and the next package is timed from
+  GetBuffer, before the mix. Applied without changes. Host tests: test_aa_audio_host 18 of 18 (3 of them failed
+  before), all others as before. Not built with qcc or tried on a car.
+- This file gets a 2026-12-25 heading: the entries from the loader's strstr fix on are from that day.
