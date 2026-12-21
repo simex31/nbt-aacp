@@ -625,3 +625,10 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   40). iAP2's EndCall (0x415c) takes the action as parameter 0 and the call's UUID as parameter 1; we sent them the other
   way round and the iPhone rang on. Clean pick. Host tests: the CarPlay host tests (run with all of them before the push);
   cp_iap2.c checked for syntax. Not tried on a car.
+- The volume popup no longer leaves a hole in the trip box under it, from valinet/nbt-aacp 0d0f8957 (willytheazn). When
+  the popup moved or went it wrote transparent pixels over its whole rectangle, its round corners too, so the trip box
+  under it lost those parts until its next redraw, and the stability notice could end up under it. Now only its own
+  pixels are laid on (vol_blit), the box's covered part is put back when it moves or goes (vol_wipe, vol_restore), and the
+  notice is put on top again. Adapted: valinet's frame rate box is not on this branch (removed 2026-12-24), so its
+  restore and its two test cases are left out; a stub libavutil/log.h added for the test (Lite's FFmpeg log calls, PR
+  205). Host tests: new test_volume_host 26 of 26 with sanitizers. Not tried on a car.
