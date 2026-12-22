@@ -641,3 +641,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   BCL. Which Windows build first formats FAT32 over 32 GB is valinet's claim, not checked here; where it is wrong the
   format fails with that message and nothing else changes. Tests: installer tests (run before the push). Not tried on
   Windows here.
+- Installer: a cable pulled out during an action gives one message that says what to do (check the cable and the
+  ignition, start the same action again), from valinet/nbt-aacp 1c98b0b0 (Nagaraaa). Before it showed "Error:
+  TimeoutError:" or "SSH session not active" and a traceback on the command line, and a last command cut off counted as
+  done, so uninstall said "removed" and "Save diagnostic logs" said "saved". A command that runs past its time limit
+  now gives the same message. Clean pick; the reboot keeps its own channel and is not affected. Tests:
+  test_installer_guard all passed (its new cut-cable cases too), test_hutool_unlock all passed.
