@@ -647,3 +647,10 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   done, so uninstall said "removed" and "Save diagnostic logs" said "saved". A command that runs past its time limit
   now gives the same message. Clean pick; the reboot keeps its own channel and is not affected. Tests:
   test_installer_guard all passed (its new cut-cable cases too), test_hutool_unlock all passed.
+- Installer: "Save diagnostic logs" removes personal data from the zip, from valinet/nbt-aacp d656bf7a (Nagaraaa; the
+  idea and first rules from Kammelleon's 32909da). Street names, phone names and numbers, device addresses (the maker's
+  first three bytes stay), the Wi-Fi name, positions, pairing ids and the VIN are replaced on the PC while saving, and
+  privacy.txt in the zip lists the places; the head unit's files stay as they are, and text inside hex dumps is not
+  found. Adapted: Lite's zip has no media.txt, so that part is left out and the test counts 5 places instead of 6; Lite's
+  "logging was off" note stays. Tests: test_installer_guard all passed (its new scrub and zip cases too),
+  test_hutool_unlock all passed.

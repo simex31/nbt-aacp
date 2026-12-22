@@ -62,6 +62,8 @@ that is in it too), then the guards and hooks. Removing valinet's files stops va
 still installed (the question says so); BimmerConnect Lite does not install next to it anyway. The hooks in valinet's
 own slot folders stay (nothing loads them without the guard; its uninstall removes them). Likewise **Remove HU Tool
 unlock** keeps a plugin's line in `srm.cfg` and takes out only HU Tool's.
+Street names, phone names and numbers, device addresses, the Wi-Fi name and the VIN are removed from it where the
+installer knows them (`privacy.txt` in the zip lists the places); still look through the zip before you post it.
 
 ## Slots and the USB stick
 
