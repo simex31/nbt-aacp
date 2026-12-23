@@ -635,3 +635,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - nbt_decoder: the volume popup's redraw under the stability notice uses vol_blit too, from valinet/nbt-aacp 058bdbee
   (willytheazn): the same loop, now in one place, no change in what is drawn. Clean pick. Host tests: test_volume_host
   26 of 26. Not tried on a car.
+- Installer: "Format as FAT32" takes sticks over 32 GB (up to 2 TB) on Windows 11 24H2 and later (build 26100), with
+  format.com, from valinet/nbt-aacp db10c557 (Rainer Tok). Before, any stick over 32 GB was refused; it still is on older
+  Windows, and a format.com that refuses says to use a smaller stick or another formatter. Adapted: the volume label stays
+  BCL. Which Windows build first formats FAT32 over 32 GB is valinet's claim, not checked here; where it is wrong the
+  format fails with that message and nothing else changes. Tests: installer tests (run before the push). Not tried on
+  Windows here.
