@@ -132,8 +132,13 @@
 
 namespace {
 volatile sig_atomic_t g_stop = 0;
-// C linkage: what the C++ standard before C++17 asks of a signal handler (the code is the same)
-extern "C" void onSignal(int) { g_stop = 1; }
+}
+// C linkage, as the C++ standard before C++17 asks of a signal handler; at file scope and static, since a language
+// linkage inside an unnamed namespace still made a global onSignal
+extern "C" {
+static void onSignal(int) { g_stop = 1; }
+}
+namespace {
 const char* g_fifo = "/fs/ram3/nbt-aa-native/input.fifo";
 int g_fd = -1;
 pthread_mutex_t g_mx = PTHREAD_MUTEX_INITIALIZER;
@@ -4044,7 +4049,7 @@ int main(int argc, char** argv) {
             nbt::most::Msg m;
             m.dst = (uint16_t)v[0]; m.src = 0; m.fblock = (uint8_t)v[1]; m.inst = (uint8_t)v[2]; m.fkt = (uint16_t)v[3];
             m.opType = (uint8_t)v[4]; m.txType = v[5]; m.varTag = v[6]; m.varVal = v[7]; m.hdrTag = v[8];
-            for (size_t j = 0; k == 10 && hex[j] && hex[j + 1]; j += 2) { unsigned b; sscanf(hex + j, "%2x", &b); m.data.push_back((uint8_t)b); }
+            for (size_t j = 0; k == 10 && hex[j] && hex[j + 1]; j += 2) { unsigned b; if (sscanf(hex + j, "%2x", &b) != 1) break; m.data.push_back((uint8_t)b); }
             sends.push_back(m);
         }
         else if (!strcmp(argv[i], "--notify") && i + 1 < argc) {

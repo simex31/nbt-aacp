@@ -50,8 +50,13 @@
 
 namespace {
 volatile sig_atomic_t g_stop = 0;
-// C linkage: what the C++ standard before C++17 asks of a signal handler (the code is the same)
-extern "C" void onSignal(int) { g_stop = 1; }
+}
+// C linkage, as the C++ standard before C++17 asks of a signal handler; at file scope and static, since a language
+// linkage inside an unnamed namespace still made a global onSignal
+extern "C" {
+static void onSignal(int) { g_stop = 1; }
+}
+namespace {
 long long nowMs() { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000; }
 
 const uint16_t kKombi = 0x0101;
@@ -1060,7 +1065,8 @@ std::vector<uint8_t> rle32(const std::vector<uint32_t>& px) {
 // Everything is anti-aliased by coverage = distance to the shape edge. Edge pixels are blended over black and kept
 // opaque (the cluster background behind the top line is black; partial alpha is not proven on the cluster).
 uint32_t mixArgb(uint32_t a, uint32_t b, double t) {             // t = 0 -> a, 1 -> b
-    if (t <= 0) return a; if (t >= 1) return b;
+    if (t <= 0) return a;
+    if (t >= 1) return b;
     uint32_t r = 0xFF000000;
     for (int sh = 0; sh < 24; sh += 8) {
         const double ca = (a >> sh) & 0xff, cb = (b >> sh) & 0xff;

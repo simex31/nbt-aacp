@@ -417,7 +417,7 @@ inline void image(const Model& m, int g, P o, bool mirror, bool hud, Items& out)
             std::vector<P> v;
             for (size_t j = 0; j < p.parts[k].size(); ++j)
                 v.push_back(carrow::mk(o.x + (mirror ? -p.parts[k][j].x : p.parts[k][j].x), o.y + p.parts[k][j].y));
-            Item it;
+            Item it = Item();
             if (p.circle) {
                 if (m.fill[p.style] < 0) continue;
                 const carrow::Pt c = { (int)(16 * v[0].x) >> 4, (int)(16 * v[0].y) >> 4 };
@@ -645,7 +645,7 @@ inline Items lanes(const Display& s, const std::vector<bool>& take, int rowEnd =
         std::vector<P> r;
         r.push_back(carrow::mk(x, y - top)); r.push_back(carrow::mk(x + w, y - top));
         r.push_back(carrow::mk(x + w, y + bottom)); r.push_back(carrow::mk(x, y + bottom));
-        Item it; it.kind = kFill; it.colour = fillIndex(L[7]); it.size = 0; it.p = pixels(r); it.rgba = L[7];
+        Item it = Item(); it.kind = kFill; it.colour = fillIndex(L[7]); it.size = 0; it.p = pixels(r); it.rgba = L[7];
         out.push_back(it);
     }
     for (size_t i = 0; i < n; ++i) {   // the lanes: the dots of a cut one, the triangle of a recommended one

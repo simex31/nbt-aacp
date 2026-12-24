@@ -117,3 +117,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   never read are removed, so a full compile has no unused-function warning. Two comments now say what is true: the no-
   op video locks are safe because the car's video library queues every call to its own thread (not because there is
   one caller at a time), and `nbt_decoder_shared.h` says cp_screen.c only writes the keep-alive.
+- nbt_knob, nbt_cluster and nbt_key: the C-linkage signal handlers are now `static` and outside the unnamed namespace.
+  Inside it, `extern "C"` still made a global `onSignal` (the earlier change's comment said the code was the same; the
+  symbol was not). Three small fixes in the same files: a shape item starts with all its fields set (`Item it =
+  Item()`, the compiler warned that a fill's unused line field was read unset), `mixArgb`'s two `if`s are on two lines
+  (misleading-indentation warning), and nbt_knob's test option `--send` stops at a bad hex byte instead of sending an
+  unset one. The cluster's host stream test passes (56 checks).
