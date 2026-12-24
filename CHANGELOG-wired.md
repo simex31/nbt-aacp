@@ -191,3 +191,11 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   dropped these two required checks with the Cinemo picture path, which left only the HMI folder as the test, so an
   NBT Evo or another QNX unit with that folder could have been written to. No program of ours uses Cinemo; the files
   are only looked for.
+- BimmerConnect Lite is no longer installed next to valinet's nbt-aacp (owner 2026-12-24: both would start at boot and
+  fight over the phone's USB link, the iDrive controller, the audio source and the one video stream, and share
+  `srm.cfg`). The installer stops before writing anything when it finds valinet's folder (`NbtAndroidAutoRT`), plug-
+  in, update folder or boot hook, or an `srm.cfg` that loads valinet's hook, and says to uninstall that one first. The
+  wired-only build before the rename has the same names, so it counts too. The boot service refuses a staged install
+  (from a USB stick) the same way, so nothing is written there either. Host-checked: the boot service test has a new
+  case (56 checks, 0 failed), and the installer's check passes a clean unit and refuses both an old folder and an old
+  `srm.cfg`.

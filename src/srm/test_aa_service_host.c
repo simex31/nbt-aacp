@@ -15,6 +15,9 @@
 #define AA_SVC_PLUGIN ROOT "/var/opt/hmi/data/rw/Plugins/BimmerConnectLite"
 #define AA_SVC_PLUGINS_PARENT ROOT "/var/opt/hmi/data/rw/Plugins"
 #define AA_SVC_SRM ROOT "/var/opt/sys"
+#define AA_SVC_OTHER_RT ROOT "/var/opt/hmi/data/rw/NbtAndroidAutoRT"
+#define AA_SVC_OTHER_PLUGIN ROOT "/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto"
+#define AA_SVC_OTHER_GUARD ROOT "/var/opt/sys/libnbt_aa_guard.so"
 
 #include "aa_service.h"
 
@@ -91,6 +94,16 @@ int main(void)
     /* 1. No request -> AA_SVC_NONE */
     reset_root();
     check("no request", aa_service_process() == AA_SVC_NONE);
+
+    /* 1b. valinet's nbt-aacp (or the old wired-only build) on the unit: the install is refused, nothing written */
+    write_str(AA_SVC_OTHER_RT "/slot", "a\n", 0644);
+    stage_package("v0\n", 0);
+    write_str(AA_SVC_REQUEST, "install auto\n", 0644);
+    check("refused next to valinet's", aa_service_process() == AA_SVC_ERROR);
+    check("refused: nothing installed", !aa_svc_exists(AA_SVC_RT "/slot-a"));
+    check("refused: request removed", !aa_svc_exists(AA_SVC_REQUEST));
+    aa_svc_rm_rf(AA_SVC_OTHER_RT);
+    aa_svc_rm_rf(AA_SVC_DIR);
 
     /* 2. Fresh non-SRM install auto -> slot-a, bootstrap plugin already there */
     write_str(AA_SVC_PLUGIN "/libBimmerConnectLite.so", "boot-loader", 0755);

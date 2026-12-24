@@ -209,6 +209,7 @@ running and the half-copied one is never started. Fix what the table says and cl
 | `Unsupported head unit: … not found` | It's a head unit, but parts of the original NBT software are missing. | This isn't an original NBT (for example an NBT Evo), so it can't be installed. |
 | `The HMI data directory is read-only` | The folder the installer writes to can't be written right now. | Restart the head unit and try again. If it stays, send a bug report. |
 | `warning DSI library` or `warning DisplayManager` | A part that the controller or the picture uses wasn't found. The install carries on. | Nothing yet. If the controller or the picture doesn't work afterwards, send a bug report. |
+| `valinet's nbt-aacp (or the old wired-only build) is on this head unit` | The other build is installed. Both would start at boot and fight over the phone, the controller and the picture. Nothing was written. | Uninstall it with its own installer, restart the head unit, then install BimmerConnect Lite. |
 | `warning another Android Auto solution (NbtAad) is installed` | Another Android Auto add-on is already on the unit. | Don't use both at once. |
 | `Payload missing` | The installer can't find its own files. | Unzip the whole download again. For the Python version, keep the `payload` folder next to the script. |
 | `Payload damaged` | A file in the download doesn't match its checksum. | Download the installer again. |

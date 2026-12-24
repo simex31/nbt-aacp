@@ -65,6 +65,9 @@ SLOT_MARK = 'unproven'
 SLOT_PROVEN = 'proven'                          # the plugin, after the slot's first 2 minutes: no mark from then on
 SRM_DIR = '/var/opt/sys'
 SRM_CFG = SRM_DIR + '/srm.cfg'
+# valinet's nbt-aacp (and the wired-only build before the rename) under their own names: literal, product.py leaves them
+OTHER_INSTALL = ('/var/opt/hmi/data/rw/NbtAndroidAutoRT', '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto',
+                 '/var/opt/sys/libnbt_aa_guard.so', '/var/opt/hmi/data/rw/NbtAndroidAutoUpdate')
 SRM_GUARD = SRM_DIR + '/libbimmerconnectlite_guard.so'
 SRM_FILES = (SRM_GUARD, SRM_CFG)                # global; the hook lives in each slot (slot-<x>/libbimmerconnectlite_hook.so)
 SRM_HOOK_LEGACY = SRM_DIR + '/libbimmerconnectlite_hook.so'  # old global location, removed if still present
@@ -309,6 +312,11 @@ T = {
     'srm': ('Mit SRM installieren (ohne REMOTE_HMI-Codierung)', 'Install with SRM (without REMOTE_HMI coding)'),
     'srm_none': ('Keine SRM-Dateien im Paket: Installer/Payload neu bauen.',
                  'No SRM files in this package: rebuild the installer/payload.'),
+    'other_install': ('valinets nbt-aacp (oder der alte Wired-only-Build) ist auf dem Geraet: zuerst mit dessen eigenem '
+                      'Installer deinstallieren, das Geraet neu starten, dann BimmerConnect Lite installieren. Nichts '
+                      'wurde geschrieben.',
+                      "valinet's nbt-aacp (or the old wired-only build) is on this head unit: uninstall it with its own "
+                      'installer first, restart the head unit, then install BimmerConnect Lite. Nothing was written.'),
     'srm_done': ('SRM-Dateien installiert (Slot-Hook, /var/opt/sys/libbimmerconnectlite_guard.so, srm.cfg)',
                  'SRM files installed (slot hook, /var/opt/sys/libbimmerconnectlite_guard.so, srm.cfg)'),
     'srm_removed': ('SRM-Dateien entfernt (falls vorhanden).',
@@ -787,6 +795,14 @@ def preflight(nbt, log, root):
         log(('  ok      ' if ok else ('  MISSING ' if required else '  warning ')) + what)
         if required and not ok:
             raise InstallError('Unsupported head unit: %s not found. Only the original NBT is supported.' % what)
+    # valinet's nbt-aacp, or this project's wired-only build before the rename (owner 2026-12-24): both would start at
+    # boot next to this one, so nothing is written while either is on the unit (the boot service refuses too)
+    other = [p for p in OTHER_INSTALL if nbt.run("test -e '%s'" % (root + p), check=False)[0] == 0]
+    if not other and nbt.run("grep -q libnbt_aa_guard '%s'" % (root + SRM_CFG), check=False)[0] == 0:
+        other = [SRM_CFG]
+    if other:
+        log('  found   ' + ', '.join(other))
+        raise InstallError(tr('other_install'))
     if nbt.run('test -d /opt/hmi/ID5/data/ro/Plugins/NbtAad -o -d /var/opt/hmi/data/rw/Plugins/NbtAad',
                check=False)[0] == 0:
         log('  warning another Android Auto solution (NbtAad) is installed - do not run both at once')

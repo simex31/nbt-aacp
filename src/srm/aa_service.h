@@ -46,6 +46,19 @@
 #define AA_SVC_SRM "/var/opt/sys"
 #endif
 
+/* valinet's nbt-aacp, and this project's wired-only build before the rename, under their names (owner 2026-12-24: the
+ * two must not be installed together, they would both start at boot): with any of these on the head unit an install is
+ * refused. Literal on purpose: scripts/product.py renames only our own names. */
+#ifndef AA_SVC_OTHER_RT
+#define AA_SVC_OTHER_RT "/var/opt/hmi/data/rw/NbtAndroidAutoRT"
+#endif
+#ifndef AA_SVC_OTHER_PLUGIN
+#define AA_SVC_OTHER_PLUGIN "/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto"
+#endif
+#ifndef AA_SVC_OTHER_GUARD
+#define AA_SVC_OTHER_GUARD "/var/opt/sys/libnbt_aa_guard.so"
+#endif
+
 #define AA_SVC_NONE 0
 #define AA_SVC_INSTALLED 1
 #define AA_SVC_UNINSTALLED 2
@@ -303,10 +316,19 @@ static int aa_svc_write_text(const char *path, const char *text)
     return 0;
 }
 
+static int aa_svc_other_installed(void)
+{
+    return aa_svc_exists(AA_SVC_OTHER_RT) || aa_svc_exists(AA_SVC_OTHER_PLUGIN) || aa_svc_exists(AA_SVC_OTHER_GUARD);
+}
+
 static int aa_svc_do_install(char slot)
 {
     char src[512], dst[512], slottext[3];
     int err = 0;
+    if (aa_svc_other_installed()) {   /* nothing written; the staged package stays for a retry once it is gone */
+        (void)unlink(AA_SVC_REQUEST);
+        return AA_SVC_ERROR;
+    }
     if (snprintf(src, sizeof(src), "%s/slot/libBimmerConnectLiteMain.so", AA_SVC_DIR) >= (int)sizeof(src) ||
         !aa_svc_exists(src)) {
         (void)unlink(AA_SVC_REQUEST);
