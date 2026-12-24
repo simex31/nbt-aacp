@@ -84,3 +84,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   parameter left over from the AltScreen are tidied, so cp_airplay.c compiles without warnings.
 - nbt_carplay's stop flag, which its signal handler sets, is a `volatile sig_atomic_t` as the C standard asks for such
   a flag (it was a `volatile int`, the same size on the car). The host tests' copies follow.
+- cp_usb.c: `usb_open` starts with no device (`dev = 0`). A stop that came before its attach loop's first try left
+  the variable unset and then read it (undefined behaviour, found by clang's analyzer); now it just finds no iPhone.

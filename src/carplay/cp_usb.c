@@ -535,7 +535,7 @@ static int ncm_open(struct usb* u)
 
 int usb_open(struct usb* u, unsigned wait_s)
 {
-    struct usbd_device* dev;
+    struct usbd_device* dev = 0;   /* also when stopping skips the attach loop below */
     usbd_device_instance_t used;
     unsigned before, tries;
     int rc;
