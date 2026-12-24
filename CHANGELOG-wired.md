@@ -136,3 +136,8 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   an unused import (`build_all.py`) and an unneeded `nonlocal` (installer) are gone, so pyflakes is clean.
 - The iDrive page's texts no longer carry three left from the wireless modes (237 "Wireless", 243 "use wirelessly
   with", 245 "Manage Bluetooth devices", in both languages): no page and no plugin code uses them.
+- README.md rewritten as AA/CP Lite, maintained by simex31: what the wired-only build is and why (USB only, fewer
+  programs, smaller and lighter), a shorter install, usage, settings and troubleshooting, the installer messages,
+  building, and credits to JayJay3071 (the original project), valinet (nbt-aacp), nanaisu (NBT-AAD), xcertplay and the
+  testers. The upstream compatibility tables and the wireless credits are left out; the licence, the required notice
+  and the disclaimer are unchanged.

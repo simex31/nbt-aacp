@@ -1,197 +1,109 @@
-# NBT CarPlay / Android Auto
+# AA/CP Lite for BMW NBT
 
-[![Latest release](https://img.shields.io/github/v/release/valinet/nbt-aacp?label=release)](https://github.com/valinet/nbt-aacp/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/valinet/nbt-aacp/total)](https://github.com/valinet/nbt-aacp/releases)
-[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%20%2B%20GPL--3.0-blue)](#credits-and-license)
-
-CarPlay and Android Auto on the original BMW NBT, iDrive 4 (F-series, 2013–2016). Plug the phone into the car's USB port and it
-shows up on the iDrive screen, with sound through the car's speakers and the iDrive controller to drive it.
-
-> **Wired-only branch.** This branch (`wired-only`) is valinet's `next` with every wireless part taken out, for the most
-> stable USB-only build: no Wi-Fi stick or Wi-Fi module support, no bridge board, no wireless CarPlay or Android Auto,
-> no Connections > Wireless page. What changed is in [CHANGELOG-wired.md](CHANGELOG-wired.md).
+Wired CarPlay and Android Auto for the original BMW NBT (iDrive 4, F-series, 2013–2016). Plug the phone into the car's
+USB port and it shows up on the iDrive screen, with sound through the car's speakers and the iDrive controller to drive
+it.
 
 <img src="docs/images/carplay-on-nbt.jpg" width="700" alt="CarPlay on the BMW NBT screen">
 
-[![Install](https://img.shields.io/badge/Install-2ea44f?style=for-the-badge&logo=githubactions&logoColor=white)](#install)
-[![Usage](https://img.shields.io/badge/Usage-0969da?style=for-the-badge&logo=readme&logoColor=white)](#usage)
-[![Compatibility](https://img.shields.io/badge/Compatibility-0969da?style=for-the-badge&logo=bmw&logoColor=white)](#compatibility)
-[![Troubleshooting](https://img.shields.io/badge/Troubleshooting-bf8700?style=for-the-badge&logo=stackoverflow&logoColor=white)](#troubleshooting)
-[![Report a problem](https://img.shields.io/badge/Report%20a%20problem-cf222e?style=for-the-badge&logo=github&logoColor=white)](../../discussions/new?category=bug-reports)
+## The idea
 
-A fork of [JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-android-auto).
+The NBT is a 2013 head unit with a slow Atom processor and very little spare memory, and every extra program running
+next to iDrive is one more thing that can crash it or slow it down. AA/CP Lite takes the full project
+([valinet/nbt-aacp](https://github.com/valinet/nbt-aacp), itself built on
+[JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-android-auto)) and keeps only what a wired phone needs:
+
+- **USB only.** No wireless CarPlay or Android Auto, no Wi-Fi stick or Wi-Fi module drivers, no bridge board, no
+  Bluetooth hand-off for wireless.
+- **Fewer programs.** No web server, no SSH server of its own (the NBT's own SSH is enough to install), no old Cinemo
+  picture path, no Waze or speed sign readers, no test tools in the package.
+- **Smaller and lighter.** The programs ship without symbol tables, CarPlay frames are converted and decrypted in place
+  instead of copied, and diagnostics only run when you turn on persistent logging.
+- **Same experience on the cable.** The phone sees the same car as before: CarPlay's identification and sound are byte
+  for byte what the full build sends over USB, and paired iPhones don't have to pair again.
+
+Every change against valinet's `next` has a dated line in [CHANGELOG-wired.md](CHANGELOG-wired.md).
 
 ## Features
 
 | | |
 |---|---|
-| **Phones** | Any Android phone (Android Auto) and any iPhone (CarPlay) |
-| **Picture** | Full screen, up to 60 fps |
+| **Phones** | Any Android phone (Android Auto) and any iPhone (CarPlay), over USB |
+| **Picture** | Full screen, up to 60 fps, decoded by the NBT's video chip |
 | **iDrive controller** | Controls the phone. Hold <kbd>BACK</kbd> to switch to it, <kbd>MENU</kbd> to go back to iDrive |
-| **Steering wheel** | Skip and pause tracks |
-| **Instrument cluster** | Turn arrows and the distance from the phone's navigation, in the 6WB and the 6WA cluster; in the head-up display on some cars ([docs/CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md)) |
-| **Voice assistant** | Hold the voice button for Siri or Google Assistant |
-| **Sound** | Music and navigation through the car's speakers. CarPlay music reaches the amplifier unchanged (44.1 kHz, bit for bit at 0 dB gain); everything else goes through a high-quality resampler |
-| **Calls** | A call pauses the music and resumes it afterwards |
+| **Steering wheel** | Skip and pause tracks; hold the voice button for Siri or Google Assistant |
+| **Instrument cluster** | Turn arrows, distance and street from Apple Maps or Google Maps, in the 6WA and 6WB clusters and on some head-up displays ([docs/CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md)) |
+| **Sound** | Music, navigation and calls through the car's speakers. CarPlay music reaches the amplifier unchanged |
+| **Calls** | CarPlay calls go through the car's own call audio; a call pauses the music and resumes it afterwards |
 | **Night mode** | Dark maps with the headlights on |
-| **Parking sensors** | Steps aside for the parking view and comes back after |
+| **Reversing** | Steps aside for the camera and parking view |
 | **Reconnecting** | Comes back by itself after unplugging the phone or restarting the car |
-
-## Compatibility
-
-What owners reported, as of 2026-12-12. Add yours in [Compatibility Reports](../../discussions/new?category=compatibility-reports).
-
-✅ Works · 🟡 Mixed: some owners couldn't connect, or it connected only once · ❌ Does not connect · – no reports
-
-### By NBT software version
-
-| NBT version | Cars | CarPlay | Android Auto | Last confirmed on | People | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| NBT\_L15184A | F10, F20, F30, F31, F36 | ✅ Works | ✅ Works | valinet 2026.12.09.17 | <details><summary>8</summary>✅ davkav · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/131">JayJay #131</a> (2026-12-11)<br>✅ lxfhfut · <a href="https://github.com/valinet/nbt-aacp/discussions/15">valinet discussion #15</a> (2026-12-11)<br>✅ nusuntcatalin · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/21">JayJay #21</a> (2026-11-26)<br>✅ wesknapp · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/91">JayJay #91</a> (2026-12-06)<br>✅ wj7106 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/63#issuecomment-7438294403">JayJay #63</a> (2026-12-05)<br>❌ lastcodeb · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/75">JayJay #75</a> (2026-12-03)<br>▫️ shenwrt · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/37#issuecomment-7259160572">JayJay #37</a> (2026-11-29)<br>▫️ tamasgara04 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/118">JayJay #118</a> (2026-12-10)</details> | One F20 116i could not finish CarPlay pairing. Australian units: picture only in Park. |
-| NBT\_G14024I | F10, F32, F35 | ✅ Works | – | valinet, Dec 10 | <details><summary>3</summary>✅ bartekbilin · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/104#issuecomment-7583152242">JayJay #104</a> (2026-12-10)<br>✅ clausssik · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/111">JayJay #111</a> (2026-12-09)<br>✅ xchf6666-hub · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/56">JayJay #56</a> (2026-11-30)</details> | 6WA cluster: guidance from Apple Maps only. |
-| NBT\_O16255A | F10, F11 | ✅ Works | ✅ Works | valinet 2026.12.11.24 | <details><summary>2</summary>✅ deimantasc2004 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/58">JayJay #58</a> (2026-11-30)<br>✅ voozie-f · <a href="https://github.com/valinet/nbt-aacp/discussions/31">valinet discussion #31</a> (2026-12-11)</details> |  |
-| NBT\_K15072A | F10, F11 | ✅ Works | ✅ Works | valinet 2026.12.11.24 | <details><summary>2</summary>✅ kjauno · <a href="https://github.com/valinet/nbt-aacp/discussions/28">valinet discussion #28</a> (2026-12-11)<br>✅ papwel · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/105#issuecomment-7633536826">JayJay #105</a> (2026-12-11)</details> | No HUD directions. Wireless CarPlay dongles do not work. |
-| NBT\_N16094A | F11 | ✅ Works | – | valinet 2026.12.04.13 | <details><summary>1</summary>✅ Kammelleon · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/89">JayJay #89</a> (2026-12-06)</details> |  |
-| NBT\_I14472A | F32 | ✅ Works | – | JayJay 2026.12.08 | <details><summary>1</summary>✅ ranmal07 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/99">JayJay #99</a> (2026-12-08)</details> |  |
-| NBT\_L14472A | F30 | ✅ Works | – | JayJay, Nov 28 | <details><summary>1</summary>✅ Qnos299 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/34">JayJay #34</a> (2026-11-28)</details> |  |
-| NBT\_M15392A | F15 | ✅ Works | – | JayJay, Nov 28 | <details><summary>1</summary>✅ XXXXXXXXXXXXDEADXXXXXXXXX · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/35#issuecomment-7240319408">JayJay #35</a> (2026-11-28)</details> |  |
-| NBT\_L14275A | F15 | ✅ Works | – | JayJay, Dec 11 | <details><summary>1</summary>✅ CichyBobo · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/140">JayJay #140</a> (2026-12-11)</details> | Unconfirmed: one short mention. |
-| NBT\_M16044A | F15 | 🟡 Mixed | – | JayJay 2026.12.08 | <details><summary>1</summary>✅ mohb12 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/112">JayJay #112</a> (2026-12-09)</details> | Connected once, then never again. |
-| NBT\_L15325B | F10 | ❌ Does not connect | – | – | <details><summary>1</summary>❌ sskamboj · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/86">JayJay #86</a> (2026-12-05)</details> | Three cables tried. |
-| NBT\_D12505I | retrofit | – | – | – | <details><summary>1</summary>▫️ tsgeorge2011-cpu · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/37#issuecomment-7240854110">JayJay #37</a> (2026-11-28)</details> | Menu shows; projection did not start, phone not named. |
-| NBT\_I14375A | F80 | – | – | – | 1 | Not installed yet. |
-
-<details>
-<summary><b>By car</b></summary>
-
-| Car | Models | NBT versions | CarPlay | Android Auto | Last confirmed on | People | Notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| F10 | 528i, 535d, 535i (2012–2016) | G14024I, K15072A, L15184A, L15325B, O16255A | 🟡 Mixed | ✅ Works | valinet 2026.12.11.24 | <details><summary>20</summary>✅ Angel-305 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/92">JayJay #92</a> (2026-12-07)<br>✅ bartekbilin · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/104#issuecomment-7583152242">JayJay #104</a> (2026-12-10)<br>✅ DogHop · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/31#issuecomment-7470658187">JayJay #31</a> (2026-12-07)<br>✅ giginson · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/10#issuecomment-7192890159">JayJay #10</a> (2026-11-26)<br>✅ jamillehussain · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/103">JayJay #103</a> (2026-12-08)<br>✅ nusuntcatalin · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/21">JayJay #21</a> (2026-11-26)<br>✅ papwel · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/105#issuecomment-7633536826">JayJay #105</a> (2026-12-11)<br>✅ Savchhhukkk · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/87">JayJay #87</a> (2026-12-05)<br>✅ sskamboj · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/87#issuecomment-7471900370">JayJay #87</a> (2026-12-07)<br>✅ tsgeorge2011-cpu · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/86#issuecomment-7434487953">JayJay #86</a> (2026-12-05)<br>✅ voozie-f · <a href="https://github.com/valinet/nbt-aacp/discussions/31">valinet discussion #31</a> (2026-12-11)<br>✅ yuldoshevislom1 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/93">JayJay #93</a> (2026-12-07)<br>▫️ AutoElectronic26 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/81#issuecomment-7448503730">JayJay #81</a> (2026-12-06)<br>▫️ brrynyukk · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/86#issuecomment-7533459423">JayJay #86</a> (2026-12-08)<br>▫️ cotovicivlad · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/132">JayJay #132</a> (2026-12-11)<br>▫️ erikprunaru2019-byte · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/42#issuecomment-7305865951">JayJay #42</a> (2026-12-01)<br>▫️ istcmps-sudo · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/130#issuecomment-7589606343">JayJay #130</a> (2026-12-10)<br>▫️ kebabas1600 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/51">JayJay #51</a> (2026-11-30)<br>▫️ ketar3323 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/67#issuecomment-7443668421">JayJay #67</a> (2026-12-05)<br>▫️ qazz896799-stack · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/11">JayJay #11</a> (2026-11-25)</details> | 2 owners could not connect CarPlay (early JayJay build; NBT\_L15325B). |
-| F15 | X5 (2014–2017) | L14275A, M15392A, M16044A | 🟡 Mixed | ✅ Works | JayJay 2026.12.08 | <details><summary>13</summary>✅ adamh-123 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/95">JayJay #95</a> (2026-12-08)<br>✅ CichyBobo · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/140">JayJay #140</a> (2026-12-11)<br>✅ mohb12 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/112">JayJay #112</a> (2026-12-09)<br>✅ OrpheeGT · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/8">JayJay #8</a> (2026-11-24)<br>✅ Tmasianas · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/69">JayJay #69</a> (2026-12-01)<br>✅ XXXXXXXXXXXXDEADXXXXXXXXX · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/35#issuecomment-7240319408">JayJay #35</a> (2026-11-28)<br>▫️ chiptuningpeja-commits · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/45">JayJay #45</a> (2026-11-29)<br>▫️ cotovicivlad · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/132">JayJay #132</a> (2026-12-11)<br>▫️ istcmps-sudo · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/130#issuecomment-7589606343">JayJay #130</a> (2026-12-10)<br>▫️ jacksonattwood · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/95#issuecomment-7582248925">JayJay #95</a> (2026-12-10)<br>▫️ lxwbmw · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/24">JayJay #24</a> (2026-11-27)<br>▫️ mmuratyavuz · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/30">JayJay #30</a> (2026-11-27)<br>▫️ TheTimkol · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/142">JayJay #142</a> (2026-12-11)</details> | One CarPlay connected once, then never again. Australian units: picture only in Park. |
-| F30 | 320d, 320i, 325d (2013–2016) | L14472A, L15184A | ✅ Works | 🟡 Mixed | valinet 2026.12.09.17 | <details><summary>10</summary>✅ BMWF30CXX · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/14#issuecomment-7227314085">JayJay #14</a> (2026-11-27)<br>✅ dangamd · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/108#issuecomment-7564307877">JayJay #108</a> (2026-12-09)<br>✅ Nunovaz9117 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/113">JayJay #113</a> (2026-12-09)<br>✅ Qnos299 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/34">JayJay #34</a> (2026-11-28)<br>✅ Snaggly · <a href="https://github.com/valinet/nbt-aacp/discussions/14">valinet discussion #14</a> (2026-12-10)<br>▫️ bartek-lab · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/135">JayJay #135</a> (2026-12-11)<br>▫️ panovdmitry · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/32">JayJay #32</a> (2026-11-27)<br>▫️ skaudziusandrius-ops · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/36">JayJay #36</a> (2026-11-28)<br>▫️ tamasgara04 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/118">JayJay #118</a> (2026-12-10)<br>▫️ tsgeorge2011-cpu · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/32#issuecomment-7240642349">JayJay #32</a> (2026-11-28)</details> | Android Auto: one Communication Error 22 on JayJay 2026.11.24.2. |
-| F11 | 530d, 535i (2012–2015) | K15072A, N16094A, O16255A | ✅ Works | ✅ Works | valinet 2026.12.11.24 | <details><summary>9</summary>✅ deimantasc2004 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/58">JayJay #58</a> (2026-11-30)<br>✅ hahmed155 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/42">JayJay #42</a> (2026-11-29)<br>✅ K2xan · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/129">JayJay #129</a> (2026-12-10)<br>✅ Kammelleon · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/89">JayJay #89</a> (2026-12-06)<br>✅ kjauno · <a href="https://github.com/valinet/nbt-aacp/discussions/28">valinet discussion #28</a> (2026-12-11)<br>✅ Metsavend · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/133">JayJay #133</a> (2026-12-11)<br>✅ superfun2k26 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/3#issuecomment-6874007607">JayJay #3</a> (2026-11-14)<br>▫️ Ku3aszek · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/83">JayJay #83</a> (2026-12-04)<br>▫️ vldbg · <a href="https://github.com/valinet/nbt-aacp/discussions/30">valinet discussion #30</a> (2026-12-11)</details> | No HUD directions. |
-| F20 | 116i, 125i, M135i (2013–2015) | L15184A | 🟡 Mixed | ✅ Works | JayJay 2026.12.08 | <details><summary>5</summary>✅ JVGomesBR · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/72">JayJay #72</a> (2026-12-03)<br>✅ lapactm · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/116">JayJay #116</a> (2026-12-09)<br>✅ wesknapp · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/91">JayJay #91</a> (2026-12-06)<br>❌ lastcodeb · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/75">JayJay #75</a> (2026-12-03)<br>▫️ dennisfazio02-ita · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/107">JayJay #107</a> (2026-12-08)</details> | One 116i could not finish CarPlay pairing. |
-| F31 | 320d (2012–2014) | L15184A | ✅ Works | ✅ Works | valinet 2026.12.09.17 | <details><summary>5</summary>✅ 29rsvkxvtr-eng · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/134">JayJay #134</a> (2026-12-11)<br>✅ aurimelisltu · <a href="https://github.com/valinet/nbt-aacp/discussions/16">valinet discussion #16</a> (2026-12-11)<br>✅ davkav · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/131">JayJay #131</a> (2026-12-11)<br>✅ radoslaw-gasior1 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/41">JayJay #41</a> (2026-11-28)<br>✅ Tdtype · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/67">JayJay #67</a> (2026-12-01)</details> |  |
-| F16 | X6 | – | ✅ Works | – | JayJay 2026.11.26 | <details><summary>2</summary>✅ tsgeorge2011-cpu · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/74#issuecomment-7385981748">JayJay #74</a> (2026-12-03)<br>▫️ ozi-e · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/23#issuecomment-7215562513">JayJay #23</a> (2026-11-27)</details> |  |
-| F18 | 535Li (2013, 2016) | – | ✅ Works | – | JayJay 2026.12.08 | <details><summary>2</summary>✅ mjd7tgb7bd-lgtm · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/42#issuecomment-7616968694">JayJay #42</a> (2026-12-11)<br>▫️ hgu97355-commits · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/30#issuecomment-7328971687">JayJay #30</a> (2026-12-01)</details> |  |
-| F32 | 430d (2014–2015) | G14024I, I14472A | ✅ Works | – | JayJay 2026.12.08 | <details><summary>2</summary>✅ clausssik · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/111">JayJay #111</a> (2026-12-09)<br>✅ ranmal07 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/99">JayJay #99</a> (2026-12-08)</details> |  |
-| F35 | 328Li (2012–2014) | G14024I | ✅ Works | – | JayJay 2026.11.27 | <details><summary>2</summary>✅ CometDream0612 · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/43">JayJay #43</a> (2026-11-29)<br>✅ xchf6666-hub · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/56">JayJay #56</a> (2026-11-30)</details> |  |
-| F36 | 428i (2014) | L15184A | ✅ Works | – | valinet 2026.12.09.17 | <details><summary>2</summary>✅ kakarotblue · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/42#issuecomment-7312663661">JayJay #42</a> (2026-12-01)<br>✅ lxfhfut · <a href="https://github.com/valinet/nbt-aacp/discussions/15">valinet discussion #15</a> (2026-12-11)</details> | Australian unit: picture only in Park. |
-| F02 | 730Li (2014) | – | ✅ Works | – | valinet 2026.12.04.13 | <details><summary>1</summary>✅ sssssgwc-code · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/73#issuecomment-7458815652">JayJay #73</a> (2026-12-06)</details> | Rear-seat entertainment: no media sound. |
-| F34 | 2014 | – | – | ✅ Works | valinet 2026.12.09.17 | <details><summary>1</summary>✅ nickgzz · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/51#issuecomment-7598004769">JayJay #51</a> (2026-12-10)</details> | Android Auto crashes when the rear camera engages. |
-| F80 | M3 (2015) | – | ✅ Works | ✅ Works | JayJay 2026.11.28 | <details><summary>1</summary>✅ gotalittlesoul · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/97">JayJay #97</a> (2026-12-08)</details> |  |
-| F85 | X5 M (2016) | – | – | – | – | <details><summary>1</summary>▫️ ilhamaz · <a href="https://github.com/JayJay3071/nbt-android-auto/issues/41#issuecomment-7288357725">JayJay #41</a> (2026-11-30)</details> | Only a report about sound with the hardware decoder. |
-
-</details>
 
 ## Install
 
 > [!CAUTION]
-> Only for the original NBT (iDrive 4). **Not** for CIC (iDrive 3), NBT Evo (iDrive 5 and 6), EntryNav or later
-> iDrive generations.
+> Only for the original NBT (iDrive 4). **Not** for CIC (iDrive 3), NBT Evo (iDrive 5 and 6) or EntryNav.
 >
-> **Check which unit you have:** <kbd>MENU</kbd> → Navigation → press <kbd>OPTION</kbd> → scroll to the bottom → **Navigation system
-> version**. The map name has to contain **NEXT**, for example `Road Map EUROPE EAST NEXT 2025` (region and year don't
-> matter). In coding tools the unit should show up as **HU_NBT**.
+> **Check your unit:** <kbd>MENU</kbd> → Navigation → <kbd>OPTION</kbd> → scroll to the bottom → **Navigation system
+> version**. The map name has to contain **NEXT** (for example `Road Map EUROPE EAST NEXT 2025`). In coding tools the
+> unit shows up as **HU_NBT**.
 
 > [!WARNING]
-> Experimental software that modifies the vehicle's head unit. Installation or use may cause an inoperable head unit,
-> unexpected restarts, or loss of other functionality. Read the [disclaimer](#disclaimer-and-limitation-of-liability)
-> and the [known limitations](#known-limitations) before proceeding.
+> Experimental software that modifies the head unit. It may cause an inoperable head unit, unexpected restarts or loss
+> of other functions. Read the [disclaimer](#disclaimer-and-limitation-of-liability) first.
 
-### Requirements (before you start)
+**You need:**
 
-- [ ] **BMW with the original NBT**: a map name with **NEXT** and **HU_NBT** in coding tools (see the caution box above). CIC,
-  NBT Evo and EntryNav are not supported.
-- [ ] **REMOTE_HMI and TERMINAL_UI turned on in the HU_NBT coding.** The CarPlay / Android Auto page runs as a TerminalUI
-  page inside iDrive's remote HMI, so without these two iDrive won't load it and nothing shows up. You can code them
-  with E-Sys or any other coding tool.
-- [ ] **A Windows laptop.** Other systems can use the Python version of the installer.
-- [ ] **An ENET cable** from the laptop to the OBD port, with the ignition on.
-  - The NBT is normally at `169.254.199.99`.
-  - Sometimes it isn't there, for example after the head unit restarted and the gateway didn't answer. In that case
-    the NBT picks another `169.254.x.x` address for itself.
-  - SSH normally answers on port `22`. If you unlocked it with a USB file made by HU Tool, it's on port `31`
-    instead: enter `31` in the installer's **Port** field.
-- [ ] **SSH root access to the NBT.** The stock unit doesn't allow it, so you need to unlock it once, for example with
-  FeatureInstaller and a feature code (FC), or through the debug serial port
-  ([docs/SSH-ACCESS-SERIAL.md](docs/SSH-ACCESS-SERIAL.md)).
-- [ ] **A good quality USB cable that carries data**, plugged into the NBT's own USB port.
+- An original NBT with **REMOTE_HMI** and **TERMINAL_UI** turned on in the HU_NBT coding (E-Sys or any coding tool).
+- **SSH root access** to the NBT, unlocked once (for example with FeatureInstaller and a feature code, or through the
+  debug serial port: [docs/SSH-ACCESS-SERIAL.md](docs/SSH-ACCESS-SERIAL.md)).
+- A laptop with an **ENET cable** to the OBD port. The NBT is normally at `169.254.199.99`, SSH on port `22` (port `31`
+  if you unlocked it with HU Tool).
+- A good USB **data** cable, straight into the NBT's own USB port.
 
-### Steps
+**Steps:**
 
-1. **Download the installer** from [Releases](../../releases): the `.exe` on Windows, the `-python.zip` anywhere
-   else ([how to run it](installer/README.md#without-the-app-windows-macos-linux)).
-2. **Connect the laptop** with the ENET cable and turn the ignition on.
-   - Make sure the car's battery is well charged first; if it's low, don't start. The install usually takes a few
-     minutes. A battery charger or power supply isn't required, but use one if you have it.
-3. **Run the installer** and fill in the window:
-   - **NBT IP address**: `169.254.199.99` is already there. Change it only if your NBT answers at another address.
-   - **Port**: `22`, or `31` if you unlocked SSH with HU Tool.
-   - **User**: `root`. Leave it.
-   - **Password**: the NBT's root password.
-   - **Slot**: leave it on *the one not running (default)*.
-4. **Click Install / Update** and wait. Every file shows up as `write` (copied) or `same` (already there). It's done
-   when the last line says **Done. Now restart iDrive …**
-   - If it stops with an error while copying (`Read-back mismatch`, `Command failed`, `Timeout`), click
-     **Install / Update** again. It carries on where it stopped.
-   - Any other error: see [Installer messages](#installer-messages).
-5. **Restart the head unit** with **Reboot head unit** in the installer. Holding the power button for 30–60 seconds
-   also works, but not on every unit.
-   - On the first start a new version checks itself for **2 minutes**. It's a safety net: a version that crashes is
-     not started again, so your unit can't get stuck in a boot loop. A red box at the bottom of the screen counts
-     down. Don't turn off the ignition, lock the car or reboot until it turns green. If the check is cut short, that
-     version won't be started again until you install it once more.
-6. **Plug in your phone and tick it once.** Hold <kbd>BACK</kbd> to open the CarPlay / Android Auto screen, press
-   <kbd>OPTION</kbd>, then **Settings** > **Connections** > **Wired (uses USB)**, and tick your phone in the list. Without
-   the tick the phone stays with iDrive, as before.
-7. **Wait.** The screen shows on two lines what it's doing, for example *waiting for the iPhone on USB* or *Tap Trust on
-   the iPhone*. It's done when the phone's screen shows up.
-   - The **first** connection can take up to **3 minutes**: the NBT makes its security keys once, and an iPhone asks
-     whether to **Trust** the car (tap Trust and enter your code). After that it usually connects in 10–30 seconds.
-   - Keep the phone unlocked, and don't unplug or replug the cable while it's connecting, or it has to start over.
-   - How to open it later and get around: [Usage](#usage).
+1. Get the installer from [Releases](../../releases) (the `.exe` on Windows, the `-python.zip` elsewhere:
+   [how to run it](installer/README.md#without-the-app-windows-macos-linux)), or build it yourself (see
+   [Building](#building)).
+2. Connect the laptop, turn the ignition on, and make sure the battery is well charged.
+3. Run the installer: enter the NBT's root password, leave the rest as it is, and click **Install / Update**. It's done
+   when the last line says **Done. Now restart iDrive …**. If it stops while copying, click **Install / Update** again;
+   it carries on where it stopped.
+4. Click **Reboot head unit**. On the first start a new version checks itself for **2 minutes**, with a red box
+   counting down at the bottom of the screen. Don't switch off or reboot until it turns green: a version that crashes
+   during the check is never started again, so the unit can't get stuck in a boot loop.
+5. Plug in the phone, hold <kbd>BACK</kbd>, press <kbd>OPTION</kbd> → **Settings** → **Connections** → **Wired (uses
+   USB)** and tick your phone. Without the tick the phone stays with iDrive.
+6. Wait for the phone's screen. The first connection can take up to **3 minutes** (the NBT makes its keys once, and an
+   iPhone asks you to **Trust** the car). After that it usually connects in 10–30 seconds.
 
-**Updating:** run the new release's installer the same way. Your settings stay. Coming from 2026.12.14.48 or older, tick
-your phone once (step 6).
-
-**Removing:** click **Uninstall**, then restart the head unit.
+**Updating:** run the new installer the same way; your settings stay. **Removing:** click **Uninstall**, then restart
+the head unit.
 
 ## Usage
 
-Open it from <kbd>MENU</kbd> → **Multimedia** → **CarPlay / Android Auto** (it takes the place of BMW's Online
-Entertainment row), or just hold <kbd>BACK</kbd> on any iDrive screen.
+Open it from <kbd>MENU</kbd> → **Multimedia** → **CarPlay / Android Auto**, or hold <kbd>BACK</kbd> on any iDrive
+screen. It also opens by itself the first time a phone connects after the car starts.
 
 | Button | On an iDrive screen | While CarPlay / Android Auto is open |
 |---|---|---|
 | <kbd>BACK</kbd>, hold | Opens CarPlay / Android Auto | Goes back to the iDrive screen you came from |
-| <kbd>BACK</kbd>, short press | Back, as usual | Back inside the phone, like the phone's own back button |
-| <kbd>MENU</kbd> | iDrive's main menu, as usual | Goes to iDrive's main menu. The phone keeps running |
-| <kbd>MEDIA</kbd>, <kbd>COM</kbd>, <kbd>NAV</kbd> | As usual | Go to that iDrive screen. The phone keeps running |
+| <kbd>BACK</kbd>, short press | Back, as usual | Back inside the phone |
+| <kbd>MENU</kbd>, <kbd>MEDIA</kbd>, <kbd>COM</kbd>, <kbd>NAV</kbd> | As usual | Go to that iDrive screen; the phone keeps running |
 | <kbd>OPTION</kbd> | As usual | Opens the option panel with **Settings** |
 | Controller: turn, tilt, push | As usual | Moves around the phone's screen |
 
-It also opens by itself the first time a phone connects after the car starts. Without a phone plugged in, holding
-<kbd>BACK</kbd> shows the connection status.
-
 ### Settings
 
-How to get there:
-
-1. Open the CarPlay / Android Auto screen: hold <kbd>BACK</kbd>, or go to <kbd>MENU</kbd> → **Multimedia** →
-   **CarPlay / Android Auto**.
-2. While it's on screen, press <kbd>OPTION</kbd>.
-3. Choose **Settings**.
-
-The menu has one page per topic. Options marked **\*** only take effect after the NBT reboots (**System** > **Reboot**).
-
-**Connections**: which phones are used. A phone connects only once it's ticked here.
+Open CarPlay / Android Auto, press <kbd>OPTION</kbd> and choose **Settings**. Options marked **\*** take effect after a
+reboot (**System** > **Reboot**).
 
 | Option | What it does | Default |
 |---|---|---|
-| Wired (uses USB) | The phones that were plugged in, a tick for each one to use. **Limit supplied power for connected device**: tick it when the iPhone keeps dropping CarPlay right after connecting, as on some cars it leaves USB the moment it is offered 1000 mA; it then charges more slowly. **Manage USB devices** forgets phones. | |
-| Bring session to front | When CarPlay / Android Auto opens by itself: Never, Only at startup (the first phone after the car starts) or Always. | Only at startup |
-| Keep phone connected \* | Automatic: CarPlay calls go through CarPlay, without the car's Bluetooth. Always: calls go over Bluetooth as before. Android Auto always keeps Bluetooth. | Automatic |
+| Connections > Wired (uses USB) | A tick for each phone to use. **Limit supplied power** helps an iPhone that drops CarPlay right after connecting. **Manage USB devices** forgets phones. | |
+| Connections > Bring session to front | When it opens by itself: Never, Only at startup or Always. | Only at startup |
+| Connections > Keep phone connected \* | Automatic: CarPlay calls go through CarPlay. Always: calls stay on the car's Bluetooth. | Automatic |
 
 <details>
 <summary><b>Show all other options</b></summary>
@@ -256,50 +168,20 @@ The menu has one page per topic. Options marked **\*** only take effect after th
 
 ## Troubleshooting
 
-**There's no CarPlay / Android Auto in Multimedia, and holding <kbd>BACK</kbd> does nothing.** CarPlay / Android Auto
-isn't running at all. Check that:
-- REMOTE_HMI and TERMINAL_UI are active in the HU_NBT coding. Some units only showed it after 6NR was added to the
-  vehicle order.
-- you restarted the head unit after installing.
-- the 2-minute check after the first start wasn't cut short.
-
-If none of that helps, or it stopped working after a crash or a coding change, run **Install / Update** again.
-
-**CarPlay / Android Auto is in Multimedia, but holding <kbd>BACK</kbd> does nothing.** Check that **Hold BACK button to
-open CarPlay / Android Auto** is ticked in [Settings](#settings) > Interaction.
-
-**The phone is plugged in, but nothing starts.** Tick it in [Settings](#settings) > Connections > Wired (uses USB).
-
-**CarPlay keeps going connected / disconnected, or the Trust prompt disappears.** Most of the time it's the cable, a
-dirty port on the phone or not enough power. Use a good data cable straight into the NBT's USB port, without adapters.
-
-**No turn arrows in the instrument cluster.** With CarPlay, Apple Maps and Google Maps send them (both tried in a car);
-Waze doesn't, and this wired-only branch has no Waze reader, so with Waze the cluster stays empty. What each cluster and head-up display shows: [docs/CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md). On a 6WB the head-up display shows the same by itself. Check that Navigation > **Show directions in cluster / HUD** is
-ticked. The plug-in asks the cluster at every start whether it's a 6WA or a 6WB; `/fs/ram3/nbt-cluster.log`
-says what it found (`[cluster] detected …`). If that's wrong for your car, decide it yourself over SSH and restart the
-head unit: `touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-6wa` (or `cluster-6wb`).
-
-**6WA with a head-up display (test).** `touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/hud-6wa` and restart: the 6WA's arrow
-is also drawn into the HUD, with the distance to the turn and the street next to it (those tried on an F10). Works on an F31 and an F10 ([discussion 38](../../discussions/38)): with iDrive's HUD navigation setting
-on, the arrow is in the HUD; off, in the cluster. An F15's or F11's HUD takes the arrow from other buffers and shows
-only every second one for now ([#10](../../pull/10) is being tested). A line like `0.63,60,51` in that file (scale, centre x, centre y)
-moves and sizes it.
-
-**6WA whose HUD shows the cluster's arrow too low (test).** On some 6WAs (an F34 of 2014, [discussion 69](../../discussions/69))
-the HUD shows the cluster's own arrow. With iDrive's HUD navigation kept on, `echo 0.66,58,45 > /var/opt/hmi/data/rw/NbtAndroidAutoRT/hud-6wa-05`
-and a restart draw it at the HUD's size ([CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md)).
-
-**6WA or its HUD shows nothing of ours, BMW's navigation off (test).** On an F34 ([discussion 69](../../discussions/69)) the
-cluster opens its guidance area only when BMW's navigation says a route is active. `touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/guidance-active`
-makes the plug-in say so while it shows a route, and the opposite when it hides it ([CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md)).
-
-**No music, but calls and navigation prompts work.** Some cars play nothing on the F3 source. Set **Audio source** to
-**F6** in the advanced settings and restart the head unit. F6 is a workaround: the sound may not come back after the
-parking display, and rear-seat entertainment does not get it. Seen so far on NBT\_B13322A; we are working on making F3
-play there ([discussion #45](https://github.com/valinet/nbt-aacp/discussions/45)).
-
-**CarPlay or Android Auto doesn't come back after reversing.** A known problem that's still being worked on. Hold <kbd>BACK</kbd>
-to open it again.
+- **No CarPlay / Android Auto in Multimedia, and holding <kbd>BACK</kbd> does nothing.** Check that REMOTE_HMI and
+  TERMINAL_UI are coded, that you restarted the head unit after installing, and that the 2-minute check wasn't cut
+  short. If it still doesn't show, run **Install / Update** again.
+- **It's in Multimedia, but holding <kbd>BACK</kbd> does nothing.** Tick **Hold BACK button to open CarPlay / Android
+  Auto** in Settings > Interaction.
+- **The phone is plugged in, but nothing starts.** Tick it in Settings > Connections > Wired (uses USB).
+- **CarPlay keeps connecting and disconnecting, or the Trust prompt disappears.** Almost always the cable, a dirty port
+  or not enough power. Use a good data cable straight into the NBT's port, without adapters, or try **Limit supplied
+  power**.
+- **No turn arrows in the cluster.** Apple Maps and Google Maps send them; Waze doesn't. Check Navigation > **Show
+  directions in cluster / HUD**. `/fs/ram3/nbt-cluster.log` says which cluster was found (`[cluster] detected …`);
+  cluster and head-up display options are in [docs/CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md).
+- **No music, but calls and navigation prompts work.** Set Sound > **Playback method** to Legacy and reboot.
+- **It doesn't come back after reversing.** Hold <kbd>BACK</kbd> to open it again.
 
 ### Installer messages
 
@@ -312,7 +194,7 @@ running and the half-copied one is never started. Fix what the table says and cl
 | Message | What it means | What to do |
 |---|---|---|
 | `No connection to …` | The laptop can't reach the NBT at that address. | Check the ENET cable and that the ignition is on. If the address is right, try again: after a restart the NBT sometimes uses another `169.254.x.x` address for a while. |
-| `Login failed` | The NBT answered but didn't accept the user or password. | Check the root password. If you never unlocked SSH on this unit, do that first (see [Requirements](#requirements-before-you-start)). |
+| `Login failed` | The NBT answered but didn't accept the user or password. | Check the root password. If you never unlocked SSH on this unit, do that first (see [Install](#install)). |
 | `This is not a QNX head unit` | Something answered at that address, but it isn't a head unit. | Check the IP address. |
 | `Unsupported head unit: … not found` | It's a head unit, but parts of the original NBT software are missing. | This isn't an original NBT (for example an NBT Evo), so it can't be installed. |
 | `The HMI data directory is read-only` | The folder the installer writes to can't be written right now. | Restart the head unit and try again. If it stays, send a bug report. |
@@ -329,77 +211,48 @@ running and the half-copied one is never started. Fix what the table says and cl
 | `only offers ssh-rsa host keys` | Python version only: paramiko 4 can't talk to the NBT's older SSH keys. | Run `pip3 install "paramiko>=3.4,<4"`. |
 
 If the same error keeps coming back, click **Save diagnostic logs** and attach the zip to a
-[bug report](../../discussions/new?category=bug-reports).
+[issue](../../issues).
 
 </details>
 
-## Known limitations
-
-- No wireless on this branch: it is USB only. Off-the-shelf wired-to-wireless CarPlay adapters do not work either: they
-  need a USB role switch the NBT cannot do.
-- CarPlay calls go through the car's own call audio without Bluetooth by default, and the <kbd>PHONE</kbd> key shows the
-  iPhone's recent calls in the instrument cluster ([docs/CARPLAY.md](docs/CARPLAY.md),
-  [docs/CLUSTER-LISTS.md](docs/CLUSTER-LISTS.md)). If calls don't work for you, set Connections > **Keep phone
-  connected** to Always to keep them on Bluetooth (after a reboot).
-
 ## Reporting problems
 
-Click **Save diagnostic logs** in the installer and attach the zip to a
-[bug report](../../discussions/new?category=bug-reports) in Discussions; the form asks for the car, the NBT version and
-the phone. After the head unit restarted by itself, save them before you switch off: the zip then also has what the
-head unit kept of the restart on its own storage (its watchdog's report, the graphics hang recorder's snapshots). How a release works on your car as a whole goes to
-[Compatibility Reports](../../discussions/new?category=compatibility-reports).
+Click **Save diagnostic logs** in the installer and attach the zip to an [issue](../../issues), with your car, NBT
+version and phone. For logs that survive a restart, turn on Settings > System > Developer Options > Logging > **Enable
+persistent logging** first.
 
-## Documentation
+## Building
 
-**Using it**
+Everything builds with one command and the QNX SDP 6.5.0 toolchain:
 
-| | |
-|---|---|
-| [docs/CARPLAY.md](docs/CARPLAY.md) | Wired CarPlay on the NBT: USB, the Apple chip, iAP2, AirPlay |
-| [CHANGELOG-wired.md](CHANGELOG-wired.md) | **What this wired-only branch changed against valinet's next** |
-| [docs/SSH-ACCESS-SERIAL.md](docs/SSH-ACCESS-SERIAL.md) | Unlocking SSH through the debug serial port |
-| [docs/DECODER.md](docs/DECODER.md) | Picture, settings files, hardware decoding, trip computer box |
-| [docs/CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md) | Turn-by-turn in the instrument cluster and the head-up display: what each one shows, options |
-| [docs/CLUSTER-LISTS.md](docs/CLUSTER-LISTS.md) | The instrument cluster's lists: calls, track, overlay menu |
-| [docs/FORK-CHANGES.md](docs/FORK-CHANGES.md) | Controller, steering wheel, audio sources, microphone, iDrive page |
-| [CHANGELOG.md](CHANGELOG.md) | What changed in each release |
+```
+python scripts/build_all.py
+```
 
-**Working on it**
+Add `--install` to put it on the car and reboot the head unit. More in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md),
+[docs/WORKFLOW.md](docs/WORKFLOW.md) and [src/README.md](src/README.md) (which program comes from which files).
 
-| | |
-|---|---|
-| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | QNX 6.5 toolchain, building, working on the car |
-| [docs/WORKFLOW.md](docs/WORKFLOW.md) | Everyday build, install and debug commands |
-| [src/README.md](src/README.md) | Which program on the head unit comes from which source files |
-| [docs/CAR_INPUTS.md](docs/CAR_INPUTS.md) | Values the code still needs from the car, and how to collect them |
-| [docs/ANDROID-AUTO.md](docs/ANDROID-AUTO.md) | Development log of the Android Auto USB and TLS bring-up |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute |
-
-Everything builds with one command and the QNX SDP 6.5.0 toolchain: `python scripts/build_all.py` (add `--install` to
-put it on the car and reboot the head unit).
+**Documentation:** [docs/CARPLAY.md](docs/CARPLAY.md) (wired CarPlay: USB, iAP2, AirPlay) ·
+[docs/DECODER.md](docs/DECODER.md) (picture and hardware decoding) ·
+[docs/CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md) and [docs/CLUSTER-LISTS.md](docs/CLUSTER-LISTS.md) (instrument
+cluster and head-up display) · [docs/FORK-CHANGES.md](docs/FORK-CHANGES.md) (controller, steering wheel, audio
+sources) · [CHANGELOG-wired.md](CHANGELOG-wired.md) (this branch) · [CHANGELOG.md](CHANGELOG.md) (upstream releases).
 
 ## Credits and license
 
-- Android Auto protocol core and parts of the controller code: **NBT-AAD** by nanaisu
+AA/CP Lite is maintained by [simex31](https://github.com/simex31). It stands entirely on other people's work:
+
+- **JayJay3071**, for the original project that started it all:
+  [JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-android-auto).
+- **valinet**, for [nbt-aacp](https://github.com/valinet/nbt-aacp): CarPlay, the picture decoder, the iDrive page and
+  most of what this build runs.
+- **nanaisu**, for the Android Auto protocol core and parts of the controller code: NBT-AAD
   ([Sq00ky/Supra-iDrive6-Android-Auto](https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)).
-- The project this fork is based on: [JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-android-auto).
-- The CarPlay USB route follows [xcertplay](https://github.com/shilapi/xcertplay).
-- Sound > Playback method (F6 for cars with no music on F3): Snaggly
-  ([discussion #14](https://github.com/valinet/nbt-aacp/discussions/14)).
-- 6WA head-up display mirror: Tobias-vdp-mlm ([discussion #38](https://github.com/valinet/nbt-aacp/discussions/38)).
-- From Rainer Tok's (Metsavend) fork ([discussion #56](https://github.com/valinet/nbt-aacp/discussions/56)): the F11
-  colour head-up display findings, lane arrows on the 6WA, street names over road numbers, the phone map speed limit
-  reader and its signs in the cluster and the head-up displays (not on the wired-only branch), and the car's GPS for Android Auto.
-- F15 colour head-up display layout: SFGtoha ([PR #10](https://github.com/valinet/nbt-aacp/pull/10)).
-- 6WB head-up display mirror: [superfun2k26](https://github.com/superfun2k26).
-- 6WB head-up display findings (tx 0, layout 3 with C07, filled arrows in colour 4, no ghost arrow): PCichowczyc
-  ([discussion #47](https://github.com/valinet/nbt-aacp/discussions/47)).
-- 6WA head-up display distance, unit and street: fskop123-lab ([PR #53](https://github.com/valinet/nbt-aacp/pull/53)).
-- Wireless CarPlay over the head unit's own Wi-Fi module, the commands that bring its access point up:
-  [Nunovaz9117](https://github.com/Nunovaz9117) ([PR #72](https://github.com/valinet/nbt-aacp/pull/72#issuecomment-7786948043)).
-- MINI screen: peppearci ([JayJay #149](https://github.com/JayJay3071/nbt-android-auto/pull/149)).
-- Wireless CarPlay test fix: lastcodeb ([JayJay #119](https://github.com/JayJay3071/nbt-android-auto/pull/119)).
+- [xcertplay](https://github.com/shilapi/xcertplay), whose route the CarPlay USB connection follows.
+- Everyone who tested in their car and shared findings upstream, among them Snaggly (Legacy playback method),
+  Tobias-vdp-mlm, superfun2k26, PCichowczyc and fskop123-lab (head-up displays), Metsavend (F11 colour head-up display,
+  6WA lane arrows, street names, the car's GPS for Android Auto), SFGtoha (F15 head-up display layout) and peppearci
+  (MINI screen).
 
 Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for private and other noncommercial use,
 **no commercial use**. CarPlay (`nbt_carplay`), the decoder (`nbt_decoder`) and the other files listed in
