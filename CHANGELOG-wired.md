@@ -274,3 +274,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   and Manage USB devices instead of "??": the list cells are iDrive's wide strings now (UTF-16), as are the Forward
   buttons and choice lists (valinet's c473c78 by ghreyy59, its wired part; its Wireless list is not on this branch).
   valinet tested it in the emulator only. Host test: devices 17 checks, 0 failed.
+- Shorter left and right swipes on the controller's touchpad count too: the threshold is 600 units instead of 900
+  (valinet's a3cb109 by ghreyy59). Host test: touchpad checks pass.
