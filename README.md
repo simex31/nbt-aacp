@@ -81,12 +81,13 @@ Every change against valinet's `next` has a dated line in [CHANGELOG-wired.md](C
 **Updating:** run the new installer the same way; your settings stay. **Removing:** click **Uninstall**, then restart
 the head unit.
 
-**Turning it off:** Settings > System > About > **Turn off BimmerConnect Lite** asks, then restarts the head unit
-without it. Run the installer again (Install / Update) to turn it back on. A USB stick with an empty file
-`disable_bimmerconnectlite.txt` at its root does the same while it is plugged in.
+**Turning it off:** a USB stick with an empty file `disable_bimmerconnectlite.txt` at its root: while it is plugged
+in, BimmerConnect Lite starts nothing and iDrive runs as if it were not installed. Restart the head unit with the stick
+in to use it, and take it out to turn BimmerConnect Lite on again.
 
-**Next to valinet's nbt-aacp:** BimmerConnect Lite keeps its own folders, iDrive plug-in and boot hook, so both can be
-installed on one head unit. Run only one at a time: turn the other one off first.
+**valinet's nbt-aacp:** only one of the two can be on the head unit. BimmerConnect Lite's installer refuses while
+valinet's (or the older wired-only build) is installed. valinet's installer does not check for BimmerConnect Lite, so
+uninstall BimmerConnect Lite first before you install valinet's.
 
 **Safety net:** a new version proves itself during its first 2 minutes after the reboot. If iDrive or the head unit
 crashes in that time, that version is not started again, and the other slot or plain iDrive runs instead.

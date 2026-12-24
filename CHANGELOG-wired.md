@@ -203,3 +203,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   install next to valinet's build it is not needed, and simpler is better). The USB stick file
   `disable_bimmerconnectlite.txt` stays the way to start the head unit without BimmerConnect Lite, and the `disabled`
   file in its folder still works the same.
+- README: turning BimmerConnect Lite off is the USB stick file; only one of it and valinet's nbt-aacp can be
+  installed, BimmerConnect Lite's installer refuses while valinet's is there, and valinet's installer does not check,
+  so uninstall BimmerConnect Lite before installing valinet's. The installer messages list has the new refusal.
