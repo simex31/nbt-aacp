@@ -24,7 +24,7 @@
 #include "cp_tel.h"
 
 struct cp_options g_opt;
-volatile int g_stop;
+volatile sig_atomic_t g_stop;
 static int g_failed, g_checks;
 
 static void check(const char* what, int ok)

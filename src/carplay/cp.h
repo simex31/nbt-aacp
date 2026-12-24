@@ -6,6 +6,7 @@
 #ifndef NBT_CARPLAY_CP_H
 #define NBT_CARPLAY_CP_H
 
+#include <signal.h>
 #include <stddef.h>
 #include "cp_location.h"
 
@@ -82,7 +83,7 @@ struct cp_options {
 };
 extern struct cp_options g_opt;
 #define CAR_NAME (g_opt.car_name[0] ? g_opt.car_name : "BMW NBT")
-extern volatile int g_stop;            /* the whole program ends */
+extern volatile sig_atomic_t g_stop;   /* the whole program ends (set by the signal handler too) */
 void cp_reached(int step);             /* a --stop-after step is done */
 
 /* ---- cp_acp.c: the car's Apple authentication chip ---- */

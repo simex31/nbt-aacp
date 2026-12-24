@@ -13,7 +13,7 @@
 #include "cp_iap2.c"
 
 struct cp_options g_opt;
-volatile int g_stop;
+volatile sig_atomic_t g_stop;
 void say(const char* fmt, ...) { (void)fmt; }
 void hexdump(const char* w, const void* b, unsigned n) { (void)w; (void)b; (void)n; }
 void cp_step(int rank, const char* fmt, ...) { (void)rank; (void)fmt; }

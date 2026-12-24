@@ -15,7 +15,7 @@
 #include "cp.h"
 
 struct cp_options g_opt;
-volatile int g_stop;
+volatile sig_atomic_t g_stop;
 void cp_reached(int step) { (void)step; }
 
 static int g_fd, g_rd;

@@ -82,3 +82,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   longer goes on with the previous file's size and reads past its list of file names for the log line (undefined
   behaviour, found by clang's analyzer); it takes the car's icon as missing, as it does with no file. A variable and a
   parameter left over from the AltScreen are tidied, so cp_airplay.c compiles without warnings.
+- nbt_carplay's stop flag, which its signal handler sets, is a `volatile sig_atomic_t` as the C standard asks for such
+  a flag (it was a `volatile int`, the same size on the car). The host tests' copies follow.

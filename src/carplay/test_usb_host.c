@@ -12,7 +12,7 @@
 #include "cp_usb.c"
 
 struct cp_options g_opt;
-volatile int g_stop;
+volatile sig_atomic_t g_stop;
 
 static char g_log[8192];
 static unsigned g_logged;   /* say() lines */

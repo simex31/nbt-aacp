@@ -19,7 +19,7 @@
 #include "hq_resample.h"   /* (cp_audio.c has it since 2026-12-13; here for the converter checks) */
 
 struct cp_options g_opt;
-volatile int g_stop;
+volatile sig_atomic_t g_stop;
 static long long g_clock = 1000000;
 static int g_failed, g_checks;
 

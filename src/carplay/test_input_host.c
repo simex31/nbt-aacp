@@ -14,7 +14,7 @@
 #include "cp_input.c"
 
 struct cp_options g_opt;
-volatile int g_stop;
+volatile sig_atomic_t g_stop;
 volatile int g_call_status;
 volatile long long audio_key_ms;
 volatile int audio_playing;

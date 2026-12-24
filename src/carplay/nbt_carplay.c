@@ -49,7 +49,7 @@
 #include "vin7.h"
 
 struct cp_options g_opt;
-volatile int g_stop;
+volatile sig_atomic_t g_stop;
 
 static volatile long long g_reached_at;
 void cp_reached(int step)
