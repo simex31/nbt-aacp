@@ -542,4 +542,25 @@ def compile_all(b, work, out, hmi_libs):
             b.run([b.strip, "a", "b"], cmp, quiet=True)
             same = (cmp / "a").read_bytes() == (cmp / "b").read_bytes()
             b.say(("SAME-STRIPPED " if same else "DIFFERENT     ") + name)
+    strip_programs(b, out, built)
     return built
+
+
+def strip_programs(b, out, built):
+    """The wired-only package ships its programs without symbol tables (2026-12-24): smaller, the same code. Libraries
+    keep what loading them needs (--strip-unneeded: the dynamic symbols the HMI, the loader and LD_PRELOAD use);
+    programs lose all symbols. The unstripped ones stay in out/unstripped/ for debugging (a crash's addresses)."""
+    keep = out / "unstripped"
+    keep.mkdir(exist_ok=True)
+    b.say("== stripped (out/unstripped/ keeps the symbols)")
+    for name in built:
+        path = out / name
+        if path.read_bytes()[:4] != b"\x7fELF":
+            continue
+        shutil.copy2(path, keep / name)
+        before = path.stat().st_size
+        if not b.run([b.strip, "--strip-unneeded" if name.endswith(".so") else "--strip-all", name], out, quiet=True):
+            shutil.copy2(keep / name, path)   # left as it was
+            b.say("  %-24s not stripped (see the log)" % name)
+            continue
+        b.say("  %-24s %9d -> %9d bytes" % (name, before, path.stat().st_size))

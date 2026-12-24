@@ -68,3 +68,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Dead code out: cp_usb.c's NCM lookup for the bridge board (`find_ncm`, called by nothing) and nbt_devices.h's
   Bluetooth tick helpers for the wireless page (`nbt_bt_hex`, `nbt_bt_hex6`, `nbt_bt_on`, `nbt_bt_any`), with their
   host checks. "Reset" still removes an older install's `bt` folder.
+- The package's programs are built without their symbol tables (`build_qnx.py`, `strip_programs`): libraries keep
+  only what loading them needs (`--strip-unneeded`), programs lose all symbols. The code that runs is the same. The
+  unstripped programs stay in the build's `unstripped/` folder for reading a crash's addresses.
