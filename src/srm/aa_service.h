@@ -162,6 +162,9 @@ static int aa_svc_move_contents(const char *src, const char *dst)
         } else {
             if (aa_svc_move_file(sp, dp, st.st_mode) != 0) { ok = -1; break; }
         }
+        /* still there (its unlink or rmdir failed): stop, or the same entry would be found and moved again for ever
+         * (this runs in HmiMain3D's preload, at boot) */
+        if (lstat(sp, &st) == 0) { ok = -1; break; }
     }
     if (ok == 0) (void)rmdir(src);
     return ok;

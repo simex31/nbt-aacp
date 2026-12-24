@@ -152,3 +152,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - cp_lockdown.c: when CarPlay pairing (`pair`) fails part way (a lockdown request or the iPhone's public key), its
   connection to the iPhone's lockdown service is closed, as on success. It was left half open on the USB link until
   nbt_carplay ended. Compile-checked; the host tests pass as before.
+- The boot service's folder move (`aa_svc_move_contents`, run in HmiMain3D's preload at boot) stops with an error when
+  an entry it moved is still there because deleting it failed. It used to find the same entry again and copy it again
+  for ever, which would hang iDrive's start (host check: with a failing delete the old code never returned; now it
+  returns an error). The boot service host test passes.
