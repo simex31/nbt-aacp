@@ -51,19 +51,19 @@ int main() {
     check("ticks are the .on files",has(pkg+"/usb/00008101000A1B2C3D4E5F60.on")&&!has(pkg+"/usb/R58M123.on")&&!has(pkg+"/x.on"));
     usbMark("R58M123",true);
     n=usbList(u,kMaxUsb);
-    check("a forget mark, in RAM",n==3&&u[1].forget&&!u[0].forget&&has(ram+"/nbt-aa-usb-forget.R58M123"));
+    check("a forget mark, in RAM",n==3&&u[1].forget&&!u[0].forget&&has(ram+"/bcl-usb-forget.R58M123"));
     usbMarksClear();
-    check("marks cleared",!has(ram+"/nbt-aa-usb-forget.R58M123")&&usbList(u,kMaxUsb)==3);
+    check("marks cleared",!has(ram+"/bcl-usb-forget.R58M123")&&usbList(u,kMaxUsb)==3);
     usbMark("00008101000A1B2C3D4E5F60",true);
     check("forget: the marked device, its tick and its mark go",usbForgetMarked()==1&&!has(pkg+"/usb/00008101000A1B2C3D4E5F60")&&
-          !has(pkg+"/usb/00008101000A1B2C3D4E5F60.on")&&!has(ram+"/nbt-aa-usb-forget.00008101000A1B2C3D4E5F60")&&usbList(u,kMaxUsb)==2);
+          !has(pkg+"/usb/00008101000A1B2C3D4E5F60.on")&&!has(ram+"/bcl-usb-forget.00008101000A1B2C3D4E5F60")&&usbList(u,kMaxUsb)==2);
 
 
     usbSet("R58M123",true);usbMark("R58M123",true);
     if(system(("mkdir -p "+pkg+"/bt").c_str())!=0)return 2;
     put(pkg+"/bt/0123456789ab.on","");   // what an older install with the wireless page left
     untickAll();
-    check("reset: no tick, no mark, an older install's bt/ gone, the learned devices stay",!has(pkg+"/usb/R58M123.on")&&!has(pkg+"/bt")&&!has(ram+"/nbt-aa-usb-forget.R58M123")&&has(pkg+"/usb/R58M123"));
+    check("reset: no tick, no mark, an older install's bt/ gone, the learned devices stay",!has(pkg+"/usb/R58M123.on")&&!has(pkg+"/bt")&&!has(ram+"/bcl-usb-forget.R58M123")&&has(pkg+"/usb/R58M123"));
 
     char l1[32];
     latin1("Z\xC3\xBCrich \xE2\x82\xAC \xF0\x9F\x98\x80!",l1,sizeof(l1));

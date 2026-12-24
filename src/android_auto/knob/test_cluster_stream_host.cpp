@@ -76,8 +76,8 @@ void drop(const std::string& path) { unlink(real(path.c_str()).c_str()); g_mtime
 
 // ---- the script: what the files hold from which loop iteration on ----------------------------------------------------
 const char* const kPkg = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/";
-const char* const kNavFile = "/fs/ram3/nbt-aa-native/nav.state";
-const char* const kSpeedFile = "/fs/ram3/nbt-aa-speedlimit";
+const char* const kNavFile = "/fs/ram3/bcl-native/nav.state";
+const char* const kSpeedFile = "/fs/ram3/bcl-speedlimit";
 struct Step { long at; std::string label, nav, speed, speedWord; bool keepNav, foreign, lights, stale; };
 std::vector<Step> g_script;
 size_t g_next = 0;
@@ -94,7 +94,7 @@ void runScript() {
         else if (!s.speedWord.empty()) put(std::string(kPkg) + "decoder.speedlimit", s.speedWord);
         if (s.speed == "-") drop(kSpeedFile);
         else if (!s.speed.empty()) put(kSpeedFile, s.speed);
-        if (s.lights) put("/fs/ram3/nbt-aa-headlights", "on\n");
+        if (s.lights) put("/fs/ram3/bcl-headlights", "on\n");
         if (s.stale) g_mtime[kNavFile] = -1;   // an hour old from here on
         if (s.foreign && g_foreign) g_foreign();
     }
@@ -304,11 +304,11 @@ static int runSetup(const host::Setup& s, const std::string& shapes, const std::
     host::g_root = tmp;
     host::g_setup = &s;
     host::g_foreign = &foreignResults;
-    host::mkdirs(host::g_root + "/fs/ram3/nbt-aa-native/x");
+    host::mkdirs(host::g_root + "/fs/ram3/bcl-native/x");
     host::mkdirs(host::g_root + host::kPkg + "x");
     host::mkdirs(host::g_root + "/fs/sda0/opt/nav/region/x");
     if (shapes != "-" && symlink(shapes.c_str(), (host::g_root + "/fs/sda0/opt/nav/region/bin").c_str()) != 0) { perror("symlink"); return 2; }
-    host::put("/fs/ram3/nbt-aa-state", "state=running kind=carplay\n");
+    host::put("/fs/ram3/bcl-state", "state=running kind=carplay\n");
     // the options a version before 2026-12-21 asked for, which are always on since
     static const char* const kOn[] = { "hud-lanes", "nav-street-name", "decoder.screennav" };
     for (size_t i = 0; i < 3; ++i) host::put(std::string(host::kPkg) + kOn[i], "");

@@ -1,6 +1,6 @@
 # Upload the 2026-11-06 night build to the car's RAM test directory through the user's open SSH session
 # (tools\nbt_request.py). Writes ONLY /fs/ram3/nbt-video-test/ (RAM, gone after a restart). Starts nothing.
-# Usage: powershell -ExecutionPolicy Bypass -File scripts\Upload-NbtAaTest.ps1
+# Usage: powershell -ExecutionPolicy Bypass -File scripts\Upload-BclTest.ps1
 param([string]$Python = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot

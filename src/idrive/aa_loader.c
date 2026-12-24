@@ -16,9 +16,9 @@
  *      The installer sets the mark while it writes a slot, so a slot left half written is not started either, and
  *      removes "proven": a new version proves itself again. A fallback does not change the slot file: About shows it,
  *      and choosing a slot (About, the installer) clears its mark;
- *   3. links /fs/ram3/nbt-aa-slot to the slot (a process manager link, in RAM, as boot.sh's link for natp), which the
+ *   3. links /fs/ram3/bcl-slot to the slot (a process manager link, in RAM, as boot.sh's link for natp), which the
  *      manifest's XML, texts and images paths go through: BMW's PluginApp reads them in the real plugin's create();
- *   4. writes /fs/ram3/nbt-aa-slot-info (running=, selected=) for the installer and nbt_reset;
+ *   4. writes /fs/ram3/bcl-slot-info (running=, selected=) for the installer and nbt_reset;
  *   5. loads the real plugin as iDrive loads plugins (dlopen RTLD_NOW | RTLD_LOCAL, libCoreFramework's
  *      DynamicLibrary::load) and passes create() and destroy() on to it.
  * When nothing is loaded, create() returns no app.
@@ -41,13 +41,13 @@
 #include "../srm/aa_service.h"
 
 #define RT "/var/opt/hmi/data/rw/BimmerConnectLiteRT/"
-#define LINK "/fs/ram3/nbt-aa-slot"
-#define INFO "/fs/ram3/nbt-aa-slot-info"
+#define LINK "/fs/ram3/bcl-slot"
+#define INFO "/fs/ram3/bcl-slot-info"
 #define MAIN "libBimmerConnectLiteMain.so"
 #define MARK "unproven"
 #define PROVEN "proven"
 #define STICK "disable_bimmerconnectlite.txt"
-#define SRM "/fs/ram3/nbt-aa-srm"
+#define SRM "/fs/ram3/bcl-srm"
 
 /* as aa_entry_plugin.cpp's PluginAppInfo (20 bytes): the symbol iDrive looks up */
 struct PluginAppInfo {

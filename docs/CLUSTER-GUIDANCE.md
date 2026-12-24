@@ -156,7 +156,7 @@ part that is more than a road number (`ctext::preferStreet` in `cluster_text.hpp
 
 With `decoder.speedlimit` ("Show speed limit" in the menu: the file's word `both`; `cluster` / `hud` by hand, an empty
 file is both; Rainer Tok's, discussion 56) nbt_decoder writes the speed
-limit sign and alert badge it reads off Waze's map to `/fs/ram3/nbt-aa-speedlimit`, and while the Waze reader guides
+limit sign and alert badge it reads off Waze's map to `/fs/ram3/bcl-speedlimit`, and while the Waze reader guides
 (`src=screen`) they show where the word says. The alert: Waze's amber badge in the top left, its report card (a pothole,
 police, a hazard: the vivid blue of its "Still there" button, a fifth of the picture wide, 20 rows or more, in the left
 half below the turn card; the owner's screenshot, 2026-12-19), and Waze's pulse of a new limit, held 4 s after the last

@@ -1,11 +1,11 @@
 #!/bin/sh
 # Install the "CarPlay / Android Auto" entry under ConnectedDrive (plugin BimmerConnectLite) next to the vehicle-confirmed NbtLiveImage plugin.
-# Preconditions: the five files of build/aa-entry-20261106/BimmerConnectLite/ uploaded to /fs/ram3/nbt-aa-entry/ with
-#   python tools\nbt_request.py "cat > /fs/ram3/nbt-aa-entry/<name>" --input-file <local file>
+# Preconditions: the five files of build/aa-entry-20261106/BimmerConnectLite/ uploaded to /fs/ram3/bcl-entry/ with
+#   python tools\nbt_request.py "cat > /fs/ram3/bcl-entry/<name>" --input-file <local file>
 # Send with: python tools\nbt_request.py "tr -d '\015' | sh -s" --input-file scripts\car-aa-entry-install.sh --timeout 60
 # Only files in the new plugin directory are written; nothing stock and none of the existing plugins is touched.
 # The HMI loads the plugin after its next normal restart. Remove with scripts/car-aa-entry-remove.sh.
-S=/fs/ram3/nbt-aa-entry
+S=/fs/ram3/bcl-entry
 D=/var/opt/hmi/data/rw/Plugins/BimmerConnectLite
 FILES='libBimmerConnectLite.so BimmerConnectLite.xml BimmerConnectLite_ALL_Texts.zip BimmerConnectLite_ALL_Images.zip'
 for f in $FILES BimmerConnectLite.manifest; do

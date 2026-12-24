@@ -8,10 +8,10 @@ install/update/uninstall service:
   stage files and write a request; the service applies install/update/uninstall before the plugin is loaded.
 - `src/srm/aa_guard.c` – `libbimmerconnectlite_guard.so`, the tiny global library SRM's `<EnvSpec>` preloads into
   `HmiMain3D`; it processes the service request, picks the slot, marks a non-proven slot `unproven`, writes
-  `/fs/ram3/nbt-aa-srm` and loads the hook from the chosen slot.
+  `/fs/ram3/bcl-srm` and loads the hook from the chosen slot.
 - `src/srm/aa_hook.c` – per-slot `libbimmerconnectlite_hook.so` (`slot-a/libbimmerconnectlite_hook.so` or `slot-b/libbimmerconnectlite_hook.so`),
   `dlopen`ed by the guard.
-- `installer/nbt_aa_installer.py` – the single installer (SSH or USB method). In USB mode it builds a SWIP update
+- `installer/bimmerconnectlite_installer.py` – the single installer (SSH or USB method). In USB mode it builds a SWIP update
   from its bundled payload: staged files + bootstrap + request; uninstall writes a small request-only update.
 
 `scripts/build_all.py` builds the packages and makes the installer payload with `installer/make_payload.py`.
@@ -84,21 +84,21 @@ The guard's constructor runs before `HmiMain3D`'s `main()`:
    exists and `slot-<x>/unproven` is absent;
 3. with no valid slot it does nothing, so normal loader behaviour is untouched;
 4. if the slot is not `proven`, it creates `slot-<x>/unproven` before loading anything (so a crash leaves the mark
-   and the slot is not tried again; a proven slot stays proven), writes `/fs/ram3/nbt-aa-srm` (`slot=<x>`) so the loader and plugin know SRM is running, then `dlopen`s
+   and the slot is not tried again; a proven slot stays proven), writes `/fs/ram3/bcl-srm` (`slot=<x>`) so the loader and plugin know SRM is running, then `dlopen`s
    the chosen slot's own `slot-<x>/libbimmerconnectlite_hook.so` and calls its exported `bimmerconnectlite_hook_start(slot, slot_dir)`.
    A slot that already has `proven` is not marked `unproven`; proven stays proven. No slot/disabled checks are
    repeated in the hook;
-5. if `dlopen` or `dlsym` fails, it removes `/fs/ram3/nbt-aa-srm` and leaves `unproven` on a non-proven slot so the
+5. if `dlopen` or `dlsym` fails, it removes `/fs/ram3/bcl-srm` and leaves `unproven` on a non-proven slot so the
    other slot is tried next boot; if `bimmerconnectlite_hook_start` cleanly returns 0 (e.g. build scanner mismatch), it removes
-   `/fs/ram3/nbt-aa-srm` and undoes an `unproven` mark made here so switching `srm-mode` or using the coded loader can
+   `/fs/ram3/bcl-srm` and undoes an `unproven` mark made here so switching `srm-mode` or using the coded loader can
    still start the slot. `HmiMain3D` still starts. When the hook starts normally on a non-proven slot, `unproven` stays
    and the real plugin removes it and writes `proven` after 2 minutes of running, as before.
 
-The loader (`aa_loader.c`) and plugin (`aa_entry_plugin.cpp`) see `/fs/ram3/nbt-aa-srm`: the loader uses the
+The loader (`aa_loader.c`) and plugin (`aa_entry_plugin.cpp`) see `/fs/ram3/bcl-srm`: the loader uses the
 guard's slot instead of the normal slot selection/validity check (the guard created `unproven` if the slot was not proven), and the
-plugin's `slotFind()` reads the SRM marker instead of `/fs/ram3/nbt-aa-slot-info`. Without the marker, both behave
+plugin's `slotFind()` reads the SRM marker instead of `/fs/ram3/bcl-slot-info`. Without the marker, both behave
 as before. The hook's log is `/var/opt/hmi/data/rw/BimmerConnectLiteRT/logs/srm-hook.log` (fallback
-`/fs/ram3/nbt-aa-srm-hook.log`).
+`/fs/ram3/bcl-srm-hook.log`).
 
 The mode is read from `/var/opt/hmi/data/rw/BimmerConnectLiteRT/srm-mode`: `1` or `coding` selects avenue 1; absent,
 `2` or `direct` selects avenue 2 (the default).
@@ -148,8 +148,8 @@ infrastructure and scans `/var/opt/hmi/data/rw/Plugins/BimmerConnectLite` itself
 `ManagedPluginApp` with the parsed config/parameters bundles, connector settings and listener). Without this step
 `PluginApp::start`'s connector activation faults because `CRemotingProcUnit` does not exist.
 
-The hook worker then makes the loader's RAM state (`/fs/ram3/nbt-aa-slot` link and `/fs/ram3/nbt-aa-slot-info`),
-loads the slot's `libBimmerConnectLiteMain.so` and calls its `nbt_aa_direct_attach()` export. After a 500 ms startup
+The hook worker then makes the loader's RAM state (`/fs/ram3/bcl-slot` link and `/fs/ram3/bcl-slot-info`),
+loads the slot's `libBimmerConnectLiteMain.so` and calls its `bcl_direct_attach()` export. After a 500 ms startup
 delay (letting `ldqnx` finish pre-main constructors), the plugin polls every 250 ms (up to 45 s) for the live
 `CAppManager` (`11CAppManager`) and its `ManagedPluginApp` (`16ManagedPluginApp`) by RTTI, and dynamically
 resolves `ManagedPluginApp::createConnector(mpa)` and the `ManagedPluginApp` / `CAppManager` field offsets from
@@ -183,7 +183,7 @@ three real `HmiMain3D` builds (`003_005_001`, `003_012_003`, and the emulator's 
 
 ## The installer
 
-`installer/nbt_aa_installer.py` (Windows .exe: `installer\dist\BimmerConnectLite-Installer.exe`, built with
+`installer/bimmerconnectlite_installer.py` (Windows .exe: `installer\dist\BimmerConnectLite-Installer.exe`, built with
 `installer\build_windows.ps1`) has a **Method** choice:
 
 - **SSH (head unit):** uploads the staged package + request over SSH and writes the bootstrap files (loader/manifest
@@ -201,10 +201,10 @@ of the head unit; no service processes are running yet when the guard/loader ser
 CLI:
 
 ```
-python installer/nbt_aa_installer.py --cli install --method usb --drive E:\ --slot a [--srm] [--format]
-python installer/nbt_aa_installer.py --cli uninstall --method usb --drive E: [--format]
-python installer/nbt_aa_installer.py --cli install --srm --slot b        # SSH
-python installer/nbt_aa_installer.py --cli uninstall                     # SSH
+python installer/bimmerconnectlite_installer.py --cli install --method usb --drive E:\ --slot a [--srm] [--format]
+python installer/bimmerconnectlite_installer.py --cli uninstall --method usb --drive E: [--format]
+python installer/bimmerconnectlite_installer.py --cli install --srm --slot b        # SSH
+python installer/bimmerconnectlite_installer.py --cli uninstall                     # SSH
 ```
 
 Plug the stick into the head unit's USB port and start **Settings > Software update** in iDrive (then reboot the head unit). The

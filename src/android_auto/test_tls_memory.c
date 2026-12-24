@@ -157,8 +157,8 @@ static void test_peer_pin(void) {
         char selected[72]; strcpy(selected,pin);
         if (mode == 1) selected[7] = selected[7] == '0' ? '1' : '0';
         if (mode >= 3) strcpy(selected,"chain");
-        setenv("NBT_AA_TLS_PEER",selected,1);
-        setenv("NBT_AA_TLS_CA",mode == 2 || mode == 4 ? "lab-client.pem" : "lab-ca.pem",1);
+        setenv("BCL_TLS_PEER",selected,1);
+        setenv("BCL_TLS_CA",mode == 2 || mode == 4 ? "lab-client.pem" : "lab-ca.pem",1);
         nbt::AACryptor crypt;
         require(crypt.init(),crypt.lastError());
         peer *server = (peer*)calloc(1,sizeof(peer)), *carrier = (peer*)calloc(1,sizeof(peer));
@@ -184,25 +184,25 @@ static void test_peer_pin(void) {
     }
     const char* invalid[] = {"sha256:","sha256:00", "sha256:zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"};
     for (unsigned i=0;i<3;++i) {
-        setenv("NBT_AA_TLS_PEER",invalid[i],1); nbt::AACryptor crypt;
+        setenv("BCL_TLS_PEER",invalid[i],1); nbt::AACryptor crypt;
         require(!crypt.init(),"malformed pin rejected");
     }
-    setenv("NBT_AA_TLS_CA","lab-ca.pem",1);
-    setenv("NBT_AA_TLS_PEER","qnx-aa-lab.local",1);
+    setenv("BCL_TLS_CA","lab-ca.pem",1);
+    setenv("BCL_TLS_PEER","qnx-aa-lab.local",1);
     puts("AA_TLS_PIN_OK any certificate accepted, malformed pin setting still rejected");
 }
 
 static void test_receiver_backend(void) {
     nbt::AACryptor crypt;
-    unsetenv("NBT_AA_TLS_CERT");
+    unsetenv("BCL_TLS_CERT");
     require(!crypt.init(), "missing identity rejected");
-    setenv("NBT_AA_TLS_CERT", "lab-client.pem", 1);
-    setenv("NBT_AA_TLS_KEY", "lab-client-key.pem", 1);
-    setenv("NBT_AA_TLS_CA", "lab-ca.pem", 1);
-    setenv("NBT_AA_TLS_PEER", "qnx-aa-lab.local", 1);
-    setenv("NBT_AA_TLS_KEY", "lab-server-key.pem", 1);
+    setenv("BCL_TLS_CERT", "lab-client.pem", 1);
+    setenv("BCL_TLS_KEY", "lab-client-key.pem", 1);
+    setenv("BCL_TLS_CA", "lab-ca.pem", 1);
+    setenv("BCL_TLS_PEER", "qnx-aa-lab.local", 1);
+    setenv("BCL_TLS_KEY", "lab-server-key.pem", 1);
     require(!crypt.init(), "mismatched own certificate/key rejected");
-    setenv("NBT_AA_TLS_KEY", "lab-client-key.pem", 1);
+    setenv("BCL_TLS_KEY", "lab-client-key.pem", 1);
     require(crypt.init(), crypt.lastError());
     peer *server = (peer *)calloc(1, sizeof(peer));
     peer *carrier = (peer *)calloc(1, sizeof(peer));

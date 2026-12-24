@@ -32,8 +32,8 @@
  *     window and the subpicture are changed by it and by the main thread, one at a time (g_ui). Only started when a
  *     new version is being checked as this program starts, and ends with the check; otherwise it and its lock do not
  *     exist and nothing of the notice runs
- * Window policy: shown while the Android Auto page is in front (no /fs/ram3/nbt-aa-hidden), the session runs
- *   (/fs/ram3/nbt-aa-state says state=running and is at most 5 s old; a stop counts after 1.5 s) and pictures keep
+ * Window policy: shown while the Android Auto page is in front (no /fs/ram3/bcl-hidden), the session runs
+ *   (/fs/ram3/bcl-state says state=running and is at most 5 s old; a stop counts after 1.5 s) and pictures keep
  *   coming (decoder.stale). Hiding waits 400 ms (short page changes do not blink); the window is set again every 2 s.
  *   Nothing is shown before the session's first picture.
  *
@@ -83,9 +83,9 @@
 #include "nbt_decoder_shared.h"
 
 #define RT_DIR "/var/opt/hmi/data/rw/BimmerConnectLiteRT"
-#define HIDDEN_FILE "/fs/ram3/nbt-aa-hidden"
-#define BEHIND_FILE "/fs/ram3/nbt-aa-behind"   /* the plugin's behind(): the picture behind iDrive's window */
-#define STATE_FILE "/fs/ram3/nbt-aa-state"
+#define HIDDEN_FILE "/fs/ram3/bcl-hidden"
+#define BEHIND_FILE "/fs/ram3/bcl-behind"   /* the plugin's behind(): the picture behind iDrive's window */
+#define STATE_FILE "/fs/ram3/bcl-state"
 #define LAYER_VIDEO 1052
 #define STREAM_ID (-28)   /* -> layer 1024, EARLYVIDEO */
 
@@ -663,17 +663,17 @@ static void car_present(const struct picture* p, int repeat)
  * Position in the window: decoder.panelx / decoder.panely (default 875 + 384 - the box's width / 96: the right edge;
  * with the phone's navigation bar on the right, the left edge; "Alternative overlay position": next to the bar, see
  * g_lay).
- * Data: /fs/ram3/nbt-aa-tripkombi (nbt_knob, from the cluster: trip start, duration, distance, averages) and
- * /fs/ram3/nbt-aa-trip (HMI plugin, CDS: range, tank, temperatures, instantaneous consumption, averages as fallback).
+ * Data: /fs/ram3/bcl-tripkombi (nbt_knob, from the cluster: trip start, duration, distance, averages) and
+ * /fs/ram3/bcl-trip (HMI plugin, CDS: range, tank, temperatures, instantaneous consumption, averages as fallback).
  *   12:04        44 min        30 km
  *   7.4 L/100km           42.1 km/h
  *   833 km        52 L        0.7 L/h (stationary) / 6.3 L/100km (moving)
  *   11.5°C    E 80°    O 73°    B 85%
  * White text on a translucent black background. Shown while Android Auto's window is shown full width and
- * /fs/ram3/nbt-aa-panel-off does not exist ("Show info overlay" in iDrive). */
-#define PANEL_OFF_FILE "/fs/ram3/nbt-aa-panel-off"
-#define TRIP_KOMBI_FILE "/fs/ram3/nbt-aa-tripkombi"
-#define TRIP_CDS_FILE "/fs/ram3/nbt-aa-trip"
+ * /fs/ram3/bcl-panel-off does not exist ("Show info overlay" in iDrive). */
+#define PANEL_OFF_FILE "/fs/ram3/bcl-panel-off"
+#define TRIP_KOMBI_FILE "/fs/ram3/bcl-tripkombi"
+#define TRIP_CDS_FILE "/fs/ram3/bcl-trip"
 /* user 2026-11-23: icons before the values, 22 px font, 4 px between lines (380 x 136, x 880, 20 px from the right edge, 12 px inner padding); at y 100, corners rounded like Android Auto's (radius 12), 20 px font
  * at full precision ("-12.5°C  E 105°  O 120°  B 100%" and "1036 km  57 L  112.5 L/100km" fit), inner padding 16 px
  * left / right and 8 px top / bottom: 356 x 112 */
@@ -684,11 +684,11 @@ enum { PANEL_X = 875, PANEL_Y = 96, PANEL_W = 384, PANEL_H = 2 * 8 + 4 * PANEL_L
  * the session starts): "full" = the full box; none (the default) or "small" = a third narrower (256 px, the right edge where the full box's
  * is, so x 1003), two pages of a title and four lines ("Trip": start, duration, distance, average consumption, average
  * speed; "Vehicle", "Car" until 2026-12-03: range, tank, instantaneous consumption, temperatures, battery), as tall as the full box,
- * page 2 while /fs/ram3/nbt-aa-panel-page2 exists (long NAV in nbt_knob cycled them until 2026-11-28); "trip" / "car" =
+ * page 2 while /fs/ram3/bcl-panel-page2 exists (long NAV in nbt_knob cycled them until 2026-11-28); "trip" / "car" =
  * the same box with only that page. At the end of the title: the short-term average speed while it runs,
  * else (two pages only) two dots for the page (as Android Auto shows pages: top right, same size, the current one
  * white, the other grey). */
-#define PANEL_PAGE2_FILE "/fs/ram3/nbt-aa-panel-page2"
+#define PANEL_PAGE2_FILE "/fs/ram3/bcl-panel-page2"
 enum { PANEL_PAGED_W = 256, PANEL_PAGED_H = PANEL_H, PANEL_H_MAX = PANEL_H };
 
 static struct {
@@ -847,7 +847,7 @@ static void panel_compose(void)
     /* title line (user 2026-11-23): "Trip computer" and a rule from after it to the right padding, 2 px, at the height
      * of the lower-case letters' middle, a little dimmer than the text; the four value lines below it */
     {
-        /* short-term average speed (user 2026-11-23): a long roller push (nbt_knob) creates /fs/ram3/nbt-aa-avgspeed
+        /* short-term average speed (user 2026-11-23): a long roller push (nbt_knob) creates /fs/ram3/bcl-avgspeed
          * with its start time and removes it on the next one. From a new start on, driving.speedActual (CDS, km/h) is
          * integrated over time once a second (standing time counts, as in the trip computer's average) and shown at
          * the end of the title line, the rule ending before it. */
@@ -857,7 +857,7 @@ static void panel_compose(void)
             static double km, secs;
             static long long last;
             char mark[32];
-            if (panel_read("/fs/ram3/nbt-aa-avgspeed", mark, sizeof(mark))) {
+            if (panel_read("/fs/ram3/bcl-avgspeed", mark, sizeof(mark))) {
                 const long long now = now_ms();
                 double speed;
                 if (strcmp(mark, started)) {   /* a new start */
@@ -881,14 +881,14 @@ static void panel_compose(void)
                         snprintf(now_txt, sizeof(now_txt), "%.1f\n", km / secs * 3600.0);
                     else
                         strcpy(now_txt, "--\n");
-                    if ((nf = fopen("/fs/ram3/nbt-aa-avgspeed-now", "w")) != NULL) {
+                    if ((nf = fopen("/fs/ram3/bcl-avgspeed-now", "w")) != NULL) {
                         fputs(now_txt, nf);
                         fclose(nf);
                     }
                 }
             } else {
                 if (started[0])
-                    unlink("/fs/ram3/nbt-aa-avgspeed-now");
+                    unlink("/fs/ram3/bcl-avgspeed-now");
                 started[0] = 0;
             }
         }
@@ -1185,7 +1185,7 @@ static struct {
 
 /* ---- where the overlays go (2026-12-03, not car-tested) ----
  * CarPlay's dock and Android Auto's rail, the phone's navigation bar, run down the driver's side of the picture
- * (/fs/ram3/nbt-aa-drive-side, written by native_service: "left" or "right"; none = left). Every overlay drawn into
+ * (/fs/ram3/bcl-drive-side, written by native_service: "left" or "right"; none = left). Every overlay drawn into
  * the subpicture (the trip box, the volume popup, the frame rate box) stays clear of it:
  *   the volume popup centred as before, pushed past the bar only if it would reach it; the frame rate box in the top
  *     corner, past the bar's width when the bar is on its side
@@ -1550,15 +1550,15 @@ static void box_take(void)
  * erased part of it on the way out; 540 starts at 370, the bar is shorter). Kept clear of the phone's navigation bar
  * (vol_x, g_lay). The name in our font (DejaVu Sans
  * 22 px, made bold by drawing it twice, 1 px apart), at the bar's left edge as on the photo.
- * The level comes from /fs/ram3/nbt-aa-volume, one line "<number> <level> <maximum> <muted 0/1> <type>", written by
+ * The level comes from /fs/ram3/bcl-volume, one line "<number> <level> <maximum> <muted 0/1> <type>", written by
  * nbt_knob from the audio master's volume status (MOST 20/00 C08) on every step (the number counts up, so the same
  * level again, at the maximum, shows the popup too). Type 1 = "Entertainment", 2 = "Telephone call" (the keys during a call,
  * car 2026-12-01), others "Volume".
- * By hand: echo "1 12 40 0 1" > /fs/ram3/nbt-aa-volume
+ * By hand: echo "1 12 40 0 1" > /fs/ram3/bcl-volume
  * The first line read is only the starting point. Shown for VOL_SHOW_MS after the last change (the stock timing is
  * not measured), only while Android Auto's window is shown (otherwise iDrive's own popup is on screen).
  * decoder.novolume (file in the package): never shown. */
-#define VOL_FILE "/fs/ram3/nbt-aa-volume"
+#define VOL_FILE "/fs/ram3/bcl-volume"
 enum { VOL_W = 540, VOL_H = 84, VOL_SHOW_MS = 3000, VOL_POLL_MS = 50 };
 enum { VOL_ICON_X = 48, VOL_ICON_W = 22, VOL_ICON_H = 26 };
 enum { VOL_BAR_X = 108, VOL_BAR_Y = 11, VOL_BAR_W = VOL_W - VOL_BAR_X - 50, VOL_BAR_H = 22, VOL_GLOW = 12 };
@@ -2298,7 +2298,7 @@ static void layout_poll(void)
         g_carplay = 1;
     else if (strstr(text, "kind=android"))
         g_carplay = 0;
-    const int side = side_of("/fs/ram3/nbt-aa-drive-side");
+    const int side = side_of("/fs/ram3/bcl-drive-side");
     const int right = side == 1;
     const long wanted = g_carplay ? read_number(RT_DIR "/decoder.cpbar", CP_NAVBAR_W)
                                   : read_number(RT_DIR "/decoder.aabar", AA_NAVBAR_W);
@@ -2382,7 +2382,7 @@ static void settings_poll(long long now)
 
 /* every window policy round (main thread). The box: drawn every second (the short-term average speed integrates
  * there); put into the picture only while Android Auto's window is shown, it hides and shows with that window by
- * itself (it is part of the window's picture); /fs/ram3/nbt-aa-panel-off ("Show info overlay") hides it. The volume popup:
+ * itself (it is part of the window's picture); /fs/ram3/bcl-panel-off ("Show info overlay") hides it. The volume popup:
  * vol_policy. One upload for both. */
 static void panel_policy(void)
 {
@@ -3589,8 +3589,8 @@ static int run(void)
             g_notice_check = 0;
         }
     }
-    if (g_notice_check) {   /* its font: in the slot's folder (boot.sh's NBT_AA_SLOT), read only now */
-        const char* const slot = getenv("NBT_AA_SLOT");
+    if (g_notice_check) {   /* its font: in the slot's folder (boot.sh's BCL_SLOT), read only now */
+        const char* const slot = getenv("BCL_SLOT");
         char font[200];
         snprintf(font, sizeof(font), "%s/%s/%s", RT_DIR, slot && *slot && !strchr(slot, '/') ? slot : ".",
                  NOTICE_FONT_FILE);

@@ -213,3 +213,14 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   `srm.cfg` back as valinet's installer writes it (or removes it when valinet's has no SRM guard). From the next start
   the head unit runs only valinet's again. Host-checked: a new boot service case (63 checks, 0 failed), and the USB
   package's contents (install, SRM install, uninstall) have the renamed paths.
+- Rename finished: the old project's short names are gone from our own code. RAM files /fs/ram3/nbt-aa-* are now
+  /fs/ram3/bcl-* (shorter than before, so no buffer can overflow), build macros and environment variables NBT_AA_* are
+  BCL_*, C names nbt_aa_* are bcl_*, the installer is installer/bimmerconnectlite_installer.py, the scripts are
+  scripts/bcl-boot.sh, bcl-restart.sh, Update-BclPackage.ps1 and Upload-BclTest.ps1, the logs zip is
+  BimmerConnectLite-logs-<time>.zip, the FAT32 label is BCL, the CI artifact is BimmerConnectLite-<run>, NOTICE names
+  BimmerConnect Lite (its Required Notice unchanged). scripts/product.py now renames these short forms too (bcl comes
+  from the name's capitals). Kept on purpose: valinet's paths for the refusal, the program names (they name the NBT),
+  what the phone sees (iAP2 and AOA identity strings), NBT-AAD credits and patches, and links and discussion numbers
+  on valinet's and simex31's GitHub. Host tests as before (45 of 57, the same environment-only failures), boot service
+  63 checks 0 failed, the same compile results for all 42 changed C/C++ files, and a host-built USB package (install,
+  SRM, uninstall) carries only the new names.

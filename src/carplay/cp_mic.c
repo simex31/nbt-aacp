@@ -8,7 +8,7 @@
  * Captured as Android Auto's aa_mic does: A2I endpoint /output_multich_0, 22050 Hz, 4 channels (the plain NBT's
  * microphone bus); channels 0 and 1 averaged, resampled to the iPhone's rate, amplified (NBT_MIC_GAIN, default 4).
  * LPCM only on this wired-only branch (the Opus the iPhone asked for over Wi-Fi went with the wireless modes).
- * /fs/ram3/nbt-aa-mic exists while it runs (nbt_knob: the car's own source is muted meanwhile).
+ * /fs/ram3/bcl-mic exists while it runs (nbt_knob: the car's own source is muted meanwhile).
  * Nothing for 1.5 s: closed and opened again (car 2026-12-01: during a call over CarPlay the car's own telephone
  * sometimes held the microphone and the capture got nothing, sometimes not; a new open gets it once it is free).
  * It is the car's hands-free engine natp that holds it, when it opened it first for the call: with libnbt_a2i_shim.so
@@ -36,7 +36,7 @@
 #include "cp_crypto.h"
 #include "cp_tel.h"
 
-#define MIC_FLAG "/fs/ram3/nbt-aa-mic"
+#define MIC_FLAG "/fs/ram3/bcl-mic"
 
 static pthread_t g_thread;
 static int g_on;

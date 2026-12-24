@@ -7,7 +7,7 @@ import argparse,binascii,json,os,struct,subprocess,sys,threading,time,uuid
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__)
-p.add_argument('--capture',help='Existing growing /fs/ram3/nbt-aa-*.h264')
+p.add_argument('--capture',help='Existing growing /fs/ram3/bcl-*.h264')
 p.add_argument('--local-replay',type=Path)
 p.add_argument('--dry-run',action='store_true')
 p.add_argument('--seconds',type=int,default=65)
@@ -15,7 +15,7 @@ p.add_argument('--page-open-confirmed',action='store_true')
 a=p.parse_args()
 if not 1<=a.seconds<=75:p.error('seconds must be 1..75')
 if bool(a.capture)==bool(a.local_replay):p.error('Specify capture OR local-replay')
-if a.capture and (not a.capture.startswith('/fs/ram3/nbt-aa-') or not a.capture.endswith('.h264') or any(c not in '/.-_0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ' for c in a.capture)):p.error('Invalid capture path')
+if a.capture and (not a.capture.startswith('/fs/ram3/bcl-') or not a.capture.endswith('.h264') or any(c not in '/.-_0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ' for c in a.capture)):p.error('Invalid capture path')
 if not a.dry_run and not a.page_open_confirmed:p.error('Confirm the dynamic page is open')
 out=ROOT/'build'/('video-bridge-'+time.strftime('%Y%m%dT%H%M%S')+'-'+uuid.uuid4().hex[:8]);out.mkdir()
 def remote(cmd,*args):

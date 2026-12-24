@@ -14,7 +14,7 @@ What it does:
   5. writes the programs to build/qnx-build-<time>/programs/ and creates the plugin's text/image files
   6. optionally compares the result with an installer payload (byte by byte, also with symbols stripped)
   7. makes the installer payload with local/pem/{cert,key,ca}.pem (installer/make_payload.py)
-  8. with --install: installs the payload on the car and reboots the head unit (installer/nbt_aa_installer.py; the
+  8. with --install: installs the payload on the car and reboots the head unit (installer/bimmerconnectlite_installer.py; the
      root password comes from local/password.txt, checked at the start, so the rest runs unattended)
   9. with --emulator: starts the BMW NBT Emulator (the submodule modules/BMW-NBT-Emulator, checked out and patched
      with patches/emulator/ as needed, as is modules/ChairPlay with patches/chairplay/) with the plugin in its image,
@@ -250,8 +250,8 @@ def main():
 
 def installer():
     sys.path.insert(0, str(ROOT / "installer"))
-    import nbt_aa_installer
-    return nbt_aa_installer
+    import bimmerconnectlite_installer
+    return bimmerconnectlite_installer
 
 
 def car_login(host, port=22):
@@ -321,8 +321,8 @@ def build(compare, jobs=None):
             print("not built:", name)
     resources = out / "plugin-resources"
     subprocess.run([sys.executable, str(ROOT / "src/idrive/make_aa_entry_resources.py"), str(resources)], check=True)
-    shutil.copy(ROOT / "scripts/nbt-aa-boot.sh", programs / "boot.sh")
-    shutil.copy(ROOT / "scripts/nbt-aa-restart.sh", programs / "restart.sh")
+    shutil.copy(ROOT / "scripts/bcl-boot.sh", programs / "boot.sh")
+    shutil.copy(ROOT / "scripts/bcl-restart.sh", programs / "restart.sh")
     print("programs:", programs)
     print("plugin XML/manifest/texts:", resources)
     return out

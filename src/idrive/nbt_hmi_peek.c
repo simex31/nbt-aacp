@@ -11,7 +11,7 @@
  * application to that application itself. As applicationType "Multimedia" (until 2026-12-04) the value was 1 and
  * the parking screen stayed (our source f6 has no screen of its own in the front HMI); as "OnlineServices" (since then)
  * it is 7 and iDrive comes back into our app. This tool shows the value as it changes, with the parking state
- * (/fs/ram3/nbt-aa-pdc, the plugin's CDS copy) and whether our picture is hidden: a diagnostic, kept for the next
+ * (/fs/ram3/bcl-pdc, the plugin's CDS copy) and whether our picture is hidden: a diagnostic, kept for the next
  * time the return goes wrong.
  *
  * It reads only, nothing is written to the HMI. It first checks that the running HmiMain3D is the analysed build
@@ -222,8 +222,8 @@ int main(int argc, char** argv)
             if (have && v[i] != last[i])
                 changed = 1;
         }
-        small_file("/fs/ram3/nbt-aa-pdc", pdc, sizeof(pdc));
-        hidden = access("/fs/ram3/nbt-aa-hidden", F_OK) == 0 ? 'y' : 'n';
+        small_file("/fs/ram3/bcl-pdc", pdc, sizeof(pdc));
+        hidden = access("/fs/ram3/bcl-hidden", F_OK) == 0 ? 'y' : 'n';
         if (strcmp(pdc, lastpdc) || hidden != lasthidden)
             changed = 1;
         if (changed) {

@@ -17,7 +17,7 @@
 namespace devices {
 
 const int kMaxUsb=32;
-const char* const kForgetMark="/fs/ram3/nbt-aa-usb-forget.";
+const char* const kForgetMark="/fs/ram3/bcl-usb-forget.";
 struct Usb { char id[68]; char name[64]; char kind[12]; bool on, forget; };
 
 inline bool idChar(char c) { return (c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='.'||c=='_'||c=='-'; }

@@ -41,7 +41,7 @@
 #define SPIN_PRIO 11
 #define STR_(x) #x
 #define STR(x) STR_(x)
-#define DONE "/fs/ram3/nbt-aa-slot-info"
+#define DONE "/fs/ram3/bcl-slot-info"
 #define STEP_US 50000
 #define FIND_STEPS 1200   /* 60 s */
 #define DONE_STEPS 200    /* 10 s: without a plugin (coding off) the controller does nothing until then */

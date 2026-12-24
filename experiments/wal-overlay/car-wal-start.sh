@@ -5,7 +5,7 @@
 # WARNING (2026-11-06 incident): unpaced sprite uploads deadlocked the WalServer and restarted the car. nbt_wal_present
 # paces itself; keep the defaults (10 fps, 40 ms settle) for the first runs and watch the WAL statistics.
 P=/var/opt/hmi/data/rw/NbtNativePrototype
-R=/fs/ram3/nbt-aa-native
+R=/fs/ram3/bcl-native
 T=/fs/ram3/nbt-video-test
 if test -e $R/service.lock; then echo 'SERVICE LOCK EXISTS - not starting'; ls -l $R; exit 2; fi
 mkdir -p $R
@@ -30,10 +30,10 @@ echo '--mode full --rows 300 --max-fps 10 --settle-ms 40 --scale 100 --idle 600'
 # override for tests: /fs/ram3/nbt-video-test/wal.args (car 2026-11-07: 800x300 at ~9 fps made devg-NVRmlite use 65 % CPU
 # and ended in an NVRM "Fifo: Parse Error" with a system restart; lower load: --scale 80 --max-fps 6)
 if test -f $T/wal.args; then cp $T/wal.args $R/wal.args; echo 'wal.args from RAM test dir'; fi
-# HMI gate: when the "Android Auto" plugin page is loaded (it creates /fs/ram3/nbt-aa-hidden at HMI start), the service
-# touches the phone only after the page was opened once (/fs/ram3/nbt-aa-request). Without the plugin: old behaviour.
+# HMI gate: when the "Android Auto" plugin page is loaded (it creates /fs/ram3/bcl-hidden at HMI start), the service
+# touches the phone only after the page was opened once (/fs/ram3/bcl-request). Without the plugin: old behaviour.
 rm -f $R/gate.mode
-if test -e /fs/ram3/nbt-aa-hidden -o -e /fs/ram3/nbt-aa-request; then touch $R/gate.mode; echo 'gate.mode: waiting for the Android Auto page'; fi
+if test -e /fs/ram3/bcl-hidden -o -e /fs/ram3/bcl-request; then touch $R/gate.mode; echo 'gate.mode: waiting for the Android Auto page'; fi
 cd $R
 # Phone UI density: reference default 140 (made for a native 1280x480 canvas). Our 800x300 canvas is stretched 1.6x, so at
 # 140 everything is 1.6x larger than in the reference and the side bar gets crowded; 88 gives the reference layout exactly

@@ -13,7 +13,7 @@
 # state (pidin: who waits for whom), the processes' command lines, the whole system log, the newest nbt_decoder /
 # CarPlay logs, native.log, the plugin log, the service state and whether our page was on screen
 P=/var/opt/hmi/data/rw/BimmerConnectLiteRT
-R=/fs/ram3/nbt-aa-native
+R=/fs/ram3/bcl-native
 mkdir /fs/ram3/nbt-gpu-watch.lock 2>/dev/null || exit 0
 
 hits() {
@@ -24,8 +24,8 @@ snap() {   # $1 = directory
   mkdir -p $1
   {
     date
-    cat /fs/ram3/nbt-aa-state
-    if test -e /fs/ram3/nbt-aa-hidden; then echo 'page: hidden'; else echo 'page: on screen'; fi
+    cat /fs/ram3/bcl-state
+    if test -e /fs/ram3/bcl-hidden; then echo 'page: hidden'; else echo 'page: on screen'; fi
     echo "NVRM wait lines: `hits`"
   } > $1/state.txt 2>&1
   pidin > $1/pidin.txt 2>&1
@@ -34,7 +34,7 @@ snap() {   # $1 = directory
   for k in nbt_decoder carplay; do
     for f in `ls -t $R/$k-*.log 2>/dev/null | sed 2q`; do cp $f $1/; done
   done
-  cp $R/native.log /fs/ram3/nbt-aa-plugin.log $1/ 2>/dev/null
+  cp $R/native.log /fs/ram3/bcl-plugin.log $1/ 2>/dev/null
 }
 
 # sloginfo -w first prints the events already in the log, then waits for new ones: the first $base matches are

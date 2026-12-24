@@ -995,10 +995,10 @@ static void* worker(void* arg)
             pthread_mutex_unlock(&g_m);
         }
         if (a & CPA_SHOW) {   /* ringing: CarPlay on screen if it is hidden (the plugin's show request, no key to iDrive) */
-            if (access("/fs/ram3/nbt-aa-hidden", F_OK) == 0) {
+            if (access("/fs/ram3/bcl-hidden", F_OK) == 0) {
                 /* "call": the plugin goes back to the screen it came from once the call is over, unless the driver
                  * chose another one meanwhile (aa_entry_plugin, g_telBack; user 2026-12-03) */
-                flag_set("/fs/ram3/nbt-aa-show", "call\n");
+                flag_set("/fs/ram3/bcl-show", "call\n");
                 say("tel: ringing: CarPlay to the front (back to the screen before when the call is over)");
             }
         }

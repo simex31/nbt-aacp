@@ -44,7 +44,7 @@
 #ifndef NBT_NOTICE_H
 #define NBT_NOTICE_H
 
-#define NOTICE_FILE "/fs/ram3/nbt-aa-notice"
+#define NOTICE_FILE "/fs/ram3/bcl-notice"
 #define NOTICE_FONT_FILE "nbt_notice.font"
 enum { NOTICE_NONE, NOTICE_CHECKING, NOTICE_VALIDATED };
 enum { NOTICE_TEXT = 0 };   /* palette entry of the text */

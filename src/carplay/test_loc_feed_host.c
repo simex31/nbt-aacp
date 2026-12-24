@@ -6,7 +6,7 @@
  *       src/carplay/test_loc_feed_host.c src/carplay/cp_loc_feed.c src/carplay/cp_location.c src/carplay/cp_dr.c -lm \
  *       -o test_loc_feed && ./test_loc_feed        (exit 0 = every check passed)
  *
- * A simulated car writes nbt-aa-gps, -vehicle and -motion as the plugin and nbt_knob do, five times a second; every write
+ * A simulated car writes bcl-gps, -vehicle and -motion as the plugin and nbt_knob do, five times a second; every write
  * to the "storage" (the state directory) is counted: the calibration is kept when learned and when it changed, never for
  * a date. A run = one CarPlay session: the test starts itself again for each (cp_loc_feed.c has one per process).
  */
@@ -108,15 +108,15 @@ static void drive(double s, double v, double w, int with_gps)
             c = (unsigned)fmod(g_car.ticks, 65535);
             sprintf(motion + strlen(motion), "r %lld %u %u\ny %lld %d\n", g_ms, c, c, g_ms, (int)(-w * 1000));
         }
-        text_file("nbt-aa-motion", "%s", motion);
+        text_file("bcl-motion", "%s", motion);
         if (with_gps && g_ms % 1000 == 0) {
             const double n = floor(fmod(360 - g_car.heading, 360) / 1.40625 + 0.5);
-            text_file("nbt-aa-gps", "%d %d %d %.0f 1 0 0\n", (int)(g_car.lat * 1e7), (int)(g_car.lon * 1e7), (int)(v * 1000),
+            text_file("bcl-gps", "%d %d %d %.0f 1 0 0\n", (int)(g_car.lat * 1e7), (int)(g_car.lon * 1e7), (int)(v * 1000),
                       n > 0 ? (360 - n) * 1e6 : 0);
-            text_file("nbt-aa-vehicle", "p %lld\ns %lld %d\n", g_ms, g_ms - (int)(v * 1000 == last_v ? 900 : 0), (int)(v * 1000));
+            text_file("bcl-vehicle", "p %lld\ns %lld %d\n", g_ms, g_ms - (int)(v * 1000 == last_v ? 900 : 0), (int)(v * 1000));
             last_v = (int)(v * 1000);
         } else if (!with_gps && g_ms % 1000 == 0)
-            text_file("nbt-aa-vehicle", "s %lld %d\n", g_ms, (int)(v * 1000));
+            text_file("bcl-vehicle", "s %lld %d\n", g_ms, (int)(v * 1000));
         location_poll();
     }
 }
@@ -133,7 +133,7 @@ static void bends(void)
 static const char* page(void)
 {
     static char b[1000];
-    const int n = file_read(LOC_RAM "/nbt-aa-dr", b, sizeof(b) - 1);
+    const int n = file_read(LOC_RAM "/bcl-dr", b, sizeof(b) - 1);
     b[n > 0 ? n : 0] = 0;
     return b;
 }
@@ -158,7 +158,7 @@ static void first_drive(void)
 {
     double x;
     int sign;
-    unlink(LOC_RAM "/nbt-aa-dr");
+    unlink(LOC_RAM "/bcl-dr");
     unlink(LOC_RAM "/kept/wheel-scale");
     location_start();
     drive(5, 0, 0, 1);
@@ -208,26 +208,26 @@ static void without_gps(void)   /* the test switch: as a tunnel, the lines still
     location_start();
     drive(40, 10, 0, 1);
     check("before the test", strstr(page(), "state=ready\n") != 0);
-    text_file("nbt-aa-location-nogps", "\n");
+    text_file("bcl-location-nogps", "\n");
     drive(25, 10, 0, 1);
     check("the GPS ignored: dead reckoning", strstr(page(), "state=active\n") && strstr(g_said, "TEST: the car's GPS is ignored"));
-    n = file_read(LOC_RAM "/nbt-aa-location-status", b, sizeof(b) - 1);
+    n = file_read(LOC_RAM "/bcl-location-status", b, sizeof(b) - 1);
     b[n > 0 ? n : 0] = 0;
     check("in the status", strstr(b, "gps: dead reckoning") && strstr(b, "TEST: the car's GPS is ignored for "));
-    unlink(LOC_RAM "/nbt-aa-location-nogps");
+    unlink(LOC_RAM "/bcl-location-nogps");
     drive(5, 10, 0, 1);
     check("removed: the GPS again, and how far off it was", strstr(page(), "state=ready\n") && strstr(g_said, "TEST over: the car's GPS is used again") &&
                                                                 field(page(), "\ngone_m=") > 200 && field(page(), "\ngone_off=") < 10);
-    text_file("nbt-aa-location-nogps", "\n");
+    text_file("bcl-location-nogps", "\n");
     drive(310, 10, 0, 1);
-    check("forgotten: over by itself after 5 minutes", access(LOC_RAM "/nbt-aa-location-nogps", F_OK) != 0 && strstr(page(), "state=ready\n"));
+    check("forgotten: over by itself after 5 minutes", access(LOC_RAM "/bcl-location-nogps", F_OK) != 0 && strstr(page(), "state=ready\n"));
     check("nothing written for it", g_writes == 0);
     location_end();
 }
 
 static void after_restart(void)   /* RAM empty, and the first version's file: no dates in it */
 {
-    unlink(LOC_RAM "/nbt-aa-dr");
+    unlink(LOC_RAM "/bcl-dr");
     state_write("wheel-scale", "0.0101283 1\n", 12);
     g_writes = 0;
     location_start();
@@ -245,7 +245,7 @@ static void after_restart(void)   /* RAM empty, and the first version's file: no
 static void slow_first(void)   /* the car's two drives of 2026-12-15: learned too long, then a drive with few paths */
 {
     state_write("wheel-scale", "0.0101283 1\nlearned=1797353563\nchanged=0\nupdates=0\n", 50);
-    text_file("nbt-aa-dr", "state=ready\nscale=0.0101283\nconfirmed=0\noff=18.3\nchecks=3\noffs=20.3,18.3,19.5\n");
+    text_file("bcl-dr", "state=ready\nscale=0.0101283\nconfirmed=0\noff=18.3\nchecks=3\noffs=20.3,18.3,19.5\n");
     g_writes = 0;
     g_car.scale = 0.0098530;
     location_start();
@@ -271,12 +271,12 @@ static void reset_drive(void)
     location_start();
     drive(5, 0, 0, 1);
     check("before the reset", strstr(page(), "state=ready\n") != 0);
-    text_file("nbt-aa-dr-reset", "");
+    text_file("bcl-dr-reset", "");
     drive(2, 0, 0, 1);
     check("reset: forgotten, the file gone, the request taken", !kept()[0] && strstr(page(), "state=learning\n") &&
                                                                      strstr(page(), "paths=0\n") && strstr(page(), "turns=0\n") &&
                                                                      strstr(page(), "learned=0\n") && strstr(page(), "confirmed=0\n") &&
-                                                                     access(LOC_RAM "/nbt-aa-dr-reset", F_OK) != 0);
+                                                                     access(LOC_RAM "/bcl-dr-reset", F_OK) != 0);
     bends();
     drive(160, 10, 0, 1);
     check("and learned again", g_writes == 1 && strstr(page(), "state=ready\n") && field(kept(), "\nupdates=") == 0);
@@ -287,7 +287,7 @@ static void reset_before(void)   /* asked without a session: the plugin removed 
 {
     state_write("wheel-scale", "0.0101283 1\n", 12);
     g_writes = 0;
-    text_file("nbt-aa-dr-reset", "");
+    text_file("bcl-dr-reset", "");
     location_start();
     drive(2, 0, 0, 1);
     check("a reset without a session: at the next one's start", !kept()[0] && strstr(page(), "state=learning\n"));
@@ -326,7 +326,7 @@ static void replayed(void)
     int gga = 0, pascd = 0;
     location_start();
     drive(5, 0, 0, 1);
-    text_file("nbt-aa-location-replay", "# a test\n0 47.1 13.0 10 0 50\n10 47.1009 13.0 10 0 70\n20 47.1018 13.0 10 90 0\n");
+    text_file("bcl-location-replay", "# a test\n0 47.1 13.0 10 0 50\n10 47.1009 13.0 10 0 70\n20 47.1018 13.0 10 90 0\n");
     drive(5, 0, 0, 1);
     check("started", strstr(g_said, "REPLAY: a drive of 3 points, 20 s") && strstr(g_said, "the road's limit is 50 km/h"));
     memset(&k, 0, sizeof(k));
@@ -346,7 +346,7 @@ static void replayed(void)
     check("the car moves: over", strstr(g_said, "REPLAY over (the car moves)") != 0);
     n = location_due("test", &k, out);
     check("the car's own position again", n == 0 || !strstr(out[0], ",4706.0"));
-    unlink(LOC_RAM "/nbt-aa-location-replay");
+    unlink(LOC_RAM "/bcl-location-replay");
     location_end();
 }
 
@@ -354,7 +354,7 @@ static void replayed(void)
 static double status_of(const char* key)
 {
     static char b[400];
-    const int n = file_read(LOC_RAM "/nbt-aa-location-replay-status", b, sizeof(b) - 1);
+    const int n = file_read(LOC_RAM "/bcl-location-replay-status", b, sizeof(b) - 1);
     const char* p;
     b[n > 0 ? n : 0] = 0;
     p = strstr(b, key);
@@ -366,26 +366,26 @@ static void replay_factor(void)
     int n;
     location_start();
     drive(5, 0, 0, 1);
-    text_file("nbt-aa-location-replay", "0 47.1 13.0 10 0 50\n100 47.109 13.0 10 0 50\n");
+    text_file("bcl-location-replay", "0 47.1 13.0 10 0 50\n100 47.109 13.0 10 0 50\n");
     drive(5, 0, 0, 1);
     /* the status is written once a second: up to a second behind (three at three times as fast) */
     check("playing, at 5 s", status_of("state=") == -1 ? 0 : status_of("\nt=") > 3.5 && status_of("\nt=") < 6.5 &&
                                                             status_of("\nkmh=") > 35 && status_of("\nkmh=") < 37);
-    text_file("nbt-aa-location-replay-factor", "3\n");
+    text_file("bcl-location-replay-factor", "3\n");
     drive(4, 0, 0, 1);
     check("three times as fast: 12 s of the drive in 4, its speed too",
           status_of("\nt=") > 13.5 && status_of("\nt=") < 18.5 && status_of("\nkmh=") > 107 && status_of("\nkmh=") < 109 &&
           status_of("\nfactor=") == 3 && strstr(g_said, "REPLAY: 3 times as fast") != 0);
-    unlink(LOC_RAM "/nbt-aa-location-replay-factor");
+    unlink(LOC_RAM "/bcl-location-replay-factor");
     drive(2, 0, 0, 1);
     check("the factor removed: as fast as the drive again", status_of("\nfactor=") == 1);
-    unlink(LOC_RAM "/nbt-aa-location-replay");
+    unlink(LOC_RAM "/bcl-location-replay");
     drive(1, 0, 0, 1);
-    n = file_read(LOC_RAM "/nbt-aa-location-replay-status", b, sizeof(b) - 1);
+    n = file_read(LOC_RAM "/bcl-location-replay-status", b, sizeof(b) - 1);
     b[n > 0 ? n : 0] = 0;
     check("stopped, and why", strstr(b, "state=stopped\n") && strstr(b, "why=its file was removed\n"));
     check("no position in the log", !strstr(g_said, "47.1"));
-    unlink(LOC_RAM "/nbt-aa-location-replay-status");
+    unlink(LOC_RAM "/bcl-location-replay-status");
     location_end();
 }
 
@@ -398,12 +398,12 @@ int main(int argc, char** argv)
     if (argc > 1) {
         const int i = atoi(argv[1]);
         g_ms += i * 10000000LL;
-        unlink(LOC_RAM "/nbt-aa-gps");
-        unlink(LOC_RAM "/nbt-aa-vehicle");
-        unlink(LOC_RAM "/nbt-aa-motion");
-        unlink(LOC_RAM "/nbt-aa-location-nogps");
-        unlink(LOC_RAM "/nbt-aa-location-replay");
-        unlink(LOC_RAM "/nbt-aa-location-replay-factor");
+        unlink(LOC_RAM "/bcl-gps");
+        unlink(LOC_RAM "/bcl-vehicle");
+        unlink(LOC_RAM "/bcl-motion");
+        unlink(LOC_RAM "/bcl-location-nogps");
+        unlink(LOC_RAM "/bcl-location-replay");
+        unlink(LOC_RAM "/bcl-location-replay-factor");
         runs[i]();
         check("no position in the log or on the page", !strstr(g_said, "44.4") && !strstr(page(), "44.4") && !strstr(page(), "444"));
         printf("  run %d: %d checks\n", i, g_checks);
@@ -411,7 +411,7 @@ int main(int argc, char** argv)
     }
     mkdir(LOC_RAM, 0755);
     mkdir(LOC_RAM "/kept", 0755);
-    unlink(LOC_RAM "/nbt-aa-dr-reset");
+    unlink(LOC_RAM "/bcl-dr-reset");
     for (unsigned i = 0; i < n; ++i) {
         char cmd[400];
         fflush(stdout);

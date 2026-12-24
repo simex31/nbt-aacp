@@ -21,9 +21,9 @@
 #include <time.h>
 #include <unistd.h>
 
-#define REPLAY_FILE "/fs/ram3/nbt-aa-location-replay"
-#define REPLAY_FACTOR "/fs/ram3/nbt-aa-location-replay-factor"
-#define REPLAY_STATUS "/fs/ram3/nbt-aa-location-replay-status"
+#define REPLAY_FILE "/fs/ram3/bcl-location-replay"
+#define REPLAY_FACTOR "/fs/ram3/bcl-location-replay-factor"
+#define REPLAY_STATUS "/fs/ram3/bcl-location-replay-status"
 #define REPLAY_MAX 20000
 
 struct point { double t, lat, lon, v, c; };
@@ -107,7 +107,7 @@ static char* gpx(void)
 {
     char* g = malloc((size_t)g_n * 120 + 400);
     if (!g) return NULL;
-    size_t l = (size_t)sprintf(g, "gpx:route.gpx\n<?xml version=\"1.0\"?><gpx version=\"1.1\" creator=\"nbt-aacp\" "
+    size_t l = (size_t)sprintf(g, "gpx:route.gpx\n<?xml version=\"1.0\"?><gpx version=\"1.1\" creator=\"BimmerConnect Lite\" "
                                   "xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><trkseg>");
     for (unsigned i = 0; i < g_n; i++) {
         const double t = g_p[i].t - g_p[0].t;

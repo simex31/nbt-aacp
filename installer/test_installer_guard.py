@@ -13,7 +13,7 @@ import tarfile
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import nbt_aa_installer as m  # noqa: E402
+import bimmerconnectlite_installer as m  # noqa: E402
 
 FAILED = []
 
@@ -196,7 +196,7 @@ for command in ["rm -rf '%s/.'" % S, "rm -rf '%s/..'" % S, "rm -rf '%s/../..'" %
                 "mv '%s/a' '/opt/sys/a'" % m.RT_DIR, "cd '%s' && rm -f '../Plugins'" % m.RT_DIR, 'rm -rf .',
                 "touch '/var/opt/hmi/data/rw/BimmerConnectLiteRTx'", "chmod 777 /", "mkdir -p '%s/../x'" % m.RT_DIR,
                 "rm -rf '%s'" % m.SRM_DIR, "rm -f '%s/other'" % m.SRM_DIR,
-                "cat > '%s/other.tmp'" % m.SRM_DIR, "rm -f '%s/nbt-aa-slotx'" % '/fs/ram3',
+                "cat > '%s/other.tmp'" % m.SRM_DIR, "rm -f '%s/bcl-slotx'" % '/fs/ram3',
                 "rm -rf '%sx'" % m.UPDATE_DIR]:
     problem = m.refused(command)
     check(problem is not None, 'refused %-60s %s' % (command, problem))

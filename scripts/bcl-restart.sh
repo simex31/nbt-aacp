@@ -4,7 +4,7 @@
 # First a diagnostic snapshot (car 2026-11-09: rarely "connected" but the picture does not come; sometimes the media tab
 # has no sound after switching between media and radio) into $P/snapshots, the newest 5 are kept.
 P=/var/opt/hmi/data/rw/BimmerConnectLiteRT
-R=/fs/ram3/nbt-aa-native
+R=/fs/ram3/bcl-native
 # boot.sh from this script's own slot (BimmerConnectLiteRT/slot-a or slot-b, 2026-12-06), as the plugin runs it
 case $0 in */*) SLOT=${0%/*} ;; *) SLOT=`pwd` ;; esac
 cd $P || exit 1
@@ -13,10 +13,10 @@ mkdir -p $D
 S=$D/restart-`date +%d%H%M%S`.txt
 {
   echo "=== `date` restart ${1:-service}"
-  echo '--- aa state'; cat /fs/ram3/nbt-aa-state
-  ls -l /fs/ram3/nbt-aa-hidden /fs/ram3/nbt-aa-request /fs/ram3/nbt-aa-leave
-  echo '--- plugin log'; tail -80 /fs/ram3/nbt-aa-plugin.log
-  echo '--- boot log'; tail -40 /fs/ram3/nbt-aa-boot.log
+  echo '--- aa state'; cat /fs/ram3/bcl-state
+  ls -l /fs/ram3/bcl-hidden /fs/ram3/bcl-request /fs/ram3/bcl-leave
+  echo '--- plugin log'; tail -80 /fs/ram3/bcl-plugin.log
+  echo '--- boot log'; tail -40 /fs/ram3/bcl-boot.log
   echo '--- states'; tail -30 $P/logs/states.txt
   # the session logs of this boot: boot.sh rotates logs/ right after this snapshot (car 2026-11-10: the reason for a
   # drop-out before the restart was lost that way); in RAM, or in $P/logs with persistent logging (2026-12-07)

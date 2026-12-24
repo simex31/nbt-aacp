@@ -9,7 +9,7 @@ such code changes.
 Our places:
 - the package folder `/var/opt/hmi/data/rw/BimmerConnectLiteRT` (settings, slots, CarPlay pairing, logs);
 - the plugin folder `/var/opt/hmi/data/rw/Plugins/BimmerConnectLite` (the loader and its manifest);
-- RAM: `/fs/ram3/nbt-*` and the runtime folder `/fs/ram3/nbt-aa-native` (gone at every restart).
+- RAM: `/fs/ram3/nbt-*` and the runtime folder `/fs/ram3/bcl-native` (gone at every restart).
 
 ## Deletes and moves
 
@@ -17,12 +17,12 @@ All of them name fixed files or folders in our places, except the four that work
 
 | Who | What |
 |---|---|
-| installer: install | the slot's `.tmp` files after a failed read-back; `plugin.new` / `plugin.old` (its staging, in the package folder) and the plugin folder swapped by two renames; **files in the slot that the package does not have (from a listing: since patch 77 without `.` and `..`)**; the slot's mark and `proven`; in the package folder the old layout's program files by their names from the package, `disabled`, `gateway`; the running slot's mark (`/fs/ram3/nbt-aa-slot/unproven`) |
-| installer: uninstall | the loader's RAM link and info (`/fs/ram3/nbt-aa-slot`, `nbt-aa-slot-info`), then **the two folders** (by design: Uninstall removes what it installed, settings and pairing included) |
-| boot.sh | flag and mode files in the runtime folder and the package folder (`a2i-shim.trying`); `logs.prev`, then `logs` renamed to `logs.prev`; `/fs/ram3/nbt-aa-logging` |
+| installer: install | the slot's `.tmp` files after a failed read-back; `plugin.new` / `plugin.old` (its staging, in the package folder) and the plugin folder swapped by two renames; **files in the slot that the package does not have (from a listing: since patch 77 without `.` and `..`)**; the slot's mark and `proven`; in the package folder the old layout's program files by their names from the package, `disabled`, `gateway`; the running slot's mark (`/fs/ram3/bcl-slot/unproven`) |
+| installer: uninstall | the loader's RAM link and info (`/fs/ram3/bcl-slot`, `bcl-slot-info`), then **the two folders** (by design: Uninstall removes what it installed, settings and pairing included) |
+| boot.sh | flag and mode files in the runtime folder and the package folder (`a2i-shim.trying`); `logs.prev`, then `logs` renamed to `logs.prev`; `/fs/ram3/bcl-logging` |
 | restart.sh | the picture mode files in the package folder (after `cd` into it, the script stops if that fails); **snapshots beyond the newest 5 (from the glob `snapshots/restart-*.txt`)**; `service.lock` |
-| native_service | its runtime files and FIFOs (relative names, its folder is `/fs/ram3/nbt-aa-native`), `/fs/ram3/nbt-aa-*` state files; **logs over their limit (`log_limit`: once half of `/fs/ram3` is used, 6 MB in its folder and 2 MB for `/fs/ram3/nbt-*.log`; 10 MB in the persistent `logs`): the biggest is shortened; only files with `.log` in the name** |
-| plugin (in HmiMain3D) | settings files (fixed names) on a tick or "Reset values"; the slot file and a slot's mark; `/fs/ram3/nbt-aa-*` request and state files |
+| native_service | its runtime files and FIFOs (relative names, its folder is `/fs/ram3/bcl-native`), `/fs/ram3/bcl-*` state files; **logs over their limit (`log_limit`: once half of `/fs/ram3` is used, 6 MB in its folder and 2 MB for `/fs/ram3/nbt-*.log`; 10 MB in the persistent `logs`): the biggest is shortened; only files with `.log` in the name** |
+| plugin (in HmiMain3D) | settings files (fixed names) on a tick or "Reset values"; the slot file and a slot's mark; `/fs/ram3/bcl-*` request and state files |
 | nbt_knob, nbt_decoder, nbt_carplay, oneplus_native, nbt_reset | `/fs/ram3/nbt-*` files by name; nbt_knob also `panel-at-start`, `decoder.panelsize`, `decoder.panelpage2`, `decoder.altoverlay` in the package folder (the cluster's overlay menu); nbt_reset the running slot's mark |
 | accessory_window `--selftest` | its own fixture folder in `/tmp` (only that test mode) |
 
@@ -30,8 +30,8 @@ The installer itself refuses, before sending, any command that changes files out
 in a path, a wildcard or a variable, a relative path without a `cd` into our places (a `cd` holds only for what
 follows it with `&&`), or stops a program not ours; also any program it does not run itself, a command
 substitution, and a shell operator it does not follow, quoted ones included
-(`refused()` in `installer/nbt_aa_installer.py`; `installer/test_installer_guard.py`, also in CI). `--dry-run`
-(`build_all.py --install --dry-run`, `nbt_aa_installer.py --cli install --dry-run`) sends only commands that read
+(`refused()` in `installer/bimmerconnectlite_installer.py`; `installer/test_installer_guard.py`, also in CI). `--dry-run`
+(`build_all.py --install --dry-run`, `bimmerconnectlite_installer.py --cli install --dry-run`) sends only commands that read
 and prints the others.
 
 ## Processes stopped
@@ -53,5 +53,5 @@ stack or stands in front of `/dev/IAP1`.
 | Who | What |
 |---|---|
 | boot.sh (Maintain Bluetooth on only) | `ln -sP` of our shim as `/opt/speech/lib/liba2i_client.so`: a process manager link, in memory until the next restart; the file on flash is not touched |
-| aa_loader (in HmiMain3D) | the link `/fs/ram3/nbt-aa-slot` to the running slot (process manager, memory) |
+| aa_loader (in HmiMain3D) | the link `/fs/ram3/bcl-slot` to the running slot (process manager, memory) |
 | nbt_reset (Reboot) | UDS 11 01 (reset) to the head unit's own diagnostic server |

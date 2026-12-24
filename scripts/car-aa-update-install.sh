@@ -16,7 +16,7 @@ put nbt_knob $P/nbt_knob 700
 put nbt_hwvideo $P/nbt_hwvideo 700
 put decode_runner $P/decode_runner 700
 put libBimmerConnectLite.so $D/libBimmerConnectLite.so 755
-tr -d '\015' < $U/nbt-aa-boot.sh > $U/boot.sh && put boot.sh $P/boot.sh 700
+tr -d '\015' < $U/bcl-boot.sh > $U/boot.sh && put boot.sh $P/boot.sh 700
 if test -e $U/res720; then touch $P/res720; echo 'res720 ON (phone sends 1280x720)'; fi
 if test -e $U/res480; then rm -f $P/res720; echo 'res720 OFF (800x480)'; fi
 ls -l $P $D

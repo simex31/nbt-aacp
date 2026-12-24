@@ -20,7 +20,7 @@
 #include <unistd.h>
 
 /* 1. Include exact resolver code from src/srm/aa_hook.c */
-#define NBT_AA_HOOK_HOST_TEST 1
+#define BCL_HOOK_HOST_TEST 1
 extern "C" {
 #include "aa_hook.c"
 }
@@ -114,7 +114,7 @@ static unsigned long oeVtableByRtti(const OeMap *m, int n, unsigned long nameAdd
     return 0;
 }
 
-#define NBT_AA_SRM_DIRECT_HOST_TEST 1
+#define BCL_SRM_DIRECT_HOST_TEST 1
 #include "../idrive/srm_direct.hpp"
 
 struct MappedSeg {

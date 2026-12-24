@@ -17,8 +17,8 @@
  * Return: AA_SVC_NONE (no request), AA_SVC_INSTALLED (continue starting the plugin), AA_SVC_UNINSTALLED or
  * AA_SVC_ERROR (do not load the plugin).
  */
-#ifndef NBT_AA_SERVICE_H
-#define NBT_AA_SERVICE_H
+#ifndef BCL_SERVICE_H
+#define BCL_SERVICE_H
 
 #include <dirent.h>
 #include <fcntl.h>

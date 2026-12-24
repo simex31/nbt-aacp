@@ -98,16 +98,16 @@ bool AACryptor::failure(const char* operation, int code) {
 
 bool AACryptor::init() {
     cleanup(); error_[0] = 0;
-    const char* cert = getenv("NBT_AA_TLS_CERT");
-    const char* key = getenv("NBT_AA_TLS_KEY");
-    const char* ca = getenv("NBT_AA_TLS_CA");
-    const char* peer = getenv("NBT_AA_TLS_PEER");
+    const char* cert = getenv("BCL_TLS_CERT");
+    const char* key = getenv("BCL_TLS_KEY");
+    const char* ca = getenv("BCL_TLS_CA");
+    const char* peer = getenv("BCL_TLS_PEER");
     if (!cert || !*cert || !key || !*key || !ca || !*ca || !peer || !*peer) {
-        snprintf(error_, sizeof(error_), "NBT_AA_TLS_CERT/KEY/CA/PEER are required (no fallback identity)");
+        snprintf(error_, sizeof(error_), "BCL_TLS_CERT/KEY/CA/PEER are required (no fallback identity)");
         return false;
     }
     state_ = new State;
-    /* "chain": any phone whose certificate chains to NBT_AA_TLS_CA (the Android Auto root), with validity and usage
+    /* "chain": any phone whose certificate chains to BCL_TLS_CA (the Android Auto root), with validity and usage
      * checks, but without a per-app leaf pin, so other phones and Android Auto app updates keep working. */
     const bool chainOnly = !strcmp(peer, "chain");
     if (chainOnly) state_->pinned = true;   /* same TLS setup as a pin (no DNS name), the callback skips the digest */

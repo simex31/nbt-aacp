@@ -188,7 +188,7 @@ int main(int argc, char** argv)
     g_host = argv[1];
     g_port = atoi(argv[2]);
     g_header = argv[3];
-    mkdir("/fs/ram3/nbt-aa-native", 0777);
+    mkdir("/fs/ram3/bcl-native", 0777);
     say("route guidance from ChairPlay at %s:%d", g_host, g_port);
     for (;;) {
         const long long began = ms_now();

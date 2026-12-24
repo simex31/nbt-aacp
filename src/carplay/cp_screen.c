@@ -14,7 +14,7 @@
  * for after 3 s without a frame (2 s over Wi-Fi, gone with the wireless modes) and again each 0.9 s until it came, and the window blinked off
  * whenever the answer took over 5 s (car 2026-12-19: 6 times in 7 minutes, up to 11 s). The wired-only branch has no
  * speed sign reader and no AltScreen (CHANGELOG-wired.md), so no key frames are asked for it.
- * Page not on screen (/fs/ram3/nbt-aa-hidden for 0.5 s, with NBT_AA_BG_FOCUS=1 from native_service, user 2026-11-25):
+ * Page not on screen (/fs/ram3/bcl-hidden for 0.5 s, with BCL_BG_FOCUS=1 from native_service, user 2026-11-25):
  * the frames are not decrypted and not written, so nbt_decoder decodes nothing. Back on screen a key frame is asked for
  * (every second until it comes) and the frames go to the FIFO again from it.
  */
@@ -104,7 +104,7 @@ static int screen_paused(void)
     if (!g_opt.pause_hidden || (!g_paused && now - g_hidden_check < 200))
         return g_paused;
     g_hidden_check = now;
-    if (access("/fs/ram3/nbt-aa-hidden", F_OK) == 0 && access("/fs/ram3/nbt-aa-behind", F_OK) != 0) {   /* behind: seen under iDrive's popup */
+    if (access("/fs/ram3/bcl-hidden", F_OK) == 0 && access("/fs/ram3/bcl-behind", F_OK) != 0) {   /* behind: seen under iDrive's popup */
         if (!g_hidden_since)
             g_hidden_since = now;
         if (!g_paused && now - g_hidden_since >= 500) {

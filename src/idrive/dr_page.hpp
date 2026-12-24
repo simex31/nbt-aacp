@@ -3,7 +3,7 @@
 //
 // dr_page.hpp - the grey lines of iDrive's page Advanced > Dead reckoning (page 61, user 2026-12-15): what nbt_carplay
 // learned of the wheels and the yaw rate (cp_dr.c), or how far the learning is. Free text, English only, as Logging's.
-//   ram    /fs/ram3/nbt-aa-dr (key=value, cp_loc_feed.c), "" = none: the current session's (live), or the last one's
+//   ram    /fs/ram3/bcl-dr (key=value, cp_loc_feed.c), "" = none: the current session's (live), or the last one's
 //          since the head unit's start
 //   kept   carplay/wheel-scale in the package: "<m per tick> <sign>", learned=, changed=, updates= ("" = none)
 //   keptAt that file's time, for the first version's file, which has no dates

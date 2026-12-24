@@ -10,8 +10,8 @@
  * buffer, lost packets asked for again or covered, the quiet after pause / next / previous) are gone (CHANGELOG-wired.md).
  * Outputs, as Android Auto's (aa_media_out): media and, while the car's source is ours (f6), the prompts on the main
  * output (input_stereo_1, music ducked under them); while another source plays, the prompts go to the prompt output
- * (input_stereo_3) over connection b8, which nbt_knob builds while /fs/ram3/nbt-aa-prompt exists and reports with
- * /fs/ram3/nbt-aa-prompt-ready. --audio-dump DIR: each stream also as a WAV file as it came (before conversion).
+ * (input_stereo_3) over connection b8, which nbt_knob builds while /fs/ram3/bcl-prompt exists and reports with
+ * /fs/ram3/bcl-prompt-ready. --audio-dump DIR: each stream also as a WAV file as it came (before conversion).
  * The telephony stream also goes, 48 kHz mono, to shared memory for the car's own call audio (cp_callshm.h).
  */
 #include <dlfcn.h>
@@ -50,9 +50,9 @@
 static int g_rate = 48000;
 #define RATE g_rate
 #define STEREO_RATE 48000   /* input_stereo_1 / input_stereo_3 */
-#define SOURCE_FILE "/fs/ram3/nbt-aa-source"
-#define PROMPT_REQUEST "/fs/ram3/nbt-aa-prompt"
-#define PROMPT_READY "/fs/ram3/nbt-aa-prompt-ready"
+#define SOURCE_FILE "/fs/ram3/bcl-source"
+#define PROMPT_REQUEST "/fs/ram3/bcl-prompt"
+#define PROMPT_READY "/fs/ram3/bcl-prompt-ready"
 #define PROMPT_MUTE_FILE "/var/opt/hmi/data/rw/BimmerConnectLiteRT/prompts-mute"
 
 int a2i_load(struct a2i* a)
@@ -573,13 +573,13 @@ void audio_feedback(struct bp* streams, unsigned long long ntp)
  * music). f3 plays io-amp input input_multich_0, which takes 8 channels, 16-bit, 44.1 kHz: left on channel 0, right on
  * 1, zeros on 2..7, in 4096-byte buffers (256 frames, 5.8 ms; 11 in flight = about 64 ms of reserve as before, 3 if the
  * input refuses 11). Only the first program to open that input is heard: it is opened at the session start and kept
- * open, and nbt_knob asks for f3 only once /fs/ram3/nbt-aa-out-open says so. The mix runs at this output's rate
+ * open, and nbt_knob asks for f3 only once /fs/ram3/bcl-out-open says so. The mix runs at this output's rate
  * (g_rate, above). The car accepted f3 on 2026-11-18 (no OE coding). */
 #define MULTI_RATE 44100
 #define MULTI_CHANNELS 8
-#define OUT_OPEN_FLAG "/fs/ram3/nbt-aa-out-open"   /* the main output is open: nbt_knob asks for f3 after it */
-#define OUT_WANT_FLAG "/fs/ram3/nbt-aa-out-want"   /* nbt_knob asks us to open input_multich_0 before switching to f3 */
-#define AUX_SOURCE_FILE "/fs/ram3/nbt-aa-auxsource"
+#define OUT_OPEN_FLAG "/fs/ram3/bcl-out-open"   /* the main output is open: nbt_knob asks for f3 after it */
+#define OUT_WANT_FLAG "/fs/ram3/bcl-out-want"   /* nbt_knob asks us to open input_multich_0 before switching to f3 */
+#define AUX_SOURCE_FILE "/fs/ram3/bcl-auxsource"
 
 struct out {
     const char* name;
@@ -662,7 +662,7 @@ static void clamp(int* v)
 }
 
 /* "Audio gain" (Advanced, user 2026-12-06; range -24 .. +24 dB and live scroll 2026-12-08): audio-gain in the package,
- * in dB (-24 .. +24 in 3 dB steps; none = 0 dB, the level as before), plus /fs/ram3/nbt-aa-gain in RAM while the
+ * in dB (-24 .. +24 in 3 dB steps; none = 0 dB, the level as before), plus /fs/ram3/bcl-gain in RAM while the
  * driver turns the gauge (polled every 50 ms outside the audio threads for real-time feedback). It scales the mixed
  * output (media and prompts, not calls, which go through the car's own call path) at once.
  *
@@ -676,7 +676,7 @@ static void clamp(int* v)
  *     every +3 dB step from 0 to +24 dB while cutting bass-on-vocal intermodulation distortion ~8-15x compared to a
  *     wideband waveshaper. */
 #define GAIN_FILE "/var/opt/hmi/data/rw/BimmerConnectLiteRT/audio-gain"
-#define GAIN_LIVE "/fs/ram3/nbt-aa-gain"
+#define GAIN_LIVE "/fs/ram3/bcl-gain"
 static const int k_gain_q12[17] = {
     258, 365, 516, 728, 1029, 1453, 2053, 2900, 4096,
     5786, 8173, 11544, 16306, 23034, 32536, 45958, 64917

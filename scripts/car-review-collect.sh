@@ -3,16 +3,16 @@
 # them), restart snapshots, capture/decoder statistics, cluster log.
 # Send with: python tools\nbt_request.py "tr -d '\015' | sh" --input-file scripts\car-review-collect.sh --timeout 90 --output-file <file>
 P=/var/opt/hmi/data/rw/BimmerConnectLiteRT
-R=/fs/ram3/nbt-aa-native
+R=/fs/ram3/bcl-native
 echo "=== `date` uptime"; uptime 2>/dev/null
-echo '=== live state'; cat /fs/ram3/nbt-aa-state 2>/dev/null
+echo '=== live state'; cat /fs/ram3/bcl-state 2>/dev/null
 ls -l $P $P/logs $P/logs.prev $P/snapshots 2>&1
-for f in /fs/ram3/nbt-aa-plugin.log $P/logs/nbt-aa-plugin.log $P/logs.prev/nbt-aa-plugin.log; do
+for f in /fs/ram3/bcl-plugin.log $P/logs/bcl-plugin.log $P/logs.prev/bcl-plugin.log; do
   echo "=== PLUGIN $f"; cat $f 2>/dev/null
 done
 for d in $P/logs $P/logs.prev; do
   echo "=== STATES $d"; cat $d/states.txt 2>/dev/null
-  echo "=== BOOT $d"; cat $d/nbt-aa-boot.log 2>/dev/null
+  echo "=== BOOT $d"; cat $d/bcl-boot.log 2>/dev/null
   echo "=== CAPTURE tail $d"; tail -40 $d/capture-last.log 2>/dev/null
   echo "=== DECODER $d"; tail -30 $d/decoder-last.log 2>/dev/null
   echo "=== HWVIDEO tail $d"; tail -25 $d/hwvideo-last.log 2>/dev/null

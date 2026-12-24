@@ -35,9 +35,9 @@ typedef const char* (*err_t)(int);
 const int kNoBuffer = 0x14;        // GetBuffer: no free buffer yet
 const unsigned kRate = 48000;      // the mix's rate (frames per second); a multichannel output plays kMultiRate
 const unsigned kMultiRate = 44100, kMultiChannels = 8;
-const char* const kOutOpen = "/fs/ram3/nbt-aa-out-open";   // the main output is open (nbt_knob asks for f3 after it)
-const char* const kOutWant = "/fs/ram3/nbt-aa-out-want";   // nbt_knob asks us to open input_multich_0 before switching to f3
-const char* const kAuxSourceFile = "/fs/ram3/nbt-aa-auxsource";
+const char* const kOutOpen = "/fs/ram3/bcl-out-open";   // the main output is open (nbt_knob asks for f3 after it)
+const char* const kOutWant = "/fs/ram3/bcl-out-want";   // nbt_knob asks us to open input_multich_0 before switching to f3
+const char* const kAuxSourceFile = "/fs/ram3/bcl-auxsource";
 
 long long nowMs() {
     struct timespec ts;
@@ -153,13 +153,13 @@ void* g_consumedUser = 0;
 
 // ---- prompts while another source plays (2026-11-18) -------------------------------------------------------------
 // The main output only plays while the car's source is Android Auto's (f3; f6 until 2026-12-06). On any other source (radio, Bluetooth,
-// AUX, none) guidance and system sounds go to the second output (NBT_AA_PROMPT_OUT, input_stereo_3), which the
+// AUX, none) guidance and system sounds go to the second output (BCL_PROMPT_OUT, input_stereo_3), which the
 // amplifier plays while connection b8 (browser, interrupting: the main source is muted meanwhile) is built. nbt_knob
 // owns the MOST link: it writes the current main source to kSourceFile, builds b8 while kPromptReq exists and writes
 // kPromptReady once the amplifier has built it; until then the prompt waits (up to kPromptWaitMs).
-const char* const kSourceFile = "/fs/ram3/nbt-aa-source";       // nbt_knob: main source (hex) or "none"
-const char* const kPromptReq = "/fs/ram3/nbt-aa-prompt";         // here: a prompt waits, b8 wanted
-const char* const kPromptReady = "/fs/ram3/nbt-aa-prompt-ready"; // nbt_knob: b8 is built
+const char* const kSourceFile = "/fs/ram3/bcl-source";       // nbt_knob: main source (hex) or "none"
+const char* const kPromptReq = "/fs/ram3/bcl-prompt";         // here: a prompt waits, b8 wanted
+const char* const kPromptReady = "/fs/ram3/bcl-prompt-ready"; // nbt_knob: b8 is built
 const char* const kPromptMuteFile = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/prompts-mute"; // Advanced: always mute via b8
 const long long kPromptWaitMs = 2500, kPromptTailMs = 800;
 unsigned g_aaSource = 0xf3;        // NBT_AUX_SOURCE: Android Auto's source (f6 until 2026-12-06)
@@ -169,7 +169,7 @@ bool g_ready = false;              // b8 built: the prompt output may take them,
 // main output, which the car does not play then). From the phone's VoiceSessionRequest START (session patch
 // voice-session: kVoice) the media stream goes to the prompt output with the guidance; after STOP it stays there until
 // no media sound has come for kVoiceQuietMs, so a reply that starts or ends after STOP is heard in full.
-const char* const kVoice = "/fs/ram3/nbt-aa-voice";
+const char* const kVoice = "/fs/ram3/bcl-voice";
 const long long kVoiceQuietMs = 0;
 bool g_voiceMedia = false;         // media goes to the prompt output, under g_mx
 
@@ -178,7 +178,7 @@ int streamFor(uint8_t ch) { return ch == 9 ? S_MEDIA : ch == 8 ? S_GUIDE : ch ==
 void clamp(int& v) { if (v > 32767) v = 32767; else if (v < -32768) v = -32768; }
 
 // "Audio gain" (Advanced, user 2026-12-06; range -24 .. +24 dB and live scroll 2026-12-08): audio-gain in the package,
-// in dB (-24 .. +24 in 3 dB steps; none = 0 dB, the level as before), plus /fs/ram3/nbt-aa-gain in RAM while turning
+// in dB (-24 .. +24 in 3 dB steps; none = 0 dB, the level as before), plus /fs/ram3/bcl-gain in RAM while turning
 // the gauge (polled every 50 ms outside the audio thread for real-time feedback). Scales the mixed output (media and
 // prompts, not calls, which go through the car's own call path) at once.
 //
@@ -189,7 +189,7 @@ void clamp(int& v) { if (v > 32767) v = 32767; else if (v < -32768) v = -32768; 
 // tanh saturation (20k bass / 24k highs) and a -0.34 dBFS (31500) output ceiling so every +3 dB step from 0 to +24 dB
 // raises perceived loudness cleanly without bass-on-vocal intermodulation.
 const char* const kGainFile = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/audio-gain";
-const char* const kGainLive = "/fs/ram3/nbt-aa-gain";
+const char* const kGainLive = "/fs/ram3/bcl-gain";
 const int kGainQ12[17] = {
     258, 365, 516, 728, 1029, 1453, 2053, 2900, 4096,
     5786, 8173, 11544, 16306, 23034, 32536, 45958, 64917
@@ -436,7 +436,7 @@ void reportConsumed() {
 // music). f3 plays io-amp input input_multich_0, which takes 8 channels, 16-bit, 44.1 kHz: left on channel 0, right on
 // 1, zeros on 2..7, in 4096-byte buffers (256 frames, 5.8 ms; 11 in flight = about 64 ms of reserve as before, 3 if the
 // input refuses 11). Only the first program to open that input is heard: it is opened at the session start and kept
-// open, and nbt_knob asks for f3 only once /fs/ram3/nbt-aa-out-open says so. The mix stays 48 kHz stereo (the phone
+// open, and nbt_knob asks for f3 only once /fs/ram3/bcl-out-open says so. The mix stays 48 kHz stereo (the phone
 // sends music only at 48 kHz); one 48 -> 44.1 kHz conversion at this output (fillMulti). The car accepted f3 on
 // 2026-11-18 (no OE coding).
 // Package size (2026-11-18): 1024-byte packages (5.3 ms) meant ~190 packages a second, and the writer polled
@@ -798,7 +798,7 @@ bool start(const char* endpoint) {
         closeOut(g_main);
         return false;
     }
-    const char* p = getenv("NBT_AA_PROMPT_OUT");
+    const char* p = getenv("BCL_PROMPT_OUT");
     if (p && *p) {
         snprintf(g_prompt.endpoint, sizeof(g_prompt.endpoint), "%s", p);
         unlink(kPromptReq);

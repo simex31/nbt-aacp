@@ -35,8 +35,8 @@ everything anyway, add `--force`; another head unit address: `--car <ip>`. It in
 running (2026-12-06), so the version before stays as the fallback; to keep a trusted version in one slot and test in
 the other, install with the installer's `--slot b` (Settings > System > About in iDrive shows and switches the slots).
 
-Separately: `python scripts\build_all.py` only builds; `python installer\nbt_aa_installer.py --cli install` installs
-the last payload; `python installer\nbt_aa_installer.py --cli reboot` reboots. Or on the car: ConnectedDrive → CarPlay /
+Separately: `python scripts\build_all.py` only builds; `python installer\bimmerconnectlite_installer.py --cli install` installs
+the last payload; `python installer\bimmerconnectlite_installer.py --cli reboot` reboots. Or on the car: ConnectedDrive → CarPlay /
 Android Auto → **Restart system**.
 
 Undo the last patch before it is pushed: `git reset --hard HEAD~1`. Undo a pushed commit: `git revert <commit>`.
@@ -58,11 +58,11 @@ The logs live in RAM (`/fs/ram3`): a reboot clears them, so read them before reb
 
 | What | Command |
 | --- | --- |
-| Service state and session number | `%CAR% "cat /fs/ram3/nbt-aa-state"` |
-| HMI plugin (page focus, show requests, parking assistant) | `%CAR% "tail -30 /fs/ram3/nbt-aa-plugin.log"` |
-| Controller, steering wheel, audio source | `%CAR% "tail -30 /fs/ram3/nbt-aa-native/knob.log"` |
-| Session logs, newest first (persistent logging: in `BimmerConnectLiteRT/logs`) | `%CAR% "ls -lt /fs/ram3/nbt-aa-native/capture-*.log"` |
-| How sessions ended | `%CAR% "grep -h -e AA_USB -e 'No data' -e 'closed socket' /fs/ram3/nbt-aa-native/capture-*.log"` |
+| Service state and session number | `%CAR% "cat /fs/ram3/bcl-state"` |
+| HMI plugin (page focus, show requests, parking assistant) | `%CAR% "tail -30 /fs/ram3/bcl-plugin.log"` |
+| Controller, steering wheel, audio source | `%CAR% "tail -30 /fs/ram3/bcl-native/knob.log"` |
+| Session logs, newest first (persistent logging: in `BimmerConnectLiteRT/logs`) | `%CAR% "ls -lt /fs/ram3/bcl-native/capture-*.log"` |
+| How sessions ended | `%CAR% "grep -h -e AA_USB -e 'No data' -e 'closed socket' /fs/ram3/bcl-native/capture-*.log"` |
 | System log | `%CAR% "sloginfo \| tail -40"` |
 
 ## CPU load
@@ -83,7 +83,7 @@ hardware decoder on and off.
 60 s of all MOST messages the head unit receives, then copied to the laptop:
 
 ```
-%CAR% "cd /fs/ram3/nbt-aa-native && LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib ./nbt_knob --trace --seconds 60 --fifo /fs/ram3/nbt-trace-dummy.fifo > /fs/ram3/trace.txt 2>&1"
+%CAR% "cd /fs/ram3/bcl-native && LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib ./nbt_knob --trace --seconds 60 --fifo /fs/ram3/nbt-trace-dummy.fifo > /fs/ram3/trace.txt 2>&1"
 ```
 ```
 %CAR% "cat /fs/ram3/trace.txt" > trace.txt
@@ -97,7 +97,7 @@ Off by default (software decoding). Applies from the next session: replug the ph
 | --- | --- |
 | Hardware decoder on | `%CAR% "touch /var/opt/hmi/data/rw/BimmerConnectLiteRT/hwdecode"` |
 | Hardware decoder off | `%CAR% "rm -f /var/opt/hmi/data/rw/BimmerConnectLiteRT/hwdecode"` |
-| Which one runs | `%CAR% "grep -h 'decoder:' /fs/ram3/nbt-aa-native/decoder-*.log"` |
+| Which one runs | `%CAR% "grep -h 'decoder:' /fs/ram3/bcl-native/decoder-*.log"` |
 
 ## Android Auto sound: USB or cable
 
@@ -107,14 +107,14 @@ By default the phone's sound comes over USB into the car (source `f3`, `f6` unti
 | --- | --- |
 | Cable (AUX) | `%CAR% "touch /var/opt/hmi/data/rw/BimmerConnectLiteRT/media-jack"` |
 | USB (default) | `%CAR% "rm -f /var/opt/hmi/data/rw/BimmerConnectLiteRT/media-jack"` |
-| What the session does with the sound | `%CAR% "grep -h AA_MEDIA_OUT /fs/ram3/nbt-aa-native/capture-*.log"` |
+| What the session does with the sound | `%CAR% "grep -h AA_MEDIA_OUT /fs/ram3/bcl-native/capture-*.log"` |
 
 Applies after **Restart service** (the service reads the file when it starts).
 
 Navigation prompts while another source plays (radio, ...) cut in over connection `b8`. To turn that off (prompts only
 on Android Auto's own source): `%CAR% "touch /var/opt/hmi/data/rw/BimmerConnectLiteRT/prompts-off"`. What happened:
-`%CAR% "grep -e Prompt -e 'build handle' -e 'remove handle' /fs/ram3/nbt-aa-native/knob.log"` and
-`%CAR% "grep -h -e prompt -e b8 /fs/ram3/nbt-aa-native/capture-*.log"`.
+`%CAR% "grep -e Prompt -e 'build handle' -e 'remove handle' /fs/ram3/bcl-native/knob.log"` and
+`%CAR% "grep -h -e prompt -e b8 /fs/ram3/bcl-native/capture-*.log"`.
 
 ## Test tool nbt_key
 

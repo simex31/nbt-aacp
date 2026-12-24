@@ -99,7 +99,7 @@ jobs:
       - name: Upload
         uses: actions/upload-artifact@v6
         with:
-          name: nbt-android-auto-${{ github.run_number }}-${{ steps.short.outputs.sha }}
+          name: BimmerConnectLite-${{ github.run_number }}-${{ steps.short.outputs.sha }}
           path: |
             build/qnx-build-*/programs/
             build/qnx-build-*/plugin-resources/
@@ -114,7 +114,7 @@ jobs:
           # as "Without the app" in installer/README.md: script, requirements, README, payload/ (made by build_all.py)
           name="BimmerConnectLite-Installer-$VERSION-python"
           mkdir -p "release/$name"
-          cp installer/nbt_aa_installer.py installer/requirements.txt installer/README.md "release/$name/"
+          cp installer/bimmerconnectlite_installer.py installer/requirements.txt installer/README.md "release/$name/"
           cp -r installer/payload "release/$name/payload"
           (cd release && python -m zipfile -c "$name.zip" "$name" && rm -rf "$name")
 
@@ -158,7 +158,7 @@ jobs:
           {
             echo "Built from ${GITHUB_SHA::8} by run [#${GITHUB_RUN_NUMBER}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
             echo
-            echo "Install on Windows: run \`BimmerConnectLite-Installer-$VERSION.exe\`. Elsewhere: unpack \`BimmerConnectLite-Installer-$VERSION-python.zip\`, then \`pip3 install \"paramiko>=3.4,<4\"\` and \`python3 nbt_aa_installer.py\` (see its README)."
+            echo "Install on Windows: run \`BimmerConnectLite-Installer-$VERSION.exe\`. Elsewhere: unpack \`BimmerConnectLite-Installer-$VERSION-python.zip\`, then \`pip3 install \"paramiko>=3.4,<4\"\` and \`python3 bimmerconnectlite_installer.py\` (see its README)."
             echo
             echo "Changes${previous:+ since $previous}:"
             echo

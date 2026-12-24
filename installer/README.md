@@ -76,7 +76,7 @@ Every SSH file is written as `.tmp` first, read back, compared byte by byte and 
 staged under `BimmerConnectLiteUpdate/` and the `request` file is written last, so a lost connection or interrupted USB
 extraction is never applied; on the next start, the boot service swaps the target slot as a whole, leaving the other
 slot untouched as fallback, and swaps the loader and manifest together. No other system file is changed. In memory only,
-gone at the next reboot: the loader's link `/fs/ram3/nbt-aa-slot` to the running slot; at every boot `boot.sh` links the CarPlay call library as the car's
+gone at the next reboot: the loader's link `/fs/ram3/bcl-slot` to the running slot; at every boot `boot.sh` links the CarPlay call library as the car's
 hands-free engine's `/opt/speech/lib/liba2i_client.so` (process manager link, docs/CARPLAY.md; only with "Maintain
 Bluetooth" ticked in iDrive's Advanced settings, unticked by default since 2026-12-03), and the service keeps
 its state in `/fs/ram3` and `/dev/shmem`. After **Uninstall**, reboot the head unit: the hands-free engine keeps the
@@ -86,10 +86,10 @@ library loaded until then (it only passes the car's audio through while no CarPl
 
 ```
 pip3 install "paramiko>=3.4,<4"
-python3 nbt_aa_installer.py
-python3 nbt_aa_installer.py --cli install [--srm] [--slot a|b]
-python3 nbt_aa_installer.py --cli install --method usb --drive E:\ --slot a [--srm] [--format]
-python3 nbt_aa_installer.py --cli uninstall --method usb --drive E: [--format]
+python3 bimmerconnectlite_installer.py
+python3 bimmerconnectlite_installer.py --cli install [--srm] [--slot a|b]
+python3 bimmerconnectlite_installer.py --cli install --method usb --drive E:\ --slot a [--srm] [--format]
+python3 bimmerconnectlite_installer.py --cli uninstall --method usb --drive E: [--format]
 ```
 
 The first line installs paramiko (version 4 no longer supports the NBT's old `ssh-rsa`), the second opens the window,

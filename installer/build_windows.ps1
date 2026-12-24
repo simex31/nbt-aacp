@@ -13,7 +13,7 @@ try {
     $py3t = Join-Path $basePrefix 'abi3t-compat\python3t.dll'
     if (Test-Path $py3t) { $extra += @('--add-binary', "$py3t;.") }
     & $Python -m PyInstaller --noconfirm --clean --onefile --windowed --name BimmerConnectLite-Installer `
-        --add-data "$PSScriptRoot\payload;payload" @extra --distpath dist --workpath build --specpath build "$PSScriptRoot\nbt_aa_installer.py"
+        --add-data "$PSScriptRoot\payload;payload" @extra --distpath dist --workpath build --specpath build "$PSScriptRoot\bimmerconnectlite_installer.py"
     if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed' }
     Get-Item dist\BimmerConnectLite-Installer.exe | Select-Object Name, Length
 } finally { Pop-Location }

@@ -1,10 +1,10 @@
 #!/bin/sh
-# RAM-only test of the 1:1 picture (800x480 in the middle, black bars): swaps the RUNNING copies in /fs/ram3/nbt-aa-native
+# RAM-only test of the 1:1 picture (800x480 in the middle, black bars): swaps the RUNNING copies in /fs/ram3/bcl-native
 # for the new native_service / decode_runner / nbt_hwvideo (uploaded to /fs/ram3/nbt-center-test) and restarts the
 # service with center800. The persistent package is not touched: an NBT restart brings the old state back.
 # Usage: sh -s [on|ana|off] [dpi]  on (default) = center800, ana = anamorphic full screen, off = old 800x300 picture
 # Send with: python tools\nbt_request.py "tr -d '\015' | sh -s on 140" --input-file scripts\car-center-ram-test.sh --timeout 60
-R=/fs/ram3/nbt-aa-native
+R=/fs/ram3/bcl-native
 T=/fs/ram3/nbt-center-test
 MODE=${1:-on}
 DPI=${2:-140}
@@ -32,4 +32,4 @@ cd $R
 NBT_VID_DPI=$DPI NBT_VID_INSETS=0,180,0,0 LD_LIBRARY_PATH=/opt/mm/lib:/opt/mm/lib/cinemo:/lib:/usr/lib ./native_service </dev/null >/dev/null 2>&1 &
 echo "== native_service started pid=$! mode=$MODE dpi=$DPI"
 sleep 3
-cat /fs/ram3/nbt-aa-state
+cat /fs/ram3/bcl-state

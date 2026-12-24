@@ -8,7 +8,7 @@
 # Stick: SHADOW=/fs/usb0/nbt-test-video.mp4   Phone as MTP media device (no stick needed): the file copied to the phone's Movies folder.
 SHADOW="/fs/pfs0/Interner gemeinsamer Speicher/Movies/nbt-test-video.mp4"
 P=/var/opt/hmi/data/rw/NbtNativePrototype
-R=/fs/ram3/nbt-aa-native
+R=/fs/ram3/bcl-native
 echo '=== persistent package'
 ls -l $P 2>&1 | sed 20q
 if test -e $R/service.lock; then echo 'SERVICE LOCK EXISTS - not starting'; ls -l $R; exit 2; fi

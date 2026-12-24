@@ -14,10 +14,10 @@ installed into it the usual way. Instead this builds a copy of its native-profil
   - NBT_EMULATOR_SETUP (environment): shell commands run right after that, to test the slots (a second slot, a mark,
     the slot file) and the stick (/fs/usb0/disable_bimmerconnectlite.txt), e.g.
       /boot/bin/cp -r /var/opt/hmi/data/rw/BimmerConnectLiteRT/slot-a /var/opt/hmi/data/rw/BimmerConnectLiteRT/slot-b;
-  - the plugin's log (/fs/ram3/nbt-aa-plugin.log) is a link to the serial port: each line is in the run's
+  - the plugin's log (/fs/ram3/bcl-plugin.log) is a link to the serial port: each line is in the run's
     serial_com1.log as the plugin writes it (emulator 2026-12-07; the plugin opens the file for each line);
   - 45 s after the HMI start it copies /fs/ram3's listing, the slot info and the HMI's trace file into
-    serial_com1.log (NBT_AA_PLUGIN_LOG_BEGIN / NBT_OTF_DUMP_BEGIN);
+    serial_com1.log (BCL_PLUGIN_LOG_BEGIN / NBT_OTF_DUMP_BEGIN);
   - nbt_hmi_start (scripts/emulator/hmi_start.c) gives iDrive's start the CPU the emulator takes from it: a thread
     of HmiMain3D spins there (a data item it waits with is missing) and kept the start from running, so the plugin
     was created about 94 s after HmiMain3D started; with it about 10 s (emulator 2026-12-07);
@@ -38,9 +38,9 @@ The emulator plays the car's parts our programs talk to (user 2026-12-06: emulat
     emulator's MOST server;
   - the iDrive controller sends its keys on MOST as the car's does (scripts/emulator/ccs_controller.py), so iDrive
     and nbt_knob both get them; the viewer's actions also take "press:back" / "release:back" (a held key);
-  - a CarPlay session: /fs/ram3/nbt-aa-state as native_service writes it when a phone is connected (EMULATED_PHONE),
+  - a CarPlay session: /fs/ram3/bcl-state as native_service writes it when a phone is connected (EMULATED_PHONE),
     every 2 s as native_service does (the plugin takes the file only while it is fresh);
-  - the session's stages: /fs/ram3/nbt-aa-step as native_service, nbt_carplay and oneplus_native write it while the
+  - the session's stages: /fs/ram3/bcl-step as native_service, nbt_carplay and oneplus_native write it while the
     session is set up (EMULATED_STEPS, one every STEP_PACE seconds from 36 s after the HMI start, then "ready"), so the
     page shows them before "Device connected"; NBT_EMULATOR_STEPS=carplay|android|all|none chooses the list
     (default: the emulated phone's);
@@ -143,7 +143,7 @@ NET = False                               # set by deploy when the driver, tftp_
 # (scripts/emulator/wal_emu.c) fetches the window's frame from the launcher (VIEWER) on this PC's FRAME_PORT (only
 # 127.0.0.1: QEMU's 10.0.2.2 for the guest)
 FRAME_PORT = 8879                         # (8878 is the viewer's own one-instance guard)
-EMULATED_PHONE = "carplay"                # the session nbt-aa-state says runs: carplay, android or none
+EMULATED_PHONE = "carplay"                # the session bcl-state says runs: carplay, android or none
 # the session's stages as the programs write them (src/android_auto/nbt_native_service.c, src/carplay/*.c,
 # src/android_auto/aa_video_capture.cpp, patches/nbt-aad-session-steps.patch), in their order; "ready" last
 EMULATED_STEPS = {
@@ -415,12 +415,12 @@ def install_commands(services=False, guest=(), version="emulator build", overlay
         # and then ignores show requests ("Android Auto not running", emulator 2026-12-06): rewritten as often here,
         # at priority 13 too (at 10 the loop stopped once HmiMain3D was busy, emulator 2026-12-06). The shells that
         # wait to start them too: at 10 they woke only after about 94 s (emulator 2026-12-07)
-        state = ("/boot/bin/on -p 13 /boot/bin/sh -c 'while :; do { %s} > /fs/ram3/nbt-aa-state.tmp; "
-                 "/boot/bin/mv -f /fs/ram3/nbt-aa-state.tmp /fs/ram3/nbt-aa-state; /boot/bin/sleep 2; done' & " %
+        state = ("/boot/bin/on -p 13 /boot/bin/sh -c 'while :; do { %s} > /fs/ram3/bcl-state.tmp; "
+                 "/boot/bin/mv -f /fs/ram3/bcl-state.tmp /fs/ram3/bcl-state; /boot/bin/sleep 2; done' & " %
                  "".join("echo %s; " % line for line in
                          (("state=running", "phone=1", "session=1") if EMULATED_PHONE != "none" else
                           ("state=waiting_for_phone", "phone=0", "session=0")) + ("reboot=0", "kind=%s" % EMULATED_PHONE)))
-        extra = ("/boot/bin/rm -f /fs/ram3/nbt-aa-state; %s"
+        extra = ("/boot/bin/rm -f /fs/ram3/bcl-state; %s"
                  "/boot/bin/on -p 13 /boot/bin/sh -c '/boot/bin/sleep 30; cd %s; "
                  "NBT_DSI_LIB=%s NBT_PTT_ASSISTANT=1 %s' & "
                  "/boot/bin/on -p 13 /boot/bin/sh -c '/boot/bin/sleep 260; echo NBT_OTF_DUMP3_BEGIN; "
@@ -429,7 +429,7 @@ def install_commands(services=False, guest=(), version="emulator build", overlay
         if emulated_steps():
             # the stages, one every STEP_PACE s (a "ready" in the middle of "all" holds 4 times as long)
             extra += ("/boot/bin/on -p 13 /boot/bin/sh -c '/boot/bin/sleep 36; while read s; do echo \"$s\" > "
-                      "/fs/ram3/nbt-aa-step.tmp; /boot/bin/mv -f /fs/ram3/nbt-aa-step.tmp /fs/ram3/nbt-aa-step; "
+                      "/fs/ram3/bcl-step.tmp; /boot/bin/mv -f /fs/ram3/bcl-step.tmp /fs/ram3/bcl-step; "
                       "echo NBT_STEP $s; if [ \"$s\" = ready ]; then /boot/bin/sleep %d; else /boot/bin/sleep %d; fi; "
                       "done < %s' & " % (4 * STEP_PACE, STEP_PACE, STEPS_FILE))
     look = os.environ.get("NBT_EMULATOR_NOTICE_LOOK", "").strip()
@@ -456,18 +456,18 @@ def install_commands(services=False, guest=(), version="emulator build", overlay
         extra = "/boot/bin/on -p 30 %s & %s" % (GUEST["nbt_hmi_start"][1], extra)
     # the car's /bin/sh, through which the plugin starts nbt_reset
     extra = "/boot/bin/ln -sP %s /bin/sh; %s" % (GUEST["sh_wrapper"][1] if "sh_wrapper" in guest else "/boot/bin/sh", extra)
-    return ("echo NBT_AA_PLUGIN_INSTALL; /boot/bin/mkdir -p %s %s /fs/sda1/ram3; "
+    return ("echo BCL_PLUGIN_INSTALL; /boot/bin/mkdir -p %s %s /fs/sda1/ram3; "
             # the plugin's log straight to the serial log, line by line
-            "/boot/bin/ln -sP /fs/sda1/ram3 /fs/ram3; /boot/bin/ln -sP /dev/ser1 /fs/ram3/nbt-aa-plugin.log; "
+            "/boot/bin/ln -sP /fs/sda1/ram3 /fs/ram3; /boot/bin/ln -sP /dev/ser1 /fs/ram3/bcl-plugin.log; "
             # the output of the programs the plugin starts (nbt_reset's log), alike
             "/boot/bin/ln -sP /dev/ser1 /fs/ram3/nbt-reboot.log; "
             "/boot/bin/cp %s %s/; "
             "echo '%s' > %s/version; echo a > %s/slot; /boot/bin/cp %s %s/; %s"
             "/boot/bin/ls -l %s %s; "
             # the HMI's warnings only reach BMWOTFagent's trace file: into the serial log once the HMI is up
-            "/boot/bin/on -p 13 /boot/bin/sh -c '/boot/bin/sleep 45; echo NBT_AA_PLUGIN_LOG_BEGIN; "
+            "/boot/bin/on -p 13 /boot/bin/sh -c '/boot/bin/sleep 45; echo BCL_PLUGIN_LOG_BEGIN; "
             "/boot/bin/ls -l /fs/ram3; "
-            "/boot/bin/cat /fs/ram3/nbt-aa-slot-info; echo NBT_AA_PLUGIN_LOG_END; "
+            "/boot/bin/cat /fs/ram3/bcl-slot-info; echo BCL_PLUGIN_LOG_END; "
             "echo NBT_OTF_DUMP_BEGIN; /boot/bin/cat /dev/shmem/nbt_otf_agent.bin; echo; echo NBT_OTF_DUMP_END' & %s"
             % (PLUGIN_DIR, slot, " ".join("%s/%s" % (IMAGE_DIR, n) for n in SLOT_FILES), slot,
                version.replace("'", ""), slot, RT_DIR,
@@ -488,7 +488,7 @@ def patch_startup(data, services=False, guest=(), version="emulator build", over
             raise SystemExit("emulator: invalid QNX startup-script record")
         record = data[offset:offset + size]
         if ANCHOR in record:
-            if record.count(ANCHOR) != 1 or b"NBT_AA_PLUGIN_INSTALL" in record:
+            if record.count(ANCHOR) != 1 or b"BCL_PLUGIN_INSTALL" in record:
                 raise SystemExit("emulator: unexpected HMI start record (image already has the plugin?)")
             copy = ("/boot/bin/mkdir -p %s; /boot/bin/cp /%s %s/; " % (HOOK_DIR, HOOK_LIB, HOOK_DIR)).encode() if HOOK else b""
             record = record.replace(ANCHOR, copy + install_commands(services, guest, version, overlay) + ANCHOR)

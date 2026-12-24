@@ -13,18 +13,18 @@ the car: `%CAR% "cat > /path" < localfile`; from the car: `%CAR% "cat /path" > l
 **Unknown:** where the car keeps whether it is left- or right-hand drive (vehicle order, coding, a MOST or DSI
 property). CarPlay's dock and Android Auto's rail go to the driver's side, and nbt_decoder keeps its overlays clear of
 them. Until it is known, native_service takes the side from `NBT_DRIVE_SIDE`, then the package file `drive-side`
-(`left` / `right`), then `/fs/ram3/nbt-aa-drive-side-car` (nothing writes it yet), else left
+(`left` / `right`), then `/fs/ram3/bcl-drive-side-car` (nothing writes it yet), else left
 (`nbt_native_service.c`, `drive_side()`). A right-hand drive car works today with the package file.
 
 **In the car:**
 
 1. What native_service decided at the last session:
 ```
-%CAR% "cat /fs/ram3/nbt-aa-drive-side"
+%CAR% "cat /fs/ram3/bcl-drive-side"
 ```
 2. The same in its log:
 ```
-%CAR% "grep 'driving side' /fs/ram3/nbt-aa-native/native.log"
+%CAR% "grep 'driving side' /fs/ram3/bcl-native/native.log"
 ```
 3. Which of the car's own programs name a driving side (a search, not a known source; each line is a file that
    contains the word):
@@ -60,7 +60,7 @@ wider than it looks so that nothing covers it). `decoder.cpbar` in the package o
 3. Repeat step 2 with other numbers until the box's edge just touches the dock's edge without covering it. Then the
    log line with the places:
 ```
-%CAR% "grep overlays: /fs/ram3/nbt-aa-native/nbt_decoder-*.log"
+%CAR% "grep overlays: /fs/ram3/bcl-native/nbt_decoder-*.log"
 ```
 4. Back to the built-in value:
 ```
@@ -83,7 +83,7 @@ or a photo of the screen with the box at a known width.
 ```
 3. Repeat step 2 until the box just clears the rail; then:
 ```
-%CAR% "grep overlays: /fs/ram3/nbt-aa-native/nbt_decoder-*.log"
+%CAR% "grep overlays: /fs/ram3/bcl-native/nbt_decoder-*.log"
 ```
 4. Back to the built-in value:
 ```
@@ -111,7 +111,7 @@ it comes back afterwards. If it connects again, the car builds its own Bluetooth
 ```
 2. What nbt_knob sent and what 204C answered (look for `BTDDisconnectAs 03` and `handle ... (fkt C12): done`):
 ```
-%CAR% "grep -e '\[BT\]' -e '\[Tel\]' /fs/ram3/nbt-aa-native/knob.log"
+%CAR% "grep -e '\[BT\]' -e '\[Tel\]' /fs/ram3/bcl-native/knob.log"
 ```
 3. In iDrive's device list (Settings > Mobile devices): is the iPhone connected? Its ticks (telephone, audio)? On the
    iPhone (Settings > Bluetooth): the car connected or not? A photo is enough.
@@ -137,11 +137,11 @@ address out again.
 
 1. nbt_knob: the car's address, the disconnect and its answer:
 ```
-%CAR% "grep -e 'own Bluetooth' -e BD_Address -e BTDDisconnectAs -e BTDConnectAs -e 'fkt C1' /fs/ram3/nbt-aa-native/knob.log"
+%CAR% "grep -e 'own Bluetooth' -e BD_Address -e BTDDisconnectAs -e BTDConnectAs -e 'fkt C1' /fs/ram3/bcl-native/knob.log"
 ```
 2. nbt_carplay: what /info listed, and whether the iPhone asked for the car's Bluetooth off:
 ```
-%CAR% "grep -h -e bluetoothIDs -e disableBluetooth /fs/ram3/nbt-aa-native/carplay-*.log"
+%CAR% "grep -h -e bluetoothIDs -e disableBluetooth /fs/ram3/bcl-native/carplay-*.log"
 ```
 3. On the iPhone, Settings > Bluetooth: is the car connected? In iDrive, Settings > Mobile devices: is the iPhone?
 4. If wireless CarPlay no longer starts: switch it off and reboot (then send step 1 and 2 of the run before):
@@ -160,7 +160,7 @@ device list (54/00 fkt C10) at the phone's address + 10 (`btListSel`), from a re
 
 1. Open iDrive's device list (Settings > Mobile devices) once, so 204C sends it; then:
 ```
-%CAR% "grep -e 'device list' -e FunctionalSupport -e 'NOT taken' /fs/ram3/nbt-aa-native/knob.log"
+%CAR% "grep -e 'device list' -e FunctionalSupport -e 'NOT taken' /fs/ram3/bcl-native/knob.log"
 ```
 2. The phone's address and its ticks in iDrive's list (telephone, audio, and others), from the screen.
 
@@ -182,7 +182,7 @@ voice, if the links take it).
 ```
 2. Unplug and plug in the iPhone, make a call, both sides talk. Then the call lines of the CarPlay log:
 ```
-%CAR% "grep -h -e 'tel:' -e telephony /fs/ram3/nbt-aa-native/carplay-*.log"
+%CAR% "grep -h -e 'tel:' -e telephony /fs/ram3/bcl-native/carplay-*.log"
 ```
 3. Back to 8 kHz:
 ```
@@ -205,20 +205,20 @@ paths then fail after 3 s and the call plays in CarPlay's sound, as before.
 
 1. What nbt_knob sent and every answer of the audio manager:
 ```
-%CAR% "grep -e '\[Tel\]' -e 'update id' -e 'RX type' /fs/ram3/nbt-aa-native/knob.log"
+%CAR% "grep -e '\[Tel\]' -e 'update id' -e 'RX type' /fs/ram3/bcl-native/knob.log"
 ```
 2. What nbt_carplay saw:
 ```
-%CAR% "grep -h tel: /fs/ram3/nbt-aa-native/carplay-*.log"
+%CAR% "grep -h tel: /fs/ram3/bcl-native/carplay-*.log"
 ```
 3. Only if step 1 shows no StartAudio: the other way, for the service's next run (restart from iDrive's page or
    reboot), by adding `export NBT_AM_REG=payload` as the second line of boot.sh:
 ```
-%CAR% "cat /fs/ram3/nbt-aa-slot/boot.sh" > boot.sh
+%CAR% "cat /fs/ram3/bcl-slot/boot.sh" > boot.sh
 ```
    (edit the copy, then)
 ```
-%CAR% "cat > /fs/ram3/nbt-aa-slot/boot.sh" < boot.sh
+%CAR% "cat > /fs/ram3/bcl-slot/boot.sh" < boot.sh
 ```
 
 **Send back:** the outputs of steps 1 and 2 (for each way tried), and whether the ring was heard and the radio muted.
@@ -236,7 +236,7 @@ overrides them for a run (as `NBT_AM_REG` in boot.sh, see [am-registration](#am-
 
 1. The call path's counts at the end of the call:
 ```
-%CAR% "grep -h -e 'tel: call' /fs/ram3/nbt-aa-native/carplay-*.log"
+%CAR% "grep -h -e 'tel: call' /fs/ram3/bcl-native/carplay-*.log"
 ```
 
 **Send back:** the output (gaps, trims, samples dropped per call) and how the far end sounded (gaps, delay).
@@ -252,15 +252,15 @@ reader's notes and the knowledge base, not from this car.
 
 1. Siri (Maintain Bluetooth either way, no call): hold the steering wheel's voice button, ask Siri something; then:
 ```
-%CAR% "grep -e '\[Siri\]' /fs/ram3/nbt-aa-native/knob.log"
+%CAR% "grep -e '\[Siri\]' /fs/ram3/bcl-native/knob.log"
 ```
 2. What Siri's microphone used:
 ```
-%CAR% "grep -h 'mic: Siri' /fs/ram3/nbt-aa-native/carplay-*.log"
+%CAR% "grep -h 'mic: Siri' /fs/ram3/bcl-native/carplay-*.log"
 ```
 3. The call's scenario (Maintain Bluetooth unticked, after the reboot): make a call from CarPlay; then:
 ```
-%CAR% "grep -e AmxHandsfree_NAD -e '\[Tel\]' /fs/ram3/nbt-aa-native/knob.log"
+%CAR% "grep -e AmxHandsfree_NAD -e '\[Tel\]' /fs/ram3/bcl-native/knob.log"
 ```
 
 **Send back:** the outputs; for each scenario whether an "AddAmxAudioScenario(...): result" line came and its number.
@@ -283,11 +283,11 @@ then gets a needless BACK.
    after the call. Then once more with the radio on screen, but press RADIO during the ring (you chose a screen): after
    the call it should stay on the radio. Then the plugin's lines:
 ```
-%CAR% "grep -e 'call screen' -e 'BACK' -e 'show request' /fs/ram3/nbt-aa-plugin.log"
+%CAR% "grep -e 'call screen' -e 'BACK' -e 'show request' /fs/ram3/bcl-plugin.log"
 ```
 2. nbt_knob's lines for the key:
 ```
-%CAR% "grep -e 'phone button' -e PHONE /fs/ram3/nbt-aa-native/knob.log"
+%CAR% "grep -e 'phone button' -e PHONE /fs/ram3/bcl-native/knob.log"
 ```
 
 **Send back:** the outputs, and what the screen did after each press (Telephone menu seen? for how long? CarPlay back?
@@ -309,7 +309,7 @@ the controller's TEL key, with "Maintain Bluetooth" unticked and "TEL to CarPlay
 
 1. Press TEL on the controller. CarPlay should come to the front with its Phone app. Then:
 ```
-%CAR% "grep -e 'requestUI' -e 'Phone app' /fs/ram3/nbt-aa-native/carplay-*.log"
+%CAR% "grep -e 'requestUI' -e 'Phone app' /fs/ram3/bcl-native/carplay-*.log"
 ```
 2. If the Phone app did not open, try another URL and press TEL again (then step 1 again):
 ```
@@ -342,7 +342,7 @@ line) replaces the URL without a new build, e.g. `waze://`.
 
 **Send back:** which app opened each time, and:
 ```
-%CAR% "grep NAV /fs/ram3/nbt-aa-native/carplay-*.log"
+%CAR% "grep NAV /fs/ram3/bcl-native/carplay-*.log"
 ```
 
 ## cp-night-mode
@@ -359,7 +359,7 @@ Automatic, from the headlights (as Android Auto's).
 
 1. Display > Suggested Appearance > Always Dark. Within a second CarPlay should turn dark. Then:
 ```
-%CAR% "grep 'night mode' /fs/ram3/nbt-aa-native/carplay-*.log"
+%CAR% "grep 'night mode' /fs/ram3/bcl-native/carplay-*.log"
 ```
 2. Color scheme > Day: CarPlay should turn light again. Then Automatic, and switch the headlights on and off.
 
@@ -379,7 +379,7 @@ CarPlay's Now Playing URL). The package file `carplay.media-url` (one line) repl
 
 **Send back:** what CarPlay showed each time, and:
 ```
-%CAR% "grep -e MEDIA -e Redirect /fs/ram3/nbt-aa-native/carplay-1.log /fs/ram3/nbt-aa-native/knob.log"
+%CAR% "grep -e MEDIA -e Redirect /fs/ram3/bcl-native/carplay-1.log /fs/ram3/bcl-native/knob.log"
 ```
 
 ## display-on-values
@@ -391,7 +391,7 @@ display off, then START: iDrive put its own pages in front, user 2026-12-03), an
 1. Lock the car and wait until the NBT is off. Unlock, wait for CarPlay, then press START.
 2. Afterwards:
 ```
-%CAR% "grep -e CDS -e display /fs/ram3/nbt-aa-plugin.log"
+%CAR% "grep -e CDS -e display /fs/ram3/bcl-plugin.log"
 ```
 
 **Send back:** the output, and whether CarPlay stayed in front.
@@ -408,11 +408,11 @@ to 120 x 120 at each start), a plain round icon.
 1. Reconnect CarPlay, look for the BMW icon in its dock / home screen.
 2. Press the BMW icon in CarPlay's dock / home screen, then:
 ```
-%CAR% "grep -e icon -e requestUI /fs/ram3/nbt-aa-native/carplay-*.log"
+%CAR% "grep -e icon -e requestUI /fs/ram3/bcl-native/carplay-*.log"
 ```
 3. And:
 ```
-%CAR% "grep -e 'car icon' /fs/ram3/nbt-aa-native/knob.log"
+%CAR% "grep -e 'car icon' /fs/ram3/bcl-native/knob.log"
 ```
 
 **Send back:** the outputs, and what happened on screen (iDrive's menu, or favourite 8's action).
@@ -436,7 +436,7 @@ stick's video file was played from, 2026-11-06) when iDrive creates the plugin, 
 ```
 3. What the loader decided (`running=disabled`: it saw the stick):
 ```
-%CAR% "cat /fs/ram3/nbt-aa-slot-info"
+%CAR% "cat /fs/ram3/bcl-slot-info"
 ```
 4. Take the stick out, then restart the head unit from the laptop (it starts as before):
 ```
@@ -457,7 +457,7 @@ Reboot) now only uses `127.0.0.1:6801` (`src/idrive/reboot/hsfz.h`).
 
 1. Only connect, no reset (expect `connected`):
 ```
-%CAR% "LD_LIBRARY_PATH=/lib:/opt/sys/lib:/boot/lib:/opt/hmi/lib /fs/ram3/nbt-aa-slot/nbt_reset -n"
+%CAR% "LD_LIBRARY_PATH=/lib:/opt/sys/lib:/boot/lib:/opt/hmi/lib /fs/ram3/bcl-slot/nbt_reset -n"
 ```
 2. System > **Reboot** > **Yes**: the head unit should reboot. If it does not, the reboot log:
 ```
@@ -479,15 +479,15 @@ CarPlay, wireless CarPlay (the bridge board plugged in) and Android Auto:
 1. Plug in (or switch the iPhone's Wi-Fi / Bluetooth on for wireless) and watch the page until the picture comes. If it
    stops at a stage for more than a minute, the stage it shows:
 ```
-%CAR% "cat /fs/ram3/nbt-aa-step"
+%CAR% "cat /fs/ram3/bcl-step"
 ```
 2. The session's log (CarPlay; for Android Auto `capture-*.log` instead of `carplay-*.log`):
 ```
-%CAR% "ls -t /fs/ram3/nbt-aa-native"
+%CAR% "ls -t /fs/ram3/bcl-native"
 ```
 3. With the newest name from step 2 in place of `carplay-1.log`:
 ```
-%CAR% "grep step: /fs/ram3/nbt-aa-native/carplay-1.log"
+%CAR% "grep step: /fs/ram3/bcl-native/carplay-1.log"
 ```
 
 **Send back:** for each kind, which stages the page showed (or the last one it stayed on), roughly how long the long
@@ -531,7 +531,7 @@ running and no phone connected:
 4. At the end: 10 s in green, then gone; the next boot shows nothing.
 5. The logs:
 ```
-%CAR% "grep -e notice -e 'boot picture' /fs/ram3/nbt-aa-native/nbt_decoder-*.log; grep -e 'nbt_decoder now' /fs/ram3/nbt-aa-native/*.log; grep -e proven -e notice /fs/ram3/nbt-aa-plugin.log"
+%CAR% "grep -e notice -e 'boot picture' /fs/ram3/bcl-native/nbt_decoder-*.log; grep -e 'nbt_decoder now' /fs/ram3/bcl-native/*.log; grep -e proven -e notice /fs/ram3/bcl-plugin.log"
 ```
 
 **Send back:** the answers to 1-4 (a photo of the box if you can) and the output of step 5.

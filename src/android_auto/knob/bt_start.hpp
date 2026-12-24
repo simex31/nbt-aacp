@@ -14,7 +14,7 @@ namespace btstart {
 
 const long long kHoldMs = 60000;      // CarPlay first (Maintain Bluetooth off)
 
-// /fs/ram3/nbt-aa-step says "ready" once the first picture has arrived (both CarPlay and Android Auto)
+// /fs/ram3/bcl-step says "ready" once the first picture has arrived (both CarPlay and Android Auto)
 inline bool stepIsReady(const char* line) {
     return line && line[0] == 'r' && line[1] == 'e' && line[2] == 'a' && line[3] == 'd' && line[4] == 'y' &&
            (line[5] == '\0' || line[5] == '\n' || line[5] == '\r');

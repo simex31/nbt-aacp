@@ -4,26 +4,26 @@
  *
  * Only with NBT_CAR_GPS=1 (boot.sh: Features "Use the car's GPS in CarPlay / Android Auto", car-gps-on, the same switch
  * as Android Auto's); without it location_start() does nothing and every other call here answers "no".
- *   in    /fs/ram3/nbt-aa-gps       the plugin's line at each change of the car's GPS (read as Android Auto does)
- *         /fs/ram3/nbt-aa-vehicle   the plugin's latest speeds, the gear, when the GPS line was written
- *         /fs/ram3/nbt-aa-motion    nbt_knob's latest wheel counters and yaw rate from the MOST bus, while our status
+ *   in    /fs/ram3/bcl-gps       the plugin's line at each change of the car's GPS (read as Android Auto does)
+ *         /fs/ram3/bcl-vehicle   the plugin's latest speeds, the gear, when the GPS line was written
+ *         /fs/ram3/bcl-motion    nbt_knob's latest wheel counters and yaw rate from the MOST bus, while our status
  *                                   file exists
- *   out   /fs/ram3/nbt-aa-location-status   what was found and what is sent, every 10 s (never a position)
- *         /fs/ram3/nbt-aa-dr   dead reckoning's learning, for iDrive's page (key=value, below), when it changes
+ *   out   /fs/ram3/bcl-location-status   what was found and what is sent, every 10 s (never a position)
+ *         /fs/ram3/bcl-dr   dead reckoning's learning, for iDrive's page (key=value, below), when it changes
  *   keep  wheel-scale in the state directory: what dead reckoning learned, for the next drive. Its first line is the
  *         whole file of the first version (metres per tick, the yaw's sign), then learned= and changed= (UTC seconds,
  *         0 not known) and updates=. Written when learned, when it changed (dr_save_due) and never just for a date: the
  *         last confirmation is only in RAM, so it lasts until the head unit restarts (user 2026-12-15)
- *   /fs/ram3/nbt-aa-dr-reset (iDrive's page, "Reset dead reckoning learning"): everything learned is forgotten
- * Debugging only: NBT_LOCATION_TRACE=1 writes every sentence (positions!) to /fs/ram3/nbt-aa-location-sent.log (2 MB at
- * most). To see whether the iPhone uses our position: "echo 300 > /fs/ram3/nbt-aa-location-offset" sends it 300 m north of
+ *   /fs/ram3/bcl-dr-reset (iDrive's page, "Reset dead reckoning learning"): everything learned is forgotten
+ * Debugging only: NBT_LOCATION_TRACE=1 writes every sentence (positions!) to /fs/ram3/bcl-location-sent.log (2 MB at
+ * most). To see whether the iPhone uses our position: "echo 300 > /fs/ram3/bcl-location-offset" sends it 300 m north of
  * the car, at once, only while the car stands (1..5000); removed with the file or a reboot.
- * "echo > /fs/ram3/nbt-aa-location-nogps": the car's GPS is ignored, as in a tunnel, to see what dead reckoning does and
+ * "echo > /fs/ram3/bcl-location-nogps": the car's GPS is ignored, as in a tunnel, to see what dead reckoning does and
  * whether the iPhone follows it; with "rm" (or by itself after 5 minutes) the log says how far off it was.
- * "echo off > /fs/ram3/nbt-aa-location-yaw": no yaw rate for the iPhone, "echo flip >" the other way round (both at once,
+ * "echo off > /fs/ram3/bcl-location-yaw": no yaw rate for the iPhone, "echo flip >" the other way round (both at once,
  * to see whether the direction on its map gets better).
  * A drive played back (scripts/fake_drive.py, user 2026-12-18, car tested that the iPhone takes our position): while
- * /fs/ram3/nbt-aa-location-replay is there, its points go to the iPhone instead of the car's position, in real time
+ * /fs/ram3/bcl-location-replay is there, its points go to the iPhone instead of the car's position, in real time
  * from when the file appeared (or changed), GGA and RMC only; at its end the last point, standing. Lines
  * "<s from the start> <lat> <lon> <m/s> <course, degrees clockwise> [<the road's limit, km/h; 0 not known>]", "#" a
  * comment. Only while the car stands: should it move, the playback stops. The log has its progress and the road's
@@ -46,20 +46,20 @@
 #ifndef LOC_RAM
 #define LOC_RAM "/fs/ram3"
 #endif
-#define GPS_FILE LOC_RAM "/nbt-aa-gps"
-#define VEHICLE_FILE LOC_RAM "/nbt-aa-vehicle"
-#define MOTION_FILE LOC_RAM "/nbt-aa-motion"
-#define STATUS_FILE LOC_RAM "/nbt-aa-location-status"
-#define TRACE_FILE LOC_RAM "/nbt-aa-location-sent.log"
-#define YAW_FILE LOC_RAM "/nbt-aa-location-yaw"
-#define NOGPS_FILE LOC_RAM "/nbt-aa-location-nogps"
-#define OFFSET_FILE LOC_RAM "/nbt-aa-location-offset"
-#define REPLAY_FILE LOC_RAM "/nbt-aa-location-replay"
-#define REPLAY_FACTOR LOC_RAM "/nbt-aa-location-replay-factor"   /* how fast it plays: 0.1 .. 20, 1 when absent */
-#define REPLAY_STATUS LOC_RAM "/nbt-aa-location-replay-status"   /* where it is, for the web page (RAM only) */
+#define GPS_FILE LOC_RAM "/bcl-gps"
+#define VEHICLE_FILE LOC_RAM "/bcl-vehicle"
+#define MOTION_FILE LOC_RAM "/bcl-motion"
+#define STATUS_FILE LOC_RAM "/bcl-location-status"
+#define TRACE_FILE LOC_RAM "/bcl-location-sent.log"
+#define YAW_FILE LOC_RAM "/bcl-location-yaw"
+#define NOGPS_FILE LOC_RAM "/bcl-location-nogps"
+#define OFFSET_FILE LOC_RAM "/bcl-location-offset"
+#define REPLAY_FILE LOC_RAM "/bcl-location-replay"
+#define REPLAY_FACTOR LOC_RAM "/bcl-location-replay-factor"   /* how fast it plays: 0.1 .. 20, 1 when absent */
+#define REPLAY_STATUS LOC_RAM "/bcl-location-replay-status"   /* where it is, for the web page (RAM only) */
 #define SCALE_NAME "wheel-scale"
-#define DR_FILE LOC_RAM "/nbt-aa-dr"
-#define DR_RESET LOC_RAM "/nbt-aa-dr-reset"
+#define DR_FILE LOC_RAM "/bcl-dr"
+#define DR_RESET LOC_RAM "/bcl-dr-reset"
 
 enum { NOGPS_MS = 300000 };   /* the test without GPS ends by itself */
 enum { POLL_MS = 200, STATUS_MS = 10000, LOG_MS = 60000 };

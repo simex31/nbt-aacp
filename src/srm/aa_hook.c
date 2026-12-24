@@ -3,7 +3,7 @@
 /* libbimmerconnectlite_hook.so: the bigger SRM hook, loaded by libbimmerconnectlite_guard.so (src/srm/aa_guard.c).
  *
  * srm.cfg puts only the tiny global guard into HmiMain3D's LD_PRELOAD through SRM's <EnvSpec>. The guard
- * checks disabled/stick and slot validity, marks a non-proven chosen slot unproven, writes /fs/ram3/nbt-aa-srm
+ * checks disabled/stick and slot validity, marks a non-proven chosen slot unproven, writes /fs/ram3/bcl-srm
  * and then dlopens this library from the chosen slot (slot-<x>/libbimmerconnectlite_hook.so) and calls
  * bimmerconnectlite_hook_start(slot, slot_dir). No checks already done by the guard are repeated here.
  *
@@ -25,13 +25,13 @@
  *      CHmiMainProcess::init around "NULL != m_pA4AProcUnit" and cross-checked with CSpecialAppsHelper::allow via
  *      RTTI "18CSpecialAppsHelper"). CHmiMainProcess::init then creates and starts its A4A and Remoting proc units
  *      and scans Plugins/BimmerConnectLite even with REMOTE_HMI / A4A_REMOTE_APPS off. The slot's RAM link
- *      /fs/ram3/nbt-aa-slot and /fs/ram3/nbt-aa-slot-info are made as the loader makes them, the slot's
- *      libBimmerConnectLiteMain.so is loaded by this library and its nbt_aa_direct_attach() entry
+ *      /fs/ram3/bcl-slot and /fs/ram3/bcl-slot-info are made as the loader makes them, the slot's
+ *      libBimmerConnectLiteMain.so is loaded by this library and its bcl_direct_attach() entry
  *      (aa_entry_plugin.cpp) starts the plugin's ManagedPluginApp itself (connector, create, activate).
  *
  * The mode is read from /var/opt/hmi/data/rw/BimmerConnectLiteRT/srm-mode ("1"/"coding" or "2"/"direct"); without
  * that file mode 2 is used. All findings and errors go to BimmerConnectLiteRT/logs/srm-hook.log (also
- * /fs/ram3/nbt-aa-srm-hook.log when the first cannot be opened).
+ * /fs/ram3/bcl-srm-hook.log when the first cannot be opened).
  *
  * No HmiMain3D file on disk is changed: the overrides live in HmiMain3D's process memory only and end at the
  * next boot. Built with qcc (scripts/build_qnx.py); links only libc.
@@ -44,7 +44,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#ifndef NBT_AA_HOOK_HOST_TEST
+#ifndef BCL_HOOK_HOST_TEST
 #include <dlfcn.h>
 #include <pthread.h>
 #include <sched.h>
@@ -56,10 +56,10 @@
 #endif
 
 #define RT "/var/opt/hmi/data/rw/BimmerConnectLiteRT/"
-#define SLOT_LINK "/fs/ram3/nbt-aa-slot"
-#define SLOT_INFO "/fs/ram3/nbt-aa-slot-info"
+#define SLOT_LINK "/fs/ram3/bcl-slot"
+#define SLOT_INFO "/fs/ram3/bcl-slot-info"
 #define LOG1 RT "logs/srm-hook.log"
-#define LOG2 "/fs/ram3/nbt-aa-srm-hook.log"
+#define LOG2 "/fs/ram3/bcl-srm-hook.log"
 
 /* raw coding feature names resolved dynamically from HmiMain3D's .data coding table */
 static const char *const kCodingNames[] = {
@@ -67,7 +67,7 @@ static const char *const kCodingNames[] = {
 };
 #define N_CODING_IDS (sizeof(kCodingNames) / sizeof(kCodingNames[0]))
 
-#ifdef NBT_AA_HOOK_HOST_TEST
+#ifdef BCL_HOOK_HOST_TEST
 static void hlog(const char *fmt, ...)
 {
     va_list ap;
@@ -131,7 +131,7 @@ static int read_mode(void)
 typedef struct { unsigned long long start, end; int x, w; } Map;
 #define MAX_MAPS 1024
 
-#ifndef NBT_AA_HOOK_HOST_TEST
+#ifndef BCL_HOOK_HOST_TEST
 static int maps(Map *out, int max)
 {
     static procfs_mapinfo info[2048];
@@ -628,7 +628,7 @@ static int resolve_derived_ids(const Map *m, int n, unsigned *id1_out, unsigned 
     return 1;
 }
 
-#ifndef NBT_AA_HOOK_HOST_TEST
+#ifndef BCL_HOOK_HOST_TEST
 
 /* ---------------------------------------------------------------------------------------------------------------- */
 /* avenue 1: isCodingFeature override */
@@ -882,12 +882,12 @@ static void *direct_worker(void *unused)
         hlog("direct: dlopen %s failed: %s", path, e ? e : "?");
         return 0;
     }
-    attach = (void (*)(const char *))dlsym(lib, "nbt_aa_direct_attach");
+    attach = (void (*)(const char *))dlsym(lib, "bcl_direct_attach");
     if (!attach) {
-        hlog("direct: nbt_aa_direct_attach not found in %s", path);
+        hlog("direct: bcl_direct_attach not found in %s", path);
         return 0;
     }
-    hlog("direct: calling nbt_aa_direct_attach(%s)", g_slotDir);
+    hlog("direct: calling bcl_direct_attach(%s)", g_slotDir);
     attach(g_slotDir);
     return 0;
 }
@@ -957,4 +957,4 @@ int bimmerconnectlite_hook_start(char slot, const char *slot_dir)
     }
     return 1;
 }
-#endif /* !NBT_AA_HOOK_HOST_TEST */
+#endif /* !BCL_HOOK_HOST_TEST */

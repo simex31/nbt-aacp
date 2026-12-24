@@ -29,7 +29,7 @@ const char* const kSlotMain="libBimmerConnectLiteMain.so";
 const char* const kSlotMark="unproven";
 // Written by the SRM guard (aa_guard.c) with the slot it chose and started the hook for ("slot=a"); there while the
 // plugin runs through it.
-const char* const kSlotSrm="/fs/ram3/nbt-aa-srm";
+const char* const kSlotSrm="/fs/ram3/bcl-srm";
 static inline bool slotHas(char slot,const char* name) {
     char p[160];snprintf(p,sizeof(p),"%s%sslot-%c/%s",g_top,kPkgDir,slot,name);
     return access(p,F_OK)==0;
@@ -223,7 +223,7 @@ static inline unsigned choiceListAction(const Choice& c) { return c.base+9; }
 //   "Overlay" (kOverlayChoice): nbt_decoder's trip / vehicle box, with the files nbt_knob's overlaySet() keeps for the
 //     cluster's overlay menu: None = no panel-at-start; All = decoder.panelsize "full"; Vehicle = decoder.panelpage2
 //     (the small box on its second page); Trip = neither. The session that runs follows at once
-//     (/fs/ram3/nbt-aa-panel-off, nbt-aa-panel-page2).
+//     (/fs/ram3/bcl-panel-off, bcl-panel-page2).
 const int kAudioSourceChoice=3, kVolumeChoice=4, kLayoutChoice=5, kBtChoice=6, kOverlayChoice=7;   // indexes in kChoices
 // "Audio gain" (Sound, user 2026-12-08): a gauge (component 930).
 // Its raGaugeModel 933 holds the level in dB (-24 .. +24, increment 3, as the XML says); its changeAction 1111 fires
@@ -233,12 +233,12 @@ const int kAudioSourceChoice=3, kVolumeChoice=4, kLayoutChoice=5, kBtChoice=6, k
 const Choice kGain={"audio-gain","Audio gain",17,8,0,0,false,kGainValues,0,0,0};
 const unsigned kGainAction=931, kGainChangeAction=1111, kGainModel=933, kGainTextModel=932, kGainText=175;
 const int kGainMin=-24, kGainStep=3;
-const char* const kGainLive="/fs/ram3/nbt-aa-gain";
+const char* const kGainLive="/fs/ram3/bcl-gain";
 // "Android Auto DPI" (Developer Options, user 2026-12-08; named so it is clear what it does): a gauge (component 1104) as
 // Audio gain's, for Android Auto's DPI (the size of the phone's interface). Android Auto only (user 2026-12-08):
 // CarPlay takes no DPI, only the screen's physical size, and ChairPlay found on iOS 18.6 that 100 or 400 mm wide draw
 // the same picture. raGaugeModel 1107: 100 .. 200 DPI, increment 10; raAction 1105; text model 1106 ("Android Auto DPI: 150", texts 164 .. 174). The package file
-// interface-dpi, none for the DPI boot.sh starts native_service with (/fs/ram3/nbt-aa-dpi-boot: 150, 140 in the classic
+// interface-dpi, none for the DPI boot.sh starts native_service with (/fs/ram3/bcl-dpi-boot: 150, 140 in the classic
 // picture mode, or mode.dpi / vid.dpi by hand), which is the gauge's default (kDpiBoot); native_service gives it to every
 // Android Auto session (NBT_VID_DPI). The phone takes a DPI only when it connects, so a change during an Android Auto
 // session asks native_service to connect it again (kReconnectFile, user 2026-12-08: right away): ByeBye, a USB reset of
@@ -247,8 +247,8 @@ const char* const kDpiValues[]={"100","110","120","130","140","150","160","170",
 const Choice kDpi={"interface-dpi","Android Auto DPI",11,5,0,0,false,kDpiValues,0,0,0};   // def: dpiChoice()
 const unsigned kDpiAction=1105, kDpiModel=1107, kDpiTextModel=1106, kDpiText=164;
 const int kDpiMin=100, kDpiStep=10;
-const char* const kDpiBoot="/fs/ram3/nbt-aa-dpi-boot";
-const char* const kReconnectFile="/fs/ram3/nbt-aa-reconnect";   // native_service: end the session, connect again
+const char* const kDpiBoot="/fs/ram3/bcl-dpi-boot";
+const char* const kReconnectFile="/fs/ram3/bcl-reconnect";   // native_service: end the session, connect again
 // a gauge's value to its step: clamped to the gauge, then the nearest step
 static inline int gaugeStep(int v,int min,int step,int n) {
     const int max=min+(n-1)*step;
@@ -289,15 +289,15 @@ static inline void choiceSet(const Choice& c,int i) {
     }
     if(&c==&kChoices[kBtChoice]){flagWrite(kFlagBtOn,i==1);return;}
     if(&c==&kChoices[kOverlayChoice]){
-        if(i==3){ramFile("/fs/ram3/nbt-aa-panel-off",true);flagWrite(kFlagPanelAuto,false);return;}
+        if(i==3){ramFile("/fs/ram3/bcl-panel-off",true);flagWrite(kFlagPanelAuto,false);return;}
         if(i==2)flagWrite(kFlagLarge,true);
         else{
             flagWrite(kFlagLarge,false);
-            ramFile("/fs/ram3/nbt-aa-panel-page2",i==1);
+            ramFile("/fs/ram3/bcl-panel-page2",i==1);
             flagWrite(kFlagPanelPage2,i==1);
         }
         flagWrite(kFlagPanelAuto,true);
-        ramFile("/fs/ram3/nbt-aa-panel-off",false);
+        ramFile("/fs/ram3/bcl-panel-off",false);
         return;
     }
     if(&c==&kChoices[kVolumeChoice]){
@@ -339,7 +339,7 @@ static inline void logCount(const char* dir,int* sessions,long long* bytes) {
     }
     closedir(d);
 }
-const char* const kLogActive="/fs/ram3/nbt-aa-logging";
+const char* const kLogActive="/fs/ram3/bcl-logging";
 const unsigned kListenAction=703, kListenModel=791, kResetYes=731, kResetNo=732, kRebootNo=734;
 // the device lists of Connections (devices.hpp): their components, raListModels and raActions (a push carries the row);
 // "Manage USB devices": its OK

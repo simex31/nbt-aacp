@@ -287,16 +287,16 @@ static void text_file(const char* name, const char* text)
 static void car(int speed, int yaw)
 {
     char b[200];
-    unlink(LOC_RAM "/nbt-aa-vehicle");
-    unlink(LOC_RAM "/nbt-aa-motion");
-    text_file("nbt-aa-gps", "481173000 115166667 0 84400000 1 54540 1\n");
+    unlink(LOC_RAM "/bcl-vehicle");
+    unlink(LOC_RAM "/bcl-motion");
+    text_file("bcl-gps", "481173000 115166667 0 84400000 1 54540 1\n");
     if (speed) {
         snprintf(b, sizeof(b), "p %lld\ng %lld P\ns %lld 0\n", ms_now(), ms_now(), ms_now());
-        text_file("nbt-aa-vehicle", b);
+        text_file("bcl-vehicle", b);
     }
     if (yaw) {
         snprintf(b, sizeof(b), "y %lld 20\n", ms_now());
-        text_file("nbt-aa-motion", b);
+        text_file("bcl-motion", b);
     }
 }
 
@@ -397,8 +397,8 @@ int main(void)
     char b[1000];
     unsetenv("NBT_CAR_GPS");
     mkdir(LOC_RAM, 0755);
-    unlink(LOC_RAM "/nbt-aa-location-status");
-    unlink(LOC_RAM "/nbt-aa-location-offset");
+    unlink(LOC_RAM "/bcl-location-status");
+    unlink(LOC_RAM "/bcl-location-offset");
     car(1, 1);   /* the files there, the setting off */
     location_start();
     for (i = 0; i < GOLDS; ++i) {
@@ -412,11 +412,11 @@ int main(void)
     }
     location_poll();
     location_end();
-    check("off: no file, no log", access(LOC_RAM "/nbt-aa-location-status", F_OK) != 0 && !strstr(g_said, "location"));
+    check("off: no file, no log", access(LOC_RAM "/bcl-location-status", F_OK) != 0 && !strstr(g_said, "location"));
 
     setenv("NBT_CAR_GPS", "1", 1);
     location_start();
-    check("on: the status file", access(LOC_RAM "/nbt-aa-location-status", F_OK) == 0);
+    check("on: the status file", access(LOC_RAM "/bcl-location-status", F_OK) == 0);
     car(0, 0);
     p = fresh();
     run(p, 300);
@@ -447,12 +447,12 @@ int main(void)
 
     /* the test offset's file */
     car(1, 0);
-    text_file("nbt-aa-location-offset", "300\n");
+    text_file("bcl-location-offset", "300\n");
     p = fresh();
     p->script = ASK_POSITION;
     p->script_n = sizeof(ASK_POSITION);
     run(p, 700);
-    unlink(LOC_RAM "/nbt-aa-location-offset");
+    unlink(LOC_RAM "/bcl-location-offset");
     {
         unsigned n = 0;
         const unsigned char* m = sent(p, 0xfffb, 0, &n);
@@ -525,7 +525,7 @@ int main(void)
         check("a list as a whole refused: the position first", offered(p, 1) == 3 && count(p, 0x4170) == 1);
     }
     location_end();
-    check("the status file goes", access(LOC_RAM "/nbt-aa-location-status", F_OK) != 0);
+    check("the status file goes", access(LOC_RAM "/bcl-location-status", F_OK) != 0);
     check("no position in the log", !strstr(g_said, "4807") && !strstr(g_said, "4811") && !strstr(g_said, "48.11"));
     printf("%d checks, %s\n", g_checks, g_failed ? "FAILED" : "all passed");
     return g_failed;

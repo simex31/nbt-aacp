@@ -36,7 +36,7 @@ struct loc_fix {
     int has_alt;
 };
 
-/* the plugin's line (/fs/ram3/nbt-aa-gps): latE7 lonE7 mm/s bearingE6 hasBearing cm hasAltitude; 0, -1 */
+/* the plugin's line (/fs/ram3/bcl-gps): latE7 lonE7 mm/s bearingE6 hasBearing cm hasAltitude; 0, -1 */
 int loc_parse_fix(const char* line, struct loc_fix* f);
 
 int loc_gga(char* out, unsigned size, const struct loc_fix* f, int quality, long long utc_ms);
@@ -97,7 +97,7 @@ struct loc_link {
 
 void loc_init(struct loc* l, const struct dr_config* cfg);
 void loc_gps(struct loc* l, long long at, const struct loc_fix* f);   /* a new line of the plugin's */
-/* the records of nbt-aa-vehicle and nbt-aa-motion, one a line, those seen before are skipped:
+/* the records of bcl-vehicle and bcl-motion, one a line, those seen before are skipped:
  *   s <ms> <mm/s>   g <ms> <letter>   p <ms> (the GPS line was written then; returned, 0 = none new)
  *   f / r <ms> <left> <right> (front / rear counters)   d <ms> <direction: 1 forward, 2 reverse>   y <ms> <mdeg/s> */
 long long loc_records(struct loc* l, const char* text);

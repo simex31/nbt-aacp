@@ -62,7 +62,7 @@ codec/media message boundaries and PTS. Limits: 15 seconds of session bridging,
 a 30-second process alarm. USB operations retain their bounded completion and
 abort handling. The reader is joined before its buffers/URBs are freed.
 Malformed Annex-B payloads are refused. Root capture prefixes must begin with
-`/fs/ram3/nbt-aa-`; existing output files are not overwritten.
+`/fs/ram3/bcl-`; existing output files are not overwritten.
 
 The latest successful build is
 `build/aa-session-20261106T014542Z-f41e2ba1/oneplus_capture`, SHA-256
@@ -79,7 +79,7 @@ the known synthetic fixture, **not an actual phone capture**.
 
 The binary, accessory-window helper and existing TLS identity/trust files are
 staged privately in vehicle RAM with prefix
-`/fs/ram3/nbt-aa-capture-20261106-01-` (probe, window, cert, key, ca), all verified
+`/fs/ram3/bcl-capture-20261106-01-` (probe, window, cert, key, ca), all verified
 by readback. Native selftest and `--tls-preflight` pass; no new USB session was
 started. Evidence is under `local/aa-capture-staging/`.
 The local-only launcher `local/run-aa-video-capture.sh` sets BMW identity,
@@ -440,7 +440,7 @@ Changes enabling this result:
   public reference certificates retain their raw bytes and valid signatures
   against the captured issuer key, and rejects a modified TBS digest. The latter
   is signature evidence, not independent authentication of the issuer.
-- The backend accepts `NBT_AA_TLS_PEER=sha256:<64 hex digits>` for this non-DNS
+- The backend accepts `BCL_TLS_PEER=sha256:<64 hex digits>` for this non-DNS
   protocol. It checks the leaf fingerprint during certificate verification,
   retaining chain, validity and usage checks. DNS-name validation remains the
   default for ordinary peer values. Tests reject wrong/malformed pins, a wrong
@@ -631,7 +631,7 @@ changing the compiler target will not provide the original NBT's runtime paths.
    fragmented mutual TLS, encryption/decryption, terminal failure after
    tampering, reinitialization and oversized input rejection.
 6. `scripts/Test-AndroidAutoSession.py`: links the actual reference AASession
-   against this backend and produces `libnbt_aa_core.a`. Its 400-cycle test
+   against this backend and produces `libbcl_core.a`. Its 400-cycle test
    exercises version requests, peer closure, local stop, reconnect and a stop
    racing with peer closure. File descriptors: **5 before, 5 after**.
    Test-only QNX adaptations replace Linux /proc/self/fd enumeration with
@@ -697,8 +697,8 @@ fixtures are generated locally, use no real credentials, and stay in ignored
 build archives. Their broad validity window accommodates the VM's old clock;
 they must never be used as Android Auto identities or trusted on the phone.
 
-The backend currently requires explicit NBT_AA_TLS_CERT, NBT_AA_TLS_KEY,
-NBT_AA_TLS_CA and NBT_AA_TLS_PEER settings and rejects an unverified peer.
+The backend currently requires explicit BCL_TLS_CERT, BCL_TLS_KEY,
+BCL_TLS_CA and BCL_TLS_PEER settings and rejects an unverified peer.
 Actual Android Auto identity/trust compatibility has not been established.
 It does not reuse the reference's embedded private key or disable certificate
 verification. The phone simulator exercises AA framing, TLS and service discovery

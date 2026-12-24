@@ -11,8 +11,8 @@
 #include <unistd.h>
 
 /* written by the HMI plugin: gear (2 = reverse) and parking assistant (1 = on screen) */
-#define GEAR_FILE "/fs/ram3/nbt-aa-gear"
-#define PDC_FILE "/fs/ram3/nbt-aa-pdc"
+#define GEAR_FILE "/fs/ram3/bcl-gear"
+#define PDC_FILE "/fs/ram3/bcl-pdc"
 #define GEAR_REVERSE 2
 #define PDC_ON 1
 /* cp_screen -> nbt_decoder's FIFO, at each of the iPhone's empty screen messages (one a second; a still screen sends no

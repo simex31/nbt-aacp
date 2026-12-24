@@ -1,7 +1,7 @@
 /* oneplus_aoa: the main() of the oneplus_native program (the name is historical: it started as a probe for the
  * developer's OnePlus 7 Pro; it works with any Android phone now). Bounded: one given bus/device, never a device-wide scan.
  * native_service calls it as --switch-aa <bus> <device> and --capture-video <bus> <device> (the live session, built
- * with -DNBT_AA_CAPTURE, see aa_video_capture.cpp).
+ * with -DBCL_CAPTURE, see aa_video_capture.cpp).
  * Control-transfer implementation adapted from NBT-AAD usb_direct.cpp.
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  * Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
@@ -24,10 +24,10 @@
 #include <fcntl.h>
 #include <time.h>
 #include <dlfcn.h>
-#ifdef NBT_AA_CAPTURE
+#ifdef BCL_CAPTURE
 #include "aa_video_capture.h"
 #endif
-#ifdef NBT_AA_TLS_HANDSHAKE
+#ifdef BCL_TLS_HANDSHAKE
 #include "tls_usb_probe.h"
 struct tls_usb_context {
     struct usbd_urb* urb;
@@ -163,7 +163,7 @@ static void* signal_test_completion(void* context) {
     pthread_cond_signal(&c->condition); pthread_mutex_unlock(&c->mutex);
     return NULL;
 }
-#ifdef NBT_AA_CAPTURE
+#ifdef BCL_CAPTURE
 struct capture_usb {
     struct usbd_urb* urb[2];
     struct usbd_pipe* pipe[2];
@@ -202,7 +202,7 @@ static int completion_selftest(void) {
     pthread_cond_destroy(&c.condition); pthread_mutex_destroy(&c.mutex);
     return ok;
 }
-#ifdef NBT_AA_TLS_HANDSHAKE
+#ifdef BCL_TLS_HANDSHAKE
 static int tls_transfer(void* context, int input, unsigned char* data, unsigned* size) {
     struct tls_usb_context* c = (struct tls_usb_context*)context;
     _Uint32t status, actual;
@@ -226,7 +226,7 @@ static int valid_hello(const unsigned char* b, unsigned n) {
     return record == n - 5 && handshake == n - 9 && b[9] == 3 && b[10] == 3;
 }
 static int load_hello(void) {
-    const char* path = getenv("NBT_AA_CLIENT_HELLO");
+    const char* path = getenv("BCL_CLIENT_HELLO");
     FILE* f;
     int extra;
     if (!path || !(f = fopen(path, "rb"))) return 0;
@@ -280,12 +280,12 @@ static int version_probe(struct usbd_device* device, const usbd_device_instance_
     if (!bin || !bout) goto done;
     if (usbd_open_pipe(device, bin, &input) != EOK) { input = NULL; goto done; }
     if (usbd_open_pipe(device, bout, &output) != EOK) { output = NULL; goto done; }
-#ifdef NBT_AA_CAPTURE
+#ifdef BCL_CAPTURE
     if(inspect_tls==4) {
         struct capture_usb c;memset(&c,0,sizeof(c));c.pipe[0]=output;c.pipe[1]=input;
         for(i=0;i<2;++i) {c.urb[i]=usbd_alloc_urb(NULL);c.dma[i]=(unsigned char*)usbd_alloc(65536);}
         if(c.urb[0] && c.urb[1] && c.dma[0] && c.dma[1])
-            result=nbt_video_capture_run(capture_transfer,&c,getenv("NBT_AA_CAPTURE_PREFIX"));
+            result=nbt_video_capture_run(capture_transfer,&c,getenv("BCL_CAPTURE_PREFIX"));
         for(i=0;i<2;++i) {if(c.urb[i])usbd_free_urb(c.urb[i]);if(c.dma[i])usbd_free(c.dma[i]);}
         goto done;
     }
@@ -302,7 +302,7 @@ static int version_probe(struct usbd_device* device, const usbd_device_instance_
         version_response(buffer, actual, 1)) {
         puts("AA_USB_VERSION_OK no_tls_no_projection=1"); result = 0;
         if (inspect_tls == 1) result = tls_inspect(urb, input, output, buffer);
-#ifdef NBT_AA_TLS_HANDSHAKE
+#ifdef BCL_TLS_HANDSHAKE
         if (inspect_tls >= 2) {
             struct tls_usb_context c;
             c.urb=urb; c.input=input; c.output=output; c.dma=buffer;
@@ -335,7 +335,7 @@ int main(int argc, char** argv) {
     static const char* const identity[] = {
         "Android", "Android Auto", "Android Auto", "2.0.1", "", "NBT-AA-TEST"
     };
-#ifdef NBT_AA_TLS_HANDSHAKE
+#ifdef BCL_TLS_HANDSHAKE
     if (argc == 2 && !strcmp(argv[1], "--tls-preflight")) {
         alarm(20);
         rc=nbt_tls_probe_init(); nbt_tls_probe_free();
@@ -358,10 +358,10 @@ int main(int argc, char** argv) {
         puts("AA_VERSION_PARSER_OK truncated refused incompatible oversized completion-wait timeout"); return 0;
     }
     if (argc != 4 || ((switching = !strcmp(argv[1], "--switch-aa")) == 0 &&
-#ifdef NBT_AA_CAPTURE
+#ifdef BCL_CAPTURE
         (inspecting = !strcmp(argv[1], "--capture-video") ? 4 : 0) == 0 &&
 #endif
-#ifdef NBT_AA_TLS_HANDSHAKE
+#ifdef BCL_TLS_HANDSHAKE
         (inspecting = !strcmp(argv[1], "--discover") ? 3 : 0) == 0 &&
         (inspecting = !strcmp(argv[1], "--tls-handshake") ? 2 : 0) == 0 &&
 #endif
@@ -371,12 +371,12 @@ int main(int argc, char** argv) {
         (bus = number(argv[2])) < 0 || (dev = number(argv[3])) < 1) {
         fputs("Usage: oneplus_aoa --query|--switch-aa|--version|--tls-inspect|--reset bus device\n", stderr); return 2;
     }
-    alarm(inspecting==4 ? (getenv("NBT_AA_LIVE_FIFO") ? 0 : 75) : 20); setvbuf(stdout, NULL, _IOLBF, 0);
+    alarm(inspecting==4 ? (getenv("BCL_LIVE_FIFO") ? 0 : 75) : 20); setvbuf(stdout, NULL, _IOLBF, 0);
     if ((switching || versioning || inspecting) && !window_active()) {
         puts("AOA_SWITCH_REFUSED_NO_ACCESSORY_WINDOW"); return 3;
     }
     if (inspecting == 1 && !load_hello()) { puts("AA_TLS_INVALID_CLIENT_HELLO"); return 2; }
-#ifdef NBT_AA_TLS_HANDSHAKE
+#ifdef BCL_TLS_HANDSHAKE
     if ((inspecting == 2 || inspecting == 3) && !nbt_tls_probe_init()) return 2;
 #endif
     target_bus = bus; target_device = dev;
@@ -439,7 +439,7 @@ int main(int argc, char** argv) {
     result = request(urb, pipe, buffer, 53, 0, 0, 0, &actual) ? 0 : 4;
     puts(result ? "AOA_START_OUTCOME_UNKNOWN_INSPECT_USB_NO_RETRY" : "AOA_START_SENT_INSPECT_USB");
 done:
-#ifdef NBT_AA_TLS_HANDSHAKE
+#ifdef BCL_TLS_HANDSHAKE
     nbt_tls_probe_free();
 #endif
     if (urb) usbd_free_urb(urb);

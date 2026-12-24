@@ -7,7 +7,7 @@
  * StartHID (media playback remote), and CarPlayStartSession (4301: our IPv6 address on the NCM link, the AirPlay port,
  * our MAC, our Ed25519 key, the source version) for each CarPlayAvailability (4300). The iPhone then connects to the
  * AirPlay receiver (cp_airplay.c). NowPlayingUpdate (5001) gives the playback state for nbt_knob
- * (/fs/ram3/nbt-aa-media: 2 playing, 3 paused).
+ * (/fs/ram3/bcl-media: 2 playing, 3 paused).
  * The instrument cluster's lists (nbt_knob, 2026-12-03): the call's number and name, the signal strength, the
  * iPhone's recent calls and favourites, the track playing go to RAM files (see "for the cluster" below), and nbt_knob's
  * commands (/fs/ram3/nbt-cp-cmd: dial a number, reject / end the call) to the iPhone.
@@ -459,7 +459,7 @@ static void now_playing(struct link* l, const unsigned char* p, unsigned n)
         return;
     say("%s: playback state %u", l->name, st[0]);
     audio_set_playing(st[0] == 1);
-    flag_set("/fs/ram3/nbt-aa-media", st[0] == 1 ? "2\n" : "3\n");
+    flag_set("/fs/ram3/bcl-media", st[0] == 1 ? "2\n" : "3\n");
 }
 
 /* CallStateUpdate (4155): Status 2 = 0 disconnected, 1 sending, 2 ringing, 3 connecting, 4 active, 5 held,
@@ -523,9 +523,9 @@ static void call_state(struct link* l, const unsigned char* p, unsigned n)
     }
     say("%s: call %s%s", l->name, names[st], dir == 1 ? " (incoming)" : dir == 2 ? " (outgoing)" : "");
     if (st >= 1 && st <= 5)   /* nbt_knob: the iPhone has a call (over CarPlay or Bluetooth) */
-        flag_set("/fs/ram3/nbt-aa-phonecall", 0);
+        flag_set("/fs/ram3/bcl-phonecall", 0);
     else
-        flag_clear("/fs/ram3/nbt-aa-phonecall");
+        flag_clear("/fs/ram3/bcl-phonecall");
     if (st >= 1 && st <= 5)   /* cp_audio.c: Play after the call if the iPhone does not resume the music */
         audio_call_state(1);
     else if (st == 0)
@@ -729,7 +729,7 @@ static int np_text(const unsigned char* g, unsigned len, unsigned id, char* out,
  * cerary/mini-entrynav2-carplay-hud's iap2_rgd.h, both from iOS; not in our logs, which never dumped a 5202); apps that
  * do not set it leave it out, then right-hand traffic as before. */
 #ifndef NAV_STATE
-#define NAV_STATE "/fs/ram3/nbt-aa-native/nav.state"
+#define NAV_STATE "/fs/ram3/bcl-native/nav.state"
 #endif
 static struct {
     int type, angle, has_angle, lht;   /* lht: 5202's driving side says left-hand traffic */
@@ -1327,7 +1327,7 @@ int iap2_run(const struct iap2_io* io, const struct iap2_carplay* cp)
         l->identified ? "accepted" : "not accepted", l->authenticated ? "succeeded" : "not succeeded",
         l->carplay_sent);
     {
-        flag_clear("/fs/ram3/nbt-aa-media");
+        flag_clear("/fs/ram3/bcl-media");
         unlink(NAV_STATE);
         g_rg.active = 0;
         flag_clear("/fs/ram3/nbt-cp-nowplaying");

@@ -30,7 +30,7 @@ Used whenever `nbt_decoder` is installed, at 60 fps; no file is needed. Optional
 | `decoder.novolume` | No volume popup over the picture (Sound > "Show volume changes": Disabled; read every second; wins over `decoder.volpill`) |
 | `decoder.volpill` | Compact CarPlay-style volume pill (376x48) at the top of the screen with slide-and-fade animation and neutral dark/white styling, instead of the stock 540x84 bar (Sound > "Show volume changes": Compact; PR 148 by RobertStaceyCodes; read every second) |
 | `decoder.showfps` | Frame rate overlay in the top left corner: pictures shown in the last second, updated every second, white on opaque black ("Show frame rate" in Display > Overlay; read every second; nothing drawn or uploaded while off; full width only, like the box) |
-| `decoder.panelsize` | The box's size, set by "Widget size" in iDrive's Android Auto page: `full` = full width (384 px); none (the default) or `small` = 256 px (same right edge, x 1003) with two pages, page 2 with `/fs/ram3/nbt-aa-panel-page2`; `trip` / `car` = 256 px with only that page. "Use large info overlay" in iDrive's Advanced settings writes `full` or removes it; read every second, the box changes size at once |
+| `decoder.panelsize` | The box's size, set by "Widget size" in iDrive's Android Auto page: `full` = full width (384 px); none (the default) or `small` = 256 px (same right edge, x 1003) with two pages, page 2 with `/fs/ram3/bcl-panel-page2`; `trip` / `car` = 256 px with only that page. "Use large info overlay" in iDrive's Advanced settings writes `full` or removes it; read every second, the box changes size at once |
 | `decoder.args` | One line of extra arguments for `nbt_decoder` |
 | `decoder.bgvideo` | Keep decoding while the Android Auto / CarPlay page is not on screen. Default (since 2026-11-25): nothing is decoded then; Android Auto gets video focus NATIVE and pauses its video, `nbt_carplay` drops the iPhone's frames; back on the page both send a fresh key frame |
 | `decoder.delay` | Seconds after iDrive's `MARKER HMIReady` before the first session at boot (default 2) |
@@ -70,12 +70,12 @@ Inside `nbt_decoder`:
   fades the window out when no picture comes for a short while. On still screens the phone sends few pictures
   (YouTube Music ~6/s against ~30/s in Waze), and the picture and iDrive's page alternated about twice a second
   (car 2026-11-19).
-- **Window policy:** shown while the Android Auto page is in front (no `/fs/ram3/nbt-aa-hidden`), the session runs
-  (`/fs/ram3/nbt-aa-state` says `state=running` and is at most 5 s old; a stop counts after 1.5 s), the session has
+- **Window policy:** shown while the Android Auto page is in front (no `/fs/ram3/bcl-hidden`), the session runs
+  (`/fs/ram3/bcl-state` says `state=running` and is at most 5 s old; a stop counts after 1.5 s), the session has
   sent its first picture and pictures keep coming (`decoder.stale`), or, with CarPlay on a still screen, the iPhone's
   keep-alive does (`CP_ALIVE`: nbt_carplay writes one into the FIFO at each of its empty screen messages, one a second). Hiding waits 400 ms so short page changes do not
-  blink, except for BMW's camera: with reverse just engaged (`/fs/ram3/nbt-aa-gear` turns 2, for 1 s) or the parking
-  assistant on (`/fs/ram3/nbt-aa-pdc` is 1) the picture goes at once (see below). The plugin takes the hidden flag away
+  blink, except for BMW's camera: with reverse just engaged (`/fs/ram3/bcl-gear` turns 2, for 1 s) or the parking
+  assistant on (`/fs/ram3/bcl-pdc` is 1) the picture goes at once (see below). The plugin takes the hidden flag away
   first thing when its page is back. Position, size, z-order and visibility are set again every 2 s.
 - **Under iDrive's popups:** in front of iDrive's window (z 64; iDrive's is 256, the lower one is in front) the picture
   would cover them, so until 2026-12-22 it was hidden for their time, and a Comfort / Sport popup stood on an empty page for
@@ -87,7 +87,7 @@ Inside `nbt_decoder`:
   the car's rules has it unblocked from the start, from the left edge on, and the page's two side pictures ("press MENU
   to exit"), which would lie over the phone's, off the display (`rules_patch.hpp`, `seeThroughPage`). While
   the page is on the screen without the focus (a popup, the option panel, or iDrive changing pages) the plugin sets
-  `/fs/ram3/nbt-aa-behind` (`behind()`) and the picture goes to z 300: behind iDrive's window, before its map and camera
+  `/fs/ram3/bcl-behind` (`behind()`) and the picture goes to z 300: behind iDrive's window, before its map and camera
   windows (511 on). The phone keeps sending, the controller belongs to iDrive. The drive mode screen and the option panel
   cover the whole page themselves, so the picture shows only up to their first frame and again from the page's next one.
   The window server composes a frame at each picture we hand over and waits for the display, so behind iDrive's window
@@ -184,7 +184,7 @@ its parameters (offset 0x0c) without any copy on the CPU. With `--hw`:
   restores `CVideo + 0x15c`, replaces the 1-layer mixer, re-applies `SetVideoSource`/`SetVideoDestination`, and reopens
   the subpicture overlay. No head-unit reboot is needed.
 - If the car refuses the decoder at the start, the CPU path takes over in the same run. If decoding never works
-  (10 pictures) or keeps failing (100 in a row), `nbt_decoder` writes `decoder.hwfail` (in `/fs/ram3/nbt-aa-native`)
+  (10 pictures) or keeps failing (100 in a row), `nbt_decoder` writes `decoder.hwfail` (in `/fs/ram3/bcl-native`)
   and ends; the session ends with it, and `native_service` starts it again without `--hw`: the CPU decodes until
   the next boot.
 - Not covered: streams with their own scaling matrices (High profile; the phone's encoders do not send them so far):
@@ -198,10 +198,10 @@ Car results: 800x480 at 30 fps, 0 errors, about 0.6 ms per picture on the CPU (p
 (Baseline, level 3.2) at 60 fps with the top 480 rows shown, 0 errors.
 
 Which decoder a session used: `video: stream` says `decoded by the car` (hardware) or `pictures from the CPU`;
-`decoder.hwfail` in `/fs/ram3/nbt-aa-native` means the hardware decoder gave up until the next boot.
+`decoder.hwfail` in `/fs/ram3/bcl-native` means the hardware decoder gave up until the next boot.
 
 ```
-%CAR% "grep -h -e 'video: stream' -e 'hw:' /fs/ram3/nbt-aa-native/nbt_decoder-*.log | tail -20"
+%CAR% "grep -h -e 'video: stream' -e 'hw:' /fs/ram3/bcl-native/nbt_decoder-*.log | tail -20"
 ```
 
 ## Boot
@@ -243,7 +243,7 @@ Without the assembly the car decoded a picture in ~10 ms, with it ~7 ms.
 
 ## Log
 
-`/fs/ram3/nbt-aa-native/nbt_decoder-<session>.log` (RAM, the session it was started in). Every 5 s, for that interval:
+`/fs/ram3/bcl-native/nbt_decoder-<session>.log` (RAM, the session it was started in). Every 5 s, for that interval:
 
 ```
 stats 5.0 s: received 150 (30.0/s), decoded 150 (30.0/s), shown 149 (29.8/s) + 0 repeats, 1 replaced, 0 while hidden, 0 decode / 0 show errors; decode 6.8 ms per call (max 14.1), show 12.9 ms (max 21.0)
@@ -260,11 +260,11 @@ Shown far below received: the extra pictures only cost. Decoded below received: 
 decoder. A decode time that jumps with 60 fps: the decoder is the limit.
 
 ```
-%CAR% "grep stats /fs/ram3/nbt-aa-native/nbt_decoder-*.log"
+%CAR% "grep stats /fs/ram3/bcl-native/nbt_decoder-*.log"
 ```
 
 ```
-%CAR% "grep -e video: -e window: -e input: -e decoder: /fs/ram3/nbt-aa-native/nbt_decoder-*.log"
+%CAR% "grep -e video: -e window: -e input: -e decoder: /fs/ram3/bcl-native/nbt_decoder-*.log"
 ```
 
 ## Trip computer box
@@ -280,8 +280,8 @@ A box at x 875, y 96, 384x167 with a "Trip computer" title line (20 px from the 
 
 - Data: `nbt_knob` reads iDrive's trip computer from the cluster over MOST (FBlock E0/00 at 0101: 509 averages,
   510 trip start, 511 duration and distance; Get every 30 s, plus the cluster's updates to iDrive) into
-  `/fs/ram3/nbt-aa-tripkombi`; the HMI plugin subscribes to CDS (`sensors.fuel`, `sensors.temperatureExterior`,
-  `engine.temperature`, `engine.consumption`, averages as fallback) into `/fs/ram3/nbt-aa-trip`. Both RAM only.
+  `/fs/ram3/bcl-tripkombi`; the HMI plugin subscribes to CDS (`sensors.fuel`, `sensors.temperatureExterior`,
+  `engine.temperature`, `engine.consumption`, averages as fallback) into `/fs/ram3/bcl-trip`. Both RAM only.
 - Drawing: libnmsdk's subpicture (since 2026-11-26). Our own stream's video mixer blends it over every picture in
   `VideoRenderFrame`, in our process's GPU channel, with software and hardware decoding alike; the window server only
   gets the finished buffers. Methods 21 `SubPictureConfigure` (an NVVA output surface the size of the stream's
@@ -307,13 +307,13 @@ A box at x 875, y 96, 384x167 with a "Trip computer" title line (20 px from the 
 - In split screen (window 800 wide): no box.
 - Short-term average speed: on / off from the cluster's overlay menu (a long roller push, `nbt_knob`, 2026-12-03;
   until then the long push itself). On, it averages the current speed (CDS `driving.speedActual`) from that moment and
-  shows it at the end of the title line; `/fs/ram3/nbt-aa-avgspeed-now` holds it for the menu.
+  shows it at the end of the title line; `/fs/ram3/bcl-avgspeed-now` holds it for the menu.
 - At the start of each session the box is hidden unless "Show info overlay" is ticked in iDrive's Settings
   (flag file `panel-at-start` in the package; default off; ticking or unticking it also shows / hides the box at
   once). There is no other switch: in full width the box's process always runs; while
   the box is hidden it only draws (the short-term average speed keeps counting) and sends nothing to the window
   server.
-- `/fs/ram3/nbt-aa-panel-off`: box hidden while it exists ("Show info overlay"; until 2026-11-28 long NAV toggled it).
+- `/fs/ram3/bcl-panel-off`: box hidden while it exists ("Show info overlay"; until 2026-11-28 long NAV toggled it).
 - Small box ("Widget size" in iDrive's Android Auto page, full width only, `decoder.panelsize`; user 2026-11-23):
   Full width / Small / Trip only / Car only, each press takes the next; Small is the default. The full box is 384 px wide and its lines need it (up to 365 px
   of text at 22 px), which brings it close to Waze's controls in full width. The paged one is 256 px wide with at most
@@ -321,7 +321,7 @@ A box at x 875, y 96, 384x167 with a "Trip computer" title line (20 px from the 
   range and tank, instantaneous consumption, outside temperature and battery, coolant and oil. The short-term average
   speed is at the end of the title on both pages while it runs; otherwise two dots there show the page, as Android
   Auto shows pages (same size, the current one white, the other grey). As tall as the full box. Small: page 2 while
-  `/fs/ram3/nbt-aa-panel-page2` exists (the cluster's overlay menu: Trip / Vehicle / Hidden / Large, see
+  `/fs/ram3/bcl-panel-page2` exists (the cluster's overlay menu: Trip / Vehicle / Hidden / Large, see
   [CLUSTER-LISTS.md](CLUSTER-LISTS.md); a double push until 2026-12-03, long NAV until 2026-11-28); each session starts
   on page 1, on page 2 while `decoder.panelpage2` exists in the package (the menu's "Vehicle" keeps it); a page change
   is drawn and uploaded at once (not waiting for the once-a-second update).
@@ -331,7 +331,7 @@ A box at x 875, y 96, 384x167 with a "Trip computer" title line (20 px from the 
 
 Everything nbt_decoder draws over the picture (the trip computer box, the volume popup, the frame rate box) stays clear
 of the phone's navigation bar: CarPlay's dock and Android Auto's rail, which run down the driver's side
-(`/fs/ram3/nbt-aa-drive-side`, written by native_service; see [CAR_INPUTS.md](CAR_INPUTS.md#drive-side-source)).
+(`/fs/ram3/bcl-drive-side`, written by native_service; see [CAR_INPUTS.md](CAR_INPUTS.md#drive-side-source)).
 2026-12-03, not car-tested.
 
 | | Default | "Alternative overlay position" (`decoder.altoverlay`, off by default) |
@@ -344,7 +344,7 @@ of the phone's navigation bar: CarPlay's dock and Android Auto's rail, which run
 with the bar on the right. The bar's width differs: CarPlay 140 px, Android Auto 110 px, both provisional (a little
 wider than they look, so the overlays rather keep away too far; `CAR-INPUT(cp-navbar-width)` /
 `CAR-INPUT(aa-navbar-width)`), with `decoder.cpbar` / `decoder.aabar` as overrides while they are measured. The phone
-comes from `kind=` in `/fs/ram3/nbt-aa-state` (CarPlay's width until one is known). The trip box's alternative place is
+comes from `kind=` in `/fs/ram3/bcl-state` (CarPlay's width until one is known). The trip box's alternative place is
 the one the user chose in the car (2026-12-03, final: 128 px below its default height, 33 px into the bar).
 All of it is read once a second and applies at once: what is in the picture moves (log line `overlays:`).
 `decoder.panelx` / `decoder.panely` still place the box exactly.
@@ -361,10 +361,10 @@ the stock popup names the audio.
 - Level: `nbt_knob` takes the audio master's volume status from MOST (car trace 2026-11-27: 100F to the HMI, FBlock
   20/00 fkt C08, `01 00 LL KK 64` = level, kind (`00` entertainment, `19` during a call: the telephone volume, car
   2026-12-01), maximum 100, one per step, level 0 on mute) and writes
-  `/fs/ram3/nbt-aa-volume`: `<number> <level> <maximum> <muted 0/1> <type>` (the number counts up). Muted = level 0
+  `/fs/ram3/bcl-volume`: `<number> <level> <maximum> <muted 0/1> <type>` (the number counts up). Muted = level 0
   within 1 s after the mute key (15/0C C04). The decoder reads the file every 50 ms; the first line it reads is only
   the starting point.
-- By hand: `echo "1 12 100 0 1" > /fs/ram3/nbt-aa-volume`, then the same with 2, 3, ...
+- By hand: `echo "1 12 100 0 1" > /fs/ram3/bcl-volume`, then the same with 2, 3, ...
 - Type 1 is shown as "Entertainment", type 2 (kind `19`) as "Telephone call", any other as "Volume".
 - Shown for 3 s after the last change (the stock popup's time is not measured), then faded out in 6 steps over
   300 ms (6 uploads); only while Android Auto's window is shown (on iDrive's own pages iDrive's popup is visible).
@@ -397,14 +397,14 @@ display again for this version.
 The message will auto dismiss in 0:10.
 ```
 
-- The plugin writes `/fs/ram3/nbt-aa-notice`: `checking <end>` for its 2 minutes, then `validated <end>`, end in
+- The plugin writes `/fs/ram3/bcl-notice`: `checking <end>` for its 2 minutes, then `validated <end>`, end in
   `CLOCK_MONOTONIC` seconds; it removes the file when it is done, when `destroy()` comes first, or when an install
   into the running slot keeps the mark. A slot proven before writes nothing. A check 15 s past its end is taken as
   left over and not shown.
 - DejaVu Sans Bold 32 px, the lines centred in a box centred 20 px above the bottom edge (about 900x150). Text and
   drawing: `src/android_auto/decoder/nbt_notice.h`. The font is not in the program (user 2026-12-11: the decoder grew
   by about 75 KB with it): `nbt_notice.font` lies next to `nbt_decoder` in the slot (`scripts/gen_notice_font.py`
-  makes it) and is read from there (`BimmerConnectLiteRT/$NBT_AA_SLOT/`) only when a check runs; no font, no notice.
+  makes it) and is read from there (`BimmerConnectLiteRT/$BCL_SLOT/`) only when a check runs; no font, no notice.
 - The drawing is quick (car 2026-12-11: CarPlay / Android Auto stuttered while the notice was up: each second the
   rounded panel was sampled 32 times per pixel, about 4 million samples, while the main thread waited on the lock).
   The panel's coverage is worked out once per box width and only near its corners; each second only the text is
@@ -432,7 +432,7 @@ The message will auto dismiss in 0:10.
   the camera's stream finds ours silent (see "Reverse and the head unit reset").
 - Its own thread (every 20 ms while there is a notice); the window and the subpicture are changed by it and by the
   main thread under one lock.
-- Only when a check is running as `nbt_decoder` starts (`/fs/ram3/nbt-aa-notice` exists): then the thread, the lock
+- Only when a check is running as `nbt_decoder` starts (`/fs/ram3/bcl-notice` exists): then the thread, the lock
   and the boot picture; the thread ends with the check. A proven version starts none of them (the lock calls do
   nothing), native_service writes no `hmi.ready`, and the decoder runs as it did before the notice.
 - Emulator: `scripts/emulator/notice_emu.c` draws the same picture with the same code into the GL bridge's overlay

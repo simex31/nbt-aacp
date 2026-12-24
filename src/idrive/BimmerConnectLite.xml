@@ -294,7 +294,7 @@
         <components>
           <label id="41" model="761" text="                              Connect phone via USB"/>
           <!-- the session's stage (user 2026-12-07, English only, free text): in place of label 41 on two lines while a
-               session is being set up (native_service, nbt_carplay, oneplus_native write /fs/ram3/nbt-aa-step); the
+               session is being set up (native_service, nbt_carplay, oneplus_native write /fs/ram3/bcl-step); the
                second line stays empty otherwise (plugin) -->
           <label id="1084" model="1086" text=""><properties><property id="3" value="false"/></properties></label>
           <label id="1085" model="1087" text=""/>

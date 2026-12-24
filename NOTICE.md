@@ -2,7 +2,7 @@
 
 ## This project
 
-NBT Android Auto is licensed under the PolyForm Noncommercial License 1.0.0 (see [LICENSE](LICENSE),
+BimmerConnect Lite, built on NBT Android Auto, is licensed under the PolyForm Noncommercial License 1.0.0 (see [LICENSE](LICENSE),
 `SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0`), except the files listed under
 [GPLv3 parts](#gplv3-parts), which are licensed under the GNU General Public License version 3.
 

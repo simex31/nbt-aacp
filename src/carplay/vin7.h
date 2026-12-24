@@ -13,7 +13,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
-#define VIN7_FILE "/fs/ram3/nbt-aa-vin7"                                  /* the plugin, RAM */
+#define VIN7_FILE "/fs/ram3/bcl-vin7"                                  /* the plugin, RAM */
 #define VIN7_KEPT "/var/opt/hmi/data/rw/BimmerConnectLiteRT/wifi.vin7"       /* nbt_carplay, written only when it changes */
 
 /* text: a CDS value ({"VIN":"WBA..."}), a whole VIN or its last 7 characters. The last run of exactly 17 or 7 letters and

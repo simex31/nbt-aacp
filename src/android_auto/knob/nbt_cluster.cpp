@@ -17,7 +17,7 @@
 // 0x1A (the phone sends no distance for it, so 0x1B/0x1C stay empty).
 // The iDrive navigation has priority: a HUDTerminal result that matches none of our own recent commands means the NBT
 // draws a route itself; then nothing is sent until 20 s after its last activity.
-// Reads /fs/ram3/nbt-aa-native/nav.state (written by the AA session from the phone's navigation status, or by the Waze
+// Reads /fs/ram3/bcl-native/nav.state (written by the AA session from the phone's navigation status, or by the Waze
 // reader off the CarPlay picture: src=screen). Shows nothing while the package has cluster-nav-off ("Show directions in
 // cluster / HUD" unticked). Always (owner 2026-12-21, options until then): the lane row, a road's street name over its
 // number, the Waze reader's guidance. The phone map's speed limit sign and alert badge came from nbt_decoder's reader
@@ -142,8 +142,8 @@ bool g_gvRaw = false;                                // forHud(): BMW's HUD shap
 // lineWidth()) and at each show (the iDrive navigation draws into the same areas).
 int g_gvSet[2][0x40][3];
 void gvForget(unsigned inst) { for (int t = 0; inst < 0x40 && t < 2; ++t) memset(g_gvSet[t][inst], 0, sizeof(g_gvSet[t][inst])); }
-const char* const kNav = "/fs/ram3/nbt-aa-native/nav.state";
-const char* const kAaState = "/fs/ram3/nbt-aa-state";
+const char* const kNav = "/fs/ram3/bcl-native/nav.state";
+const char* const kAaState = "/fs/ram3/bcl-state";
 const char* const kNavOff = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/cluster-nav-off";
 // A plain 6WA's drawing (g_wide6wa), tried live in the car (owner 2026-12-19: the arrows too far left, over the car's own
 // sign column, and a little big; where the speed sign and the alert go), from nbt_remote's Cluster page:
@@ -2034,7 +2034,7 @@ int main(int argc, char** argv) {
             if (t >= next) {
                 next = t + 1000;
                 std::string now;
-                static const char* const kFiles[] = {"/fs/ram3/nbt-aa-headlights", "/fs/ram3/nbt-aa-drivemode"};
+                static const char* const kFiles[] = {"/fs/ram3/bcl-headlights", "/fs/ram3/bcl-drivemode"};
                 for (int i = 0; i < 2; ++i) {
                     char b[160] = "";
                     if (FILE* fp = fopen(kFiles[i], "r")) { size_t k = fread(b, 1, sizeof(b) - 1, fp); b[k] = 0; fclose(fp); }

@@ -72,10 +72,10 @@ static int transfer(void* context,int input,unsigned char* data,unsigned* count)
 }
 int main(void) {
     alarm(30);
-    setenv("NBT_AA_TLS_CERT","lab-client.pem",1);
-    setenv("NBT_AA_TLS_KEY","lab-client-key.pem",1);
-    setenv("NBT_AA_TLS_CA","lab-ca.pem",1);
-    setenv("NBT_AA_TLS_PEER","qnx-aa-lab.local",1);
+    setenv("BCL_TLS_CERT","lab-client.pem",1);
+    setenv("BCL_TLS_KEY","lab-client-key.pem",1);
+    setenv("BCL_TLS_CA","lab-ca.pem",1);
+    setenv("BCL_TLS_PEER","qnx-aa-lab.local",1);
     for (unsigned mode=0;mode<7;++mode) {
         transport t;
         t.server=(peer*)calloc(1,sizeof(peer)); t.carrier=(peer*)calloc(1,sizeof(peer));

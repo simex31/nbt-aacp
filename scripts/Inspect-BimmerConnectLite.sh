@@ -6,7 +6,7 @@ if [ "$(uname -s)" != QNX ] || [ "$(uname -p)" != x86 ]; then
     echo 'Expected QNX x86; inventory refused.' >&2
     exit 2
 fi
-echo 'NBT_AA_INVENTORY_BEGIN'
+echo 'BCL_INVENTORY_BEGIN'
 uname -a
 
 echo 'USB_AND_GRAPHICS_DEVICE_NAMES'
@@ -46,4 +46,4 @@ for file in /opt/sys/etc/umass-enum.cfg /opt/mm/etc/umass-enum.cfg /etc/umass-en
         grep -n -E 'aoap|android|oap|usb|18[dD]1|2[dD]0' "$file" || :
     fi
 done
-echo 'NBT_AA_INVENTORY_END'
+echo 'BCL_INVENTORY_END'

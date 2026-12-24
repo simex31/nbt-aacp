@@ -15,7 +15,7 @@
 void say(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 void hexdump(const char* what, const void* b, unsigned n);
 
-/* The session's stage for the CarPlay / Android Auto page (2026-12-07): one line in /fs/ram3/nbt-aa-step (native_service
+/* The session's stage for the CarPlay / Android Auto page (2026-12-07): one line in /fs/ram3/bcl-step (native_service
  * removes it when the session is over), "ready" once the first picture arrived (the page shows "Device connected").
  * Only forward: a step of a lower rank than the last one is not written (iAP2 runs again in the AirPlay tunnel).
  * The wired texts (2026-12-09) are worded for the driver and only name stages that last long enough to be read (car
@@ -74,7 +74,7 @@ struct cp_options {
     const char* media_out, *prompt_out;   /* A2I inputs: media, prompts (0 = none) */
     unsigned aux_source;               /* the car's main source of our media input (f6) */
     int knob_invert;
-    int pause_hidden;                  /* NBT_AA_BG_FOCUS=1: no frames to the decoder while the page is not on screen */
+    int pause_hidden;                  /* BCL_BG_FOCUS=1: no frames to the decoder while the page is not on screen */
     char car_name[33];                 /* what the iPhone calls the car ("": "BMW NBT") */
     char device_id[18], bt_id[18];     /* AirPlay deviceID (car_id) and bluetoothIDs (bt_id stays empty: a fixed one) */
     int right_hand_drive;              /* /info rightHandDrive: NBT_DRIVE_SIDE=right (native_service, the car's side) */

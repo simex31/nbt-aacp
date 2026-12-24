@@ -12,7 +12,7 @@
  *     stays proven);
  *   - first it applies a pending install/uninstall request through the shared aa_service.h (the same service
  *     aa_loader.c runs in normal coded mode);
- *   - it writes /fs/ram3/nbt-aa-srm (slot=<x>, tells the loader and the plugin that SRM is running),
+ *   - it writes /fs/ram3/bcl-srm (slot=<x>, tells the loader and the plugin that SRM is running),
  *     dlopens the slot's own libbimmerconnectlite_hook.so and calls its bimmerconnectlite_hook_start(slot, slot_dir) entry.
  * If the hook cannot be loaded or its entry fails, the SRM marker is removed; an unproven mark made here
  * stays. The real plugin's 2-minute proof removes unproven and writes proven (aa_entry_plugin.cpp).
@@ -28,7 +28,7 @@
 #include "aa_service.h"
 
 #define RT "/var/opt/hmi/data/rw/BimmerConnectLiteRT/"
-#define MARK "/fs/ram3/nbt-aa-srm"
+#define MARK "/fs/ram3/bcl-srm"
 #define HOOK_NAME "libbimmerconnectlite_hook.so"
 #define MAIN "libBimmerConnectLiteMain.so"
 
@@ -87,7 +87,7 @@ static int write_marker(char slot)
     return 0;
 }
 
-__attribute__((constructor)) static void nbt_aa_srm_guard_init(void)
+__attribute__((constructor)) static void bcl_srm_guard_init(void)
 {
     typedef int (*start_fn)(char, const char *);
     char sel, run, slotdir[160], unproven[160], proven[160], hookpath[200];

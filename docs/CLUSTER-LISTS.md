@@ -35,7 +35,7 @@ checkbox is "Favourites before Recent calls" now (`favourites-first`).
   does not skip: a glance at the title; a push on the arrow skips (2026-12-04; until then the turn skipped at once).
 
 The title follows the phone's now playing, with "|| " before it while paused (nothing while playing): CarPlay's (nbt_carplay), or Android Auto's media metadata (the session
-writes it to `/fs/ram3/nbt-aa-nowplaying`, patches/nbt-aad-aa_session-media-title.patch; 2026-12-04, not car-tested).
+writes it to `/fs/ram3/bcl-nowplaying`, patches/nbt-aad-aa_session-media-title.patch; 2026-12-04, not car-tested).
 An Android Auto phone that has sent no title yet keeps the old keys: a turn skips, a push plays / pauses. The overlay
 menu (a long push) works with both.
 
@@ -127,7 +127,7 @@ roller (`80` up, `7e` down, `7f` no step), C31 push (`01` / `00`), 400 PHONE.
 | `/fs/ram3/nbt-cp-favourites` | per favourite: `f` TAB number TAB name |
 | `/fs/ram3/nbt-cp-nowplaying` | title, artist, `queue index queue count` |
 | `/fs/ram3/nbt-cp-cmd` | from nbt_knob: `dial <number>` (InitiateCall), `end` (EndCall) |
-| `/fs/ram3/nbt-aa-avgspeed-now` | from nbt_decoder: the running short-term average speed |
+| `/fs/ram3/bcl-avgspeed-now` | from nbt_decoder: the running short-term average speed |
 
 What to look for in the logs: in knob.log, `[Cluster]` lines (each list shown, closed, re-sent over the HMI's, every
 push); in the CarPlay log, `identification REJECTED` / `identification again without`, `recent calls:` /

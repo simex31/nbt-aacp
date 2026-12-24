@@ -62,7 +62,7 @@ int main(void)
     add("carplay-1.log", 1900);
     add("nbt_decoder-1.log", 1000);
     add("knob.log", 900);
-    add("../nbt-aa-plugin.log", 300);
+    add("../bcl-plugin.log", 300);
     add("nbt_carplay", 9000);
     add("../hmi.log", 9000);
     report("running", 1);
@@ -87,7 +87,7 @@ int main(void)
 
     add("../nbt-cluster.log", 26000);
     report("running", 1);
-    check(kb("../nbt-cluster.log") == 512 + 16 && kb("../nbt-aa-plugin.log") == 300, "the same outside our folder, a full RAM disk");
+    check(kb("../nbt-cluster.log") == 512 + 16 && kb("../bcl-plugin.log") == 300, "the same outside our folder, a full RAM disk");
     check(kb("nbt_carplay") == 9000 && kb("../hmi.log") == 9000, "programs and iDrive's files stay as they are");
 
     /* a phone that connects over and over: 200 sessions of 6 s and 575 KB, 112 MB */

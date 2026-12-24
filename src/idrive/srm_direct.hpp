@@ -3,7 +3,7 @@
 /* SRM hook direct attach (avenue 2): start the plugin in HmiMain3D without the plugin manager's coding-gated start.
  *
  * Included at the end of aa_entry_plugin.cpp (after pluginAppInfo). libbimmerconnectlite_hook.so dlopens the slot's
- * libBimmerConnectLiteMain.so and calls nbt_aa_direct_attach(slotDir). The hook has already made the loader's RAM
+ * libBimmerConnectLiteMain.so and calls bcl_direct_attach(slotDir). The hook has already made the loader's RAM
  * link/info, so slotFind() and the slot programs work as with the loader.
  *
  * The hook (mode 2) answers the two dynamically resolved derived coding features in CHmiVariantServer::getVariant,
@@ -18,13 +18,13 @@
  *
  * Any failed precondition is logged and leaves HmiMain3D alone.
  */
-#ifndef NBT_AA_SRM_DIRECT_HPP
-#define NBT_AA_SRM_DIRECT_HPP
+#ifndef BCL_SRM_DIRECT_HPP
+#define BCL_SRM_DIRECT_HPP
 
 #include <stdarg.h>
 #include <stdint.h>
 
-#ifndef NBT_AA_SRM_DIRECT_HOST_TEST
+#ifndef BCL_SRM_DIRECT_HOST_TEST
 extern "C" void *srm_bundle_index(void *bundle, const void *key)
     asm("_ZN3bmw6BundleixERKNS_11BasicStringIcEE");
 extern "C" void srm_basicstring_ctor(void *self, const char *text)
@@ -376,7 +376,7 @@ static void srmResolveLayout(const OeMap *maps, int n, unsigned long vtCapp, uns
     }
 
     lay->resolved = 1;
-#ifndef NBT_AA_SRM_DIRECT_HOST_TEST
+#ifndef BCL_SRM_DIRECT_HOST_TEST
     srmLog("srm direct: layout dyn=0x%x connFn=%08lx mpa(st=%x cfg=%x prm=%x app=%x auto=%x prov=%x nm=%x) capp(disp=%x prov=%x)",
            lay->dynBits, lay->createConnectorFn, lay->mpaOffState, lay->mpaOffConfig, lay->mpaOffParams,
            lay->mpaOffApp, lay->mpaOffAutoStart, lay->mpaOffProv, lay->mpaOffName,
@@ -384,7 +384,7 @@ static void srmResolveLayout(const OeMap *maps, int n, unsigned long vtCapp, uns
 #endif
 }
 
-#ifndef NBT_AA_SRM_DIRECT_HOST_TEST
+#ifndef BCL_SRM_DIRECT_HOST_TEST
 
 /* NUL-terminated printable string at addr inside a readable map, or 0 */
 static char *srmStrAt(const OeMap *m, int n, unsigned long a, int max)
@@ -951,9 +951,9 @@ static void srmDirectAttach(const char *slotDir)
     }
 }
 
-extern "C" void nbt_aa_direct_attach(const char *slotDir)
+extern "C" void bcl_direct_attach(const char *slotDir)
 {
     srmDirectAttach(slotDir);
 }
-#endif /* !NBT_AA_SRM_DIRECT_HOST_TEST */
+#endif /* !BCL_SRM_DIRECT_HOST_TEST */
 #endif

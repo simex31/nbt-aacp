@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""The product's name, in one place (wired-only branch, 2026-12-24: BimmerConnect Lite, so that it and valinet's
-nbt-aacp can both be installed on one head unit without sharing a folder, a plug-in or a boot hook).
+"""The product's name, in one place (wired-only branch, 2026-12-24: BimmerConnect Lite, its own folders, plug-in and
+boot hook, apart from valinet's nbt-aacp; the installer refuses while that one is on the head unit).
 
 NAME is what people read (installer, About page, README); ID names the folders, the iDrive plug-in and its libraries
-on the car; LOWER names the boot hook's libraries and the USB stick file.
+on the car; LOWER names the boot hook's libraries, the installer file and the USB stick file; SHORT, the capitals of
+the name in lower case (bcl), is the prefix of the RAM files (/fs/ram3/bcl-*), the build macros and environment
+variables (BCL_*), the C names (bcl_*) and two scripts (Update-BclPackage.ps1, Upload-BclTest.ps1).
 
 To rename the product: python3 scripts/product.py "New Name"
 It replaces the current names everywhere in the repository (except upstream's history: CHANGELOG.md, docs/history,
@@ -22,12 +24,14 @@ SKIP = ('CHANGELOG.md', 'CHANGELOG-wired.md', 'docs/history/')
 
 
 def ids(name):
-    """the three forms of a name: shown, folder/plug-in id, lower-case library and file id"""
+    """the forms of a name: shown, folder/plug-in id, lower-case library and file id, and the short prefixes"""
     ident = re.sub(r'[^A-Za-z0-9]', '', name)
-    return name, ident, ident.lower()
+    short = (''.join(c for c in ident if c.isupper()) or ident[:3]).lower()
+    return (name, ident, ident.lower(),
+            short + '-', short.upper() + '_', short + '_', short[:1].upper() + short[1:])
 
 
-NAME, ID, LOWER = ids(NAME)
+NAME, ID, LOWER, SHORT_DASH, SHORT_MACRO, SHORT_C, SHORT_CAMEL = ids(NAME)
 
 
 def files():
@@ -40,7 +44,7 @@ def main(argv):
         sys.exit('usage: python3 scripts/product.py "New Name"   (now: %s)' % NAME)
     new = ids(argv[1])
     # longest first, so the shown name is replaced before the id inside it
-    pairs = sorted(zip((NAME, ID, LOWER), new), key=lambda p: -len(p[0]))
+    pairs = sorted(zip(ids(NAME), new), key=lambda p: -len(p[0]))
     changed = 0
     for rel in files():
         path = ROOT / rel

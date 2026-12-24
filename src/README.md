@@ -7,7 +7,7 @@ and the QNX setup are in [docs/DEVELOPMENT.md](../docs/DEVELOPMENT.md). Old expe
 ## The processes on the NBT
 
 ```
-boot.sh (scripts/nbt-aa-boot.sh, started by the HMI plugin 15 s after the HMI)
+boot.sh (scripts/bcl-boot.sh, started by the HMI plugin 15 s after the HMI)
  ├─ native_service ............ supervisor: finds the phone, starts one session after the other
  │   ├─ accessory_window ...... keeps the stock USB stack away from the phone (whole service life)
  │   ├─ nbt_knob .............. iDrive controller (MOST, observe-only) ──▶ input.fifo
@@ -22,7 +22,7 @@ boot.sh (scripts/nbt-aa-boot.sh, started by the HMI plugin 15 s after the HMI)
 libBimmerConnectLite.so (loader) ▶ libBimmerConnectLiteMain.so (HMI plugin, slot A or B) ▶ page, settings, About, boot.sh
 ```
 
-Runtime directory: `/fs/ram3/nbt-aa-native` (RAM). Installed package: `/var/opt/hmi/data/rw/BimmerConnectLiteRT` (the
+Runtime directory: `/fs/ram3/bcl-native` (RAM). Installed package: `/var/opt/hmi/data/rw/BimmerConnectLiteRT` (the
 settings, and the slots `slot-a/` and `slot-b/`, each a complete version) and `/var/opt/hmi/data/rw/Plugins/BimmerConnectLite`
 (the loader and the manifest).
 
@@ -31,7 +31,7 @@ settings, and the slots `slot-a/` and `slot-b/`, each a complete version) and `/
 | Program | Sources | Notes |
 |---|---|---|
 | `native_service` | `android_auto/nbt_native_service.c` | Start here: the file header explains the whole session flow and the mode files. |
-| `oneplus_native` | `android_auto/oneplus_aoa.c` (main, USB/AOA), `android_auto/tls_usb_probe.cpp` (TLS over USB), `android_auto/aa_video_capture.cpp` (session glue: video queue, controller input, navigation), `android_auto/aa_cryptor_mbedtls.cpp` + the NBT-AAD core | Built with `-DNBT_AA_TLS_HANDSHAKE -DNBT_AA_CAPTURE`. |
+| `oneplus_native` | `android_auto/oneplus_aoa.c` (main, USB/AOA), `android_auto/tls_usb_probe.cpp` (TLS over USB), `android_auto/aa_video_capture.cpp` (session glue: video queue, controller input, navigation), `android_auto/aa_cryptor_mbedtls.cpp` + the NBT-AAD core | Built with `-DBCL_TLS_HANDSHAKE -DBCL_CAPTURE`. |
 | `accessory_window` | `android_auto/accessory_window.c` | Adapted from NBT-AAD. |
 | `nbt_knob` | `android_auto/knob/nbt_knob.cpp` + `knob/ref/` | |
 | `nbt_decoder` | `android_auto/decoder/nbt_decoder.c` + FFmpeg 2.8.22 (`decoder/ffmpeg/`, `scripts/ffmpeg_qnx.py`, `scripts/build_qnx.py`) | Decoder mode (default, `decoder.off` = the old path). Background: [docs/DECODER.md](../docs/DECODER.md). |

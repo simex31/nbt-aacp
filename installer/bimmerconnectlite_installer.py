@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NBT Android Auto installer.
+"""BimmerConnect Lite installer.
 
 Installs the Android Auto package (service + iDrive's "CarPlay / Android Auto" page, opened by holding BACK) on a
 BMW NBT head unit either over SSH or by writing a generated USB SWIP update file (for a slot A/B, optionally with
@@ -21,8 +21,8 @@ Uninstall is a request too: the service removes the SRM files, plugin folders an
 The slot's "unproven"/"proven" 2-minute proof then works as before. Every SSH file is written as <name>.tmp, read
 back and compared, and renamed; USB updates are written atomically with SHA-256 read-back.
 
-GUI:  python3 nbt_aa_installer.py
-CLI:  python3 nbt_aa_installer.py --cli install|uninstall|logs|reboot [--method ssh|usb] [--host 169.254.199.99]
+GUI:  python3 bimmerconnectlite_installer.py
+CLI:  python3 bimmerconnectlite_installer.py --cli install|uninstall|logs|reboot [--method ssh|usb] [--host 169.254.199.99]
           [--slot a|b] [--srm] [--drive E:|folder] [--format] [--dry-run]
 Needs: Python 3.8+ with tkinter (GUI) and paramiko (pip install paramiko) for SSH mode. The release builds bundle both.
 """
@@ -58,9 +58,9 @@ DEFAULT_HOST = '169.254.199.99'
 RT_DIR = '/var/opt/hmi/data/rw/BimmerConnectLiteRT'
 PLUGIN_DIR = '/var/opt/hmi/data/rw/Plugins/BimmerConnectLite'
 SLOT_FILE = RT_DIR + '/slot'                    # "a" / "b": the slot the loader starts
-SLOT_INFO = '/fs/ram3/nbt-aa-slot-info'         # the loader, this boot: running=a|b|none|disabled
-SLOT_LINK = '/fs/ram3/nbt-aa-slot'              # the loader's link to the running slot
-NATIVE_DIR = '/fs/ram3/nbt-aa-native'           # native_service's folder in RAM: its programs' logs of this boot
+SLOT_INFO = '/fs/ram3/bcl-slot-info'         # the loader, this boot: running=a|b|none|disabled
+SLOT_LINK = '/fs/ram3/bcl-slot'              # the loader's link to the running slot
+NATIVE_DIR = '/fs/ram3/bcl-native'           # native_service's folder in RAM: its programs' logs of this boot
 SLOT_MARK = 'unproven'
 SLOT_PROVEN = 'proven'                          # the plugin, after the slot's first 2 minutes: no mark from then on
 SRM_DIR = '/var/opt/sys'
@@ -71,8 +71,8 @@ OTHER_INSTALL = ('/var/opt/hmi/data/rw/NbtAndroidAutoRT', '/var/opt/hmi/data/rw/
 SRM_GUARD = SRM_DIR + '/libbimmerconnectlite_guard.so'
 SRM_FILES = (SRM_GUARD, SRM_CFG)                # global; the hook lives in each slot (slot-<x>/libbimmerconnectlite_hook.so)
 SRM_HOOK_LEGACY = SRM_DIR + '/libbimmerconnectlite_hook.so'  # old global location, removed if still present
-SRM_MARK = '/fs/ram3/nbt-aa-srm'                # the guard's marker of this boot, in RAM
-SRM_LOG = '/fs/ram3/nbt-aa-srm-hook.log'        # the hook's fallback log, in RAM
+SRM_MARK = '/fs/ram3/bcl-srm'                # the guard's marker of this boot, in RAM
+SRM_LOG = '/fs/ram3/bcl-srm-hook.log'        # the hook's fallback log, in RAM
 UPDATE_DIR = '/var/opt/hmi/data/rw/BimmerConnectLiteUpdate'   # staged package + request for the boot service
 USB_BIN = 'UPD12345.BIN'                        # BMW NBT Settings > Software update looks for UPD*.BIN
 USB_BIN_LEGACY = ('NBT_AACP.BIN', 'NBT_AACP_SRM.BIN', 'NBT_AACP_UNINSTALL.BIN')
@@ -695,7 +695,7 @@ def format_fat32(root, log=print):
     errors = []
     formatted = False
     ps = ("$ErrorActionPreference='Stop'; "
-          "Format-Volume -DriveLetter '%s' -FileSystem FAT32 -NewFileSystemLabel 'NBT_AA' "
+          "Format-Volume -DriveLetter '%s' -FileSystem FAT32 -NewFileSystemLabel 'BCL' "
           "-Confirm:$false -Force | Out-Null" % letter)
     try:
         r = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', ps],
@@ -708,7 +708,7 @@ def format_fat32(root, log=print):
         errors.append('powershell: %s' % exc)
     if not formatted:
         try:
-            r = subprocess.run(['format.com', letter + ':', '/FS:FAT32', '/Q', '/Y', '/V:NBT_AA'],
+            r = subprocess.run(['format.com', letter + ':', '/FS:FAT32', '/Q', '/Y', '/V:BCL'],
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
             if r.returncode == 0:
                 formatted = True
@@ -1000,7 +1000,7 @@ def save_logs(nbt, log, target_zip, root=''):
     for directory in (root + RT_DIR + '/logs', root + RT_DIR + '/logs.prev', root + RT_DIR + '/snapshots'):
         if nbt.run("test -d '%s'" % directory, check=False)[0] == 0:
             sources += [directory + '/' + name for name in listing(nbt, directory)]
-    sources += ['/fs/ram3/nbt-aa-plugin.log', '/fs/ram3/nbt-aa-boot.log', '/fs/ram3/nbt-aa-state', '/fs/ram3/nbt-cluster.log',
+    sources += ['/fs/ram3/bcl-plugin.log', '/fs/ram3/bcl-boot.log', '/fs/ram3/bcl-state', '/fs/ram3/nbt-cluster.log',
                 NATIVE_DIR + '/native.log', '/fs/ram3/nbt-keygen.log', SLOT_INFO, SRM_MARK, SRM_LOG, root + SRM_CFG, root + SLOT_FILE, root + RT_DIR + '/slot-a/version',
                 root + RT_DIR + '/slot-b/version', root + UPDATE_DIR + '/request', root + UPDATE_DIR + '/slot/version', root + RT_DIR + '/vid.dpi', '/fs/ram3/nbt-reboot.log']
     # this boot's session logs as they are now, from RAM (2026-12-13): logs/ has only the copy boot.sh makes when the
@@ -1039,7 +1039,7 @@ def save_logs(nbt, log, target_zip, root=''):
                 archive.writestr(NATIVE_DIR.lstrip('/') + '/knob.log', data)
                 count += 1
         pending = None if root else pending_version(
-            texts.get(SLOT_INFO, ''), texts.get(SLOT_FILE, ''), texts.get('/fs/ram3/nbt-aa-boot.log', ''),
+            texts.get(SLOT_INFO, ''), texts.get(SLOT_FILE, ''), texts.get('/fs/ram3/bcl-boot.log', ''),
             {s: texts.get(RT_DIR + '/slot-%s/version' % s, '') for s in 'ab'})
         if not root and not pending and texts.get(UPDATE_DIR + '/request', '').startswith('install '):
             staged_ver = texts.get(UPDATE_DIR + '/slot/version', '').strip().split('\n')[0].strip()
@@ -1256,7 +1256,7 @@ def run_cli(args):
         if args.dry_run:
             print('DRY RUN: only commands that read are sent; everything else is printed')
         if args.cli == 'logs':
-            save_logs(nbt, print, args.output or 'nbt-aa-logs-%s.zip' % time.strftime('%Y%m%d-%H%M%S'),
+            save_logs(nbt, print, args.output or 'BimmerConnectLite-logs-%s.zip' % time.strftime('%Y%m%d-%H%M%S'),
                       args.root)
         elif args.cli == 'install':
             install(nbt, print, args.root, force=args.force, slot=args.slot, srm=args.srm)
@@ -1455,7 +1455,7 @@ def run_gui(args):
         if current_method() != 'ssh':
             return
         target = filedialog.asksaveasfilename(defaultextension='.zip',
-                                              initialfile='nbt-aa-logs-%s.zip' % time.strftime('%Y%m%d-%H%M%S'))
+                                              initialfile='BimmerConnectLite-logs-%s.zip' % time.strftime('%Y%m%d-%H%M%S'))
         if target:
             start('logs', target)
 

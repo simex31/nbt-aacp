@@ -15,5 +15,5 @@ echo '=== after'
 pidin ar | grep -e nbt_h264_feed -e native_service -e nbt_live_file -e accessory_window -e oneplus_native | grep -v grep
 echo '=== USB file visible again?'
 ls -l /fs/usb0/ 2>&1 | sed 10q
-cat /fs/ram3/nbt-aa-native/status.txt 2>&1
+cat /fs/ram3/bcl-native/status.txt 2>&1
 echo '=== END'

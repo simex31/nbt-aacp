@@ -1,5 +1,5 @@
-#ifndef NBT_AA_VIDEO_CAPTURE_H
-#define NBT_AA_VIDEO_CAPTURE_H
+#ifndef BCL_VIDEO_CAPTURE_H
+#define BCL_VIDEO_CAPTURE_H
 #include <stddef.h>
 #ifdef __cplusplus
 extern "C" {

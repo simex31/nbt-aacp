@@ -4,7 +4,7 @@
 """A drive played back to the iPhone, parked: the car's CarPlay then guides as if it drove (docs/CARPLAY.md).
 
 nbt_carplay sends the iPhone the car's position (Features "Use the car's GPS in CarPlay / Android Auto"); while
-/fs/ram3/nbt-aa-location-replay is on the car it sends that file's points instead, in real time, and stops by itself
+/fs/ram3/bcl-location-replay is on the car it sends that file's points instead, in real time, and stops by itself
 when the car moves (cp_loc_feed.c). This script makes such a drive from where the car stands to a destination with
 OSRM's public router (router.project-osrm.org: it is sent the start and the destination) and puts it on the car.
 
@@ -13,8 +13,8 @@ OSRM's public router (router.project-osrm.org: it is sent the start and the dest
   python scripts/fake_drive.py --to 45.64,25.58 --from 45.65,25.60 --no-upload   only the file (build/fake-drive/)
   python scripts/fake_drive.py --stop                          the car's own position again
 
-On the car (each printed before it runs): "cat /fs/ram3/nbt-aa-gps" (where the car stands, unless --from), then
-"cat > /fs/ram3/nbt-aa-location-replay.tmp" with the drive and "mv" to its name; --stop: "rm -f" of it. Password:
+On the car (each printed before it runs): "cat /fs/ram3/bcl-gps" (where the car stands, unless --from), then
+"cat > /fs/ram3/bcl-location-replay.tmp" with the drive and "mv" to its name; --stop: "rm -f" of it. Password:
 local/password.txt (its first line), user root, as the installer. Run it with the installer's Python (paramiko):
 build/installer-venv/Scripts/python scripts/fake_drive.py ...
 
@@ -34,7 +34,7 @@ import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPLAY = '/fs/ram3/nbt-aa-location-replay'
+REPLAY = '/fs/ram3/bcl-location-replay'
 OSRM = 'https://router.project-osrm.org/route/v1/driving/%f,%f;%f,%f'
 ACCEL, DECEL = 1.5, 2.0   # m/s^2
 
@@ -172,9 +172,9 @@ def main():
         if a.no_upload:
             p.error('--from is needed with --no-upload')
         car = Car(a.host)
-        line = car.run('cat /fs/ram3/nbt-aa-gps').split()
+        line = car.run('cat /fs/ram3/bcl-gps').split()
         if len(line) < 2:
-            raise SystemExit('no position from the car yet (/fs/ram3/nbt-aa-gps): is "Use the car\'s GPS" ticked?')
+            raise SystemExit('no position from the car yet (/fs/ram3/bcl-gps): is "Use the car\'s GPS" ticked?')
         start = (int(line[0]) / 1e7, int(line[1]) / 1e7)
     print('route from OSRM (router.project-osrm.org)...')
     pts, legs, metres, secs = osrm(start, a.to)

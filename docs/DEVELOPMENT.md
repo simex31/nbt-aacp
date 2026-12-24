@@ -162,7 +162,7 @@ Actions > Secrets):
 
 On the default branch the workflow also publishes a release `v<date>.<run number>-<first 8 characters of the commit>`:
 the Windows installer `BimmerConnectLite-Installer-<version>.exe` (one file, the payload inside; built with
-`installer/build_windows.ps1`), the Python installer (`nbt_aa_installer.py`, `requirements.txt`, its README and
+`installer/build_windows.ps1`), the Python installer (`bimmerconnectlite_installer.py`, `requirements.txt`, its README and
 the `payload/` made by `installer/make_payload.py --built`) as one ZIP, and `SHA256SUMS.txt`. The description links every commit since the previous release of the workflow.
 GitHub adds the source archives to every release itself.
 
@@ -234,17 +234,17 @@ emulator runs no Connectivity (so `ENT_BTAS_IAP` does nothing there).
   and the page shows no phone session.
 - The emulator's own tools build the image copy into `local\emulator\native_aa.ifs`, and its viewer is started with
   that image. Don't publish the image.
-- The plugin's log (`/fs/ram3/nbt-aa-plugin.log`) is a link to the emulator's serial port there: each line is in the
+- The plugin's log (`/fs/ram3/bcl-plugin.log`) is a link to the emulator's serial port there: each line is in the
   run's `serial_com1.log` (newest `work\graphics-port\hmi-runner\runs\run-*` folder of the emulator) as soon as the
   plugin writes it, so a test can wait for a line instead of a fixed time. 45 s after the HMI starts, the listing of
-  `/fs/ram3`, the slot info and the HMI's trace file are copied there too, between `NBT_AA_PLUGIN_LOG_BEGIN` /
-  `NBT_AA_PLUGIN_LOG_END` and `NBT_OTF_DUMP_BEGIN` / `NBT_OTF_DUMP_END`.
+  `/fs/ram3`, the slot info and the HMI's trace file are copied there too, between `BCL_PLUGIN_LOG_BEGIN` /
+  `BCL_PLUGIN_LOG_END` and `NBT_OTF_DUMP_BEGIN` / `NBT_OTF_DUMP_END`.
 - Without help the HMI creates the plugin about 2 minutes after the start (about 94 s after HmiMain3D starts). The
   cause is in the emulator (2026-12-07): HmiMain3D's thread `tHMI_Platform` (priority 11) waits on its queue with a
   timeout taken from a data item (0x1000006) that nothing provides there, so the timeout is 0 and the thread spins;
   the start thread (priority 10) got 4 ms of CPU in the first 90 s. `nbt_hmi_start` (`scripts/emulator/hmi_start.c`,
   built and started by `scripts/emulator.py` at priority 30) lowers that thread to 9 until the loader has run
-  (`/fs/ram3/nbt-aa-slot-info`), then puts its priority back (left at 9 it starved later: grey main-menu entries, no
+  (`/fs/ram3/bcl-slot-info`), then puts its priority back (left at 9 it starved later: grey main-menu entries, no
   controller). Emulator 2026-12-07: the plugin created about 10 s after HmiMain3D started (about 27 s after the
   deploy began), our page up by itself at 51 s; the main menu all white, the controller worked. Other HmiMain3D
   threads at priority 10 still keep the CPU until about 94 s, so what we start there runs at 13 (below). Supplying
@@ -260,7 +260,7 @@ emulator runs no Connectivity (so `ENT_BTAS_IAP` does nothing there).
 - The emulator plays the car's parts our programs talk to (`scripts\emulator.py`): nbt_knob runs there as
   native_service starts it; the iDrive controller sends its keys on MOST as the car's does
   (`scripts/emulator/ccs_controller.py`, which replaces the emulator's keyboard path), so iDrive and nbt_knob both
-  get them; a CarPlay session (`/fs/ram3/nbt-aa-state`, rewritten every 2 s as native_service does:
+  get them; a CarPlay session (`/fs/ram3/bcl-state`, rewritten every 2 s as native_service does:
   the plugin takes an older file as "service down" and ignores show requests). HmiMain3D's trace goes unfiltered, and
   is copied again at 260 s. nbt_knob is built with the QNX
   toolchain; its MOST client needs `libcpp.so.4`, which the emulator's image lacks: the SDK's copy is added. If
@@ -331,7 +331,7 @@ set NBT_EMULATOR_SETUP=/boot/bin/cp -r /var/opt/hmi/data/rw/BimmerConnectLiteRT/
   program ("ldd:FATAL: Could not resolve all symbols"), so the emulator's `/bin/sh` is `scripts/emulator/sh_wrapper.c`
   (static), which drops it (the car's HmiMain3D has none) and logs each command (`SH_WRAPPER`). Emulator 2026-12-07:
   Reboot's 11 01 was accepted.
-- The session's stages on the main page (`/fs/ram3/nbt-aa-step`, written by native_service, nbt_carplay and
+- The session's stages on the main page (`/fs/ram3/bcl-step`, written by native_service, nbt_carplay and
   oneplus_native) are played by the emulator too, as those programs write them (`EMULATED_STEPS` in
   `scripts/emulator.py`, one every 2 s from 36 s after the HMI start, then `ready`): the emulated phone's list by default,
   `set NBT_EMULATOR_STEPS=all` for CarPlay and Android Auto one after the other (`none`: no
@@ -344,8 +344,8 @@ What `build_all.py` puts together and `scripts/build_qnx.py` compiles:
 | Step | What |
 |---|---|
 | Mbed TLS 3.6.7 | release archive + `scripts/mbedtls_legacy_time.py` (old phone certificate dates) + QNX config (no AES-NI/ASM/PadLock), static libraries |
-| NBT-AAD core `libnbt_aa_core.a` | upstream `milestone-7/src` + `scripts/aa_session_overlay.py` + `patches/*.patch` + our `aa_cryptor_mbedtls.cpp` (Mbed TLS instead of OpenSSL) |
-| `oneplus_native` | `oneplus_aoa.c` (`-DNBT_AA_TLS_HANDSHAKE -DNBT_AA_CAPTURE`), `aa_video_capture.cpp`, `tls_usb_probe.cpp` + core + Mbed TLS, `-lsocket -lm -lusbdi` |
+| NBT-AAD core `libbcl_core.a` | upstream `milestone-7/src` + `scripts/aa_session_overlay.py` + `patches/*.patch` + our `aa_cryptor_mbedtls.cpp` (Mbed TLS instead of OpenSSL) |
+| `oneplus_native` | `oneplus_aoa.c` (`-DBCL_TLS_HANDSHAKE -DBCL_CAPTURE`), `aa_video_capture.cpp`, `tls_usb_probe.cpp` + core + Mbed TLS, `-lsocket -lm -lusbdi` |
 | `native_service` | C, `-O2` |
 | `accessory_window` | C, no optimisation (as shipped) |
 | `nbt_knob`, `nbt_cluster` | C++ `-O1`, with the MOST/DSI client from `knob/ref/` |
@@ -393,7 +393,7 @@ python tools/nbt_request.py "tr -d '\015' | sh -s list" --input-file scripts/car
 ```
 
 Pin the NBT host key in `local/nbt_known_hosts` first. The NBT shell lacks many tools (`head`, `printf`, `env`,
-`which`); use `sed Nq`, `echo`, `ls -R`. Logs: `sloginfo`, `/fs/ram3/nbt-aa-boot.log`, the package `logs/` folder.
+`which`); use `sed Nq`, `echo`, `ls -R`. Logs: `sloginfo`, `/fs/ram3/bcl-boot.log`, the package `logs/` folder.
 
 ### Safety rules (learned the hard way)
 

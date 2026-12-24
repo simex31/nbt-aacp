@@ -125,22 +125,22 @@ static int endedAdd(int value) {
     components = ["aa_session", "aa_cryptor", "audio/audio_acks", "sdr_builder", "crash_handler"]
     for component in components:
         commands.append(cxx + " -c reference/src/" + component + ".cpp -o objects/" + Path(component).name + ".o")
-    commands += ["ntox86-ar rcs libnbt_aa_core.a " + " ".join("objects/" + Path(n).name + ".o" for n in components),
-                 cxx + " reference/tests/test_session_lifecycle.cpp libnbt_aa_core.a " + libs + " -o test_session",
+    commands += ["ntox86-ar rcs libbcl_core.a " + " ".join("objects/" + Path(n).name + ".o" for n in components),
+                 cxx + " reference/tests/test_session_lifecycle.cpp libbcl_core.a " + libs + " -o test_session",
                  "./test_session",
-                 cxx + " test_session_protocol.cpp libnbt_aa_core.a " + libs + " -o test_protocol",
+                 cxx + " test_session_protocol.cpp libbcl_core.a " + libs + " -o test_protocol",
                  "./test_protocol",
                  cxx + " test_tls_usb_probe.cpp tls_usb_probe.cpp reference/src/aa_cryptor.cpp " + libs + " -o test_tls_usb_probe",
                  "./test_tls_usb_probe",
-                 cxx + " test_video_capture.cpp aa_video_capture.cpp libnbt_aa_core.a " + libs + " -o test_video_capture",
+                 cxx + " test_video_capture.cpp aa_video_capture.cpp libbcl_core.a " + libs + " -o test_video_capture",
                  "./test_video_capture",
-                 "qcc -V4.4.2,gcc_ntox86 -Wall -Wextra -DNBT_AA_TLS_HANDSHAKE -c oneplus_aoa.c -o oneplus_aoa.o",
+                 "qcc -V4.4.2,gcc_ntox86 -Wall -Wextra -DBCL_TLS_HANDSHAKE -c oneplus_aoa.c -o oneplus_aoa.o",
                  cxx + " tls_usb_probe.cpp reference/src/aa_cryptor.cpp oneplus_aoa.o " + libs + " -lusbdi -o oneplus_tls",
                  "./oneplus_tls --selftest",
                  "if ./oneplus_tls --tls-handshake 0 2; then exit 1; else test $? -eq 3; fi",
                  "if ./oneplus_tls --discover 0 2; then exit 1; else test $? -eq 3; fi",
-                 "qcc -V4.4.2,gcc_ntox86 -Wall -Wextra -DNBT_AA_TLS_HANDSHAKE -DNBT_AA_CAPTURE -c oneplus_aoa.c -o oneplus_capture.o",
-                 cxx + " aa_video_capture.cpp tls_usb_probe.cpp oneplus_capture.o libnbt_aa_core.a " + libs + " -lusbdi -o oneplus_capture",
+                 "qcc -V4.4.2,gcc_ntox86 -Wall -Wextra -DBCL_TLS_HANDSHAKE -DBCL_CAPTURE -c oneplus_aoa.c -o oneplus_capture.o",
+                 cxx + " aa_video_capture.cpp tls_usb_probe.cpp oneplus_capture.o libbcl_core.a " + libs + " -lusbdi -o oneplus_capture",
                  "./oneplus_capture --selftest",
                  "if ./oneplus_capture --capture-video 0 2; then exit 1; else test $? -eq 3; fi",
                  "echo AA_SESSION_VM_TEST_OK"]
@@ -184,7 +184,7 @@ static int endedAdd(int value) {
                "vehicle_tested": False, "real_phone_handshake_tested": False}
     if passed:
         summary["artifacts_sha256"] = {}
-        for name in ["test_backend", "test_session", "test_protocol", "test_tls_usb_probe", "test_video_capture", "oneplus_capture", "oneplus_tls", "libnbt_aa_core.a"]:
+        for name in ["test_backend", "test_session", "test_protocol", "test_tls_usb_probe", "test_video_capture", "oneplus_capture", "oneplus_tls", "libbcl_core.a"]:
             run(["scp", "-O", *opts, "qnx-build:" + remote + "/" + name, str(out / name)], timeout=30)
             data = (out / name).read_bytes()
             if not name.endswith(".a") and (data[:6] != b"\x7fELF\x01\x01" or data[18:20] != b"\x03\x00"):

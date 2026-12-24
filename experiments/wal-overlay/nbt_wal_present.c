@@ -359,10 +359,10 @@ int main(int argc, char **argv)
         }
         if (!g_has_new && g_eof && idx < 0) { pthread_mutex_unlock(&g_mx); break; }
         pthread_mutex_unlock(&g_mx);
-        /* HMI page control: while /fs/ram3/nbt-aa-hidden exists (written by the Android Auto plugin page when it loses
+        /* HMI page control: while /fs/ram3/bcl-hidden exists (written by the Android Auto plugin page when it loses
          * focus) the overlay is hidden and nothing is uploaded; it comes back with the next frame once the file is gone. */
         /* debounce 300 ms: BACK pops iDrive from the hold state for a moment and the plugin puts it straight back */
-        if (access("/fs/ram3/nbt-aa-hidden", F_OK) != 0) hidden_since = 0;
+        if (access("/fs/ram3/bcl-hidden", F_OK) != 0) hidden_since = 0;
         else if (hidden_since == 0) hidden_since = now_ms();
         if (hidden_since != 0 && now_ms() - hidden_since >= 300.0) {
             if (shown) {

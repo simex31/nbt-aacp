@@ -11,6 +11,6 @@ if test ! -d $D; then echo "not installed: $D"; else
   # no rmdir on the car: only remove the directory when it is empty (rm -r would also delete unknown files)
   if test -z "`ls -A $D`"; then rm -r $D; else echo "directory not empty, left in place:"; ls -l $D; fi
 fi
-rm -f /fs/ram3/nbt-aa-hidden /fs/ram3/nbt-aa-request
+rm -f /fs/ram3/bcl-hidden /fs/ram3/bcl-request
 ls -l /var/opt/hmi/data/rw/Plugins
 echo '=== removed; gone from the menu after the next normal iDrive restart'

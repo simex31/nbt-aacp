@@ -139,10 +139,10 @@ static void on_audio(uint8_t channel, const uint8_t* pcm, size_t size, uint64_t 
     ++*(unsigned*)ctx;
 }
 static void configure_identity() {
-    setenv("NBT_AA_TLS_CERT", "lab-client.pem", 1);
-    setenv("NBT_AA_TLS_KEY", "lab-client-key.pem", 1);
-    setenv("NBT_AA_TLS_CA", "lab-ca.pem", 1);
-    setenv("NBT_AA_TLS_PEER", "qnx-aa-lab.local", 1);
+    setenv("BCL_TLS_CERT", "lab-client.pem", 1);
+    setenv("BCL_TLS_KEY", "lab-client-key.pem", 1);
+    setenv("BCL_TLS_CA", "lab-ca.pem", 1);
+    setenv("BCL_TLS_PEER", "qnx-aa-lab.local", 1);
 }
 int main() {
     alarm(90); signal(SIGPIPE, SIG_IGN); setvbuf(stdout, NULL, _IOLBF, 0);
@@ -168,7 +168,7 @@ int main() {
         expect_closed(session, fd);
     }
     int fd = begin(session);
-    unsetenv("NBT_AA_TLS_CERT");
+    unsetenv("BCL_TLS_CERT");
     send_frame(fd, 0, 3, version()); expect_closed(session, fd);
     configure_identity();
     fd = begin(session);

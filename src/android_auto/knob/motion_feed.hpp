@@ -9,7 +9,7 @@
 //   CA1 front axle (10 bytes), CA2 rear axle (6): left u16, right u16 (counters modulo 65535, FFFF invalid), a 12 bit
 //       time in 10 ms steps; 626 direction (1 byte: 1 forward, 2 reverse, 7 invalid)
 //   624 yaw rate (2): (raw - 32768) x 5 millidegrees a second, FFFF invalid; 22C reverse gear (1), only noted
-// The text (/fs/ram3/nbt-aa-motion), one record a line, times CLOCK_MONOTONIC ms, the last 1.5 s (and the
+// The text (/fs/ram3/bcl-motion), one record a line, times CLOCK_MONOTONIC ms, the last 1.5 s (and the
 // last direction however old), the oldest first:
 //   f / r <ms> <left> <right>   d <ms> <direction>   y <ms> <millidegrees a second>
 // Every message comes once per receiver, some far more often than needed: at most one of a kind every kEveryMs.

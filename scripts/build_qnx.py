@@ -425,21 +425,21 @@ def compile_all(b, work, out, hmi_libs):
     b.section("Mbed TLS 3.6.7 static libraries (a few minutes)")
     mbedtls(b)
 
-    b.section("NBT-AAD core: libnbt_aa_core.a")
+    b.section("NBT-AAD core: libbcl_core.a")
     core = w / "core"
     core.mkdir(exist_ok=True)
     b.must_all([(b.cxx(*aainc, "-c", "reference/src/%s.cpp" % c, "-o", "core/%s.o" % c.split("/")[-1]), w)
                 for c in ("aa_session", "aa_cryptor", "audio/audio_acks", "sdr_builder", "crash_handler")])
     core_objects = ["core/%s.o" % n for n in ("aa_session", "aa_cryptor", "audio_acks", "sdr_builder",
                                               "crash_handler")]
-    b.must([b.ar, "rcs", "libnbt_aa_core.a", *core_objects], w)
+    b.must([b.ar, "rcs", "libbcl_core.a", *core_objects], w)
 
     b.section("oneplus_native (USB/AOA + TLS + Android Auto session)")
-    b.must(b.cc("-Wall", "-Wextra", "-DNBT_AA_TLS_HANDSHAKE", "-DNBT_AA_CAPTURE", "-c", "oneplus_aoa.c",
+    b.must(b.cc("-Wall", "-Wextra", "-DBCL_TLS_HANDSHAKE", "-DBCL_CAPTURE", "-c", "oneplus_aoa.c",
                 "-o", (w / "oneplus_aoa.o").as_posix()), a)
     b.must(b.cxx(*aainc, "aa_video_capture.cpp", "aa_media_out.cpp", "aa_mic.cpp", "tls_usb_probe.cpp",
                  (w / "oneplus_aoa.o").as_posix(), (w / "core/aa_cryptor.o").as_posix(),
-                 (w / "libnbt_aa_core.a").as_posix(), *tlslibs, "-lsocket", "-lm", "-lusbdi",
+                 (w / "libbcl_core.a").as_posix(), *tlslibs, "-lsocket", "-lm", "-lusbdi",
                  "-o", o("oneplus_native")), a)
 
     b.section("native_service, accessory_window")

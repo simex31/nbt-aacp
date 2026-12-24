@@ -17,9 +17,9 @@
  * Record OVL_OP payload: u32 seq, visible, i32 x, y, u32 w, h, then the pixels.
  *
  * The phone's picture from ChairPlay (overlay_host.c): every PHONE_POLL loops the thread works out what the car's
- * nbt_decoder would show, as it reads it: a session (/fs/ram3/nbt-aa-state "state=running"), our page on screen
- * (no /fs/ram3/nbt-aa-hidden, once the plugin has written it) and the window of the Layout setting (mini-screen 1200 wide at x 40, split800 800 wide,
- * else 1280), and whether that window is behind iDrive's (/fs/ram3/nbt-aa-behind: visible 2), and sends it as record PHONE_OP (u32 visible, i32 x, y, u32 w, h) when it changes. And it reads the
+ * nbt_decoder would show, as it reads it: a session (/fs/ram3/bcl-state "state=running"), our page on screen
+ * (no /fs/ram3/bcl-hidden, once the plugin has written it) and the window of the Layout setting (mini-screen 1200 wide at x 40, split800 800 wide,
+ * else 1280), and whether that window is behind iDrive's (/fs/ram3/bcl-behind: visible 2), and sends it as record PHONE_OP (u32 visible, i32 x, y, u32 w, h) when it changes. And it reads the
  * lines nbt_knob writes for the session (INPUT_FIFO, "R 65536 <delta>" / "K <keycode> <1|0>", made here: the emulator
  * runs no session program) and sends each as record INPUT_OP (its bytes, no newline).
  */
@@ -39,7 +39,7 @@ NBT_IMPORT int mkfifo(const char *path, unsigned mode);
 #define INPUT_OP 202u
 #define PHONE_POLL 7u          /* loops: about 100 ms */
 #define INPUT_RETRY 70u        /* loops between attempts to make / open the FIFO: about 1 s */
-#define INPUT_DIR "/fs/ram3/nbt-aa-native"
+#define INPUT_DIR "/fs/ram3/bcl-native"
 #define INPUT_FIFO INPUT_DIR "/input.fifo"
 #define RT_DIR "/var/opt/hmi/data/rw/BimmerConnectLiteRT"
 #define Q_O_RDWR 2             /* QNX <fcntl.h> */
@@ -87,7 +87,7 @@ static int exists(const char *path)
 static int state_running(void)
 {
     char b[200];
-    int fd = open("/fs/ram3/nbt-aa-state", 0);
+    int fd = open("/fs/ram3/bcl-state", 0);
     if (fd < 0) return 0;
     int n = read(fd, b, sizeof b - 1);
     close(fd);
@@ -111,9 +111,9 @@ static void phone_poll(void)
     /* the emulator's session "runs" from the start; in the car the plugin has written the flag (on its start)
      * before any session: so nothing until it has been there once */
     static int plugin;
-    const int hidden = exists("/fs/ram3/nbt-aa-hidden");
+    const int hidden = exists("/fs/ram3/bcl-hidden");
     plugin |= hidden;
-    const int behind = exists("/fs/ram3/nbt-aa-behind");
+    const int behind = exists("/fs/ram3/bcl-behind");
     int32_t now[5] = {!plugin || (hidden && !behind) || !state_running() ? 0 : behind ? 2 : 1, x, 0, w, 480};
     int same = 1;
     for (int i = 0; i < 5; i++) same &= now[i] == last[i];

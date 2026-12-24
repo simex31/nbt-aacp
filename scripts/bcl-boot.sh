@@ -9,12 +9,12 @@
 # Disable everything: touch /var/opt/hmi/data/rw/BimmerConnectLiteRT/disabled (the loader then loads no plugin either)
 P=/var/opt/hmi/data/rw/BimmerConnectLiteRT
 case $0 in */*) S=${0%/*} ;; *) S=. ;; esac
-R=/fs/ram3/nbt-aa-native
-LOG=/fs/ram3/nbt-aa-boot.log
+R=/fs/ram3/bcl-native
+LOG=/fs/ram3/bcl-boot.log
 exec >> $LOG 2>&1
 echo "=== boot.sh `date` (programs from $S)"
 # the version in use first (user 2026-12-07: every log says what is being debugged); native_service puts it at the top
-# of each program's log too (NBT_AA_VERSION, NBT_AA_SLOT below)
+# of each program's log too (BCL_VERSION, BCL_SLOT below)
 V=`sed 1q $S/version 2>/dev/null`
 echo "version ${V:-unknown} (${S##*/})"
 # first (2026-12-06): disabled starts nothing, not even the shim's link for natp below
@@ -83,7 +83,7 @@ for f in native_service oneplus_native nbt_knob accessory_window; do
 done
 cp $S/cert.pem $S/key.pem $S/ca.pem $R/ && chmod 600 $R/*.pem
 # No gate (user 2026-11-12): a phone that is ours is taken at once, the session runs in the background and the picture
-# stays hidden (/fs/ram3/nbt-aa-hidden) until the Android Auto page is opened. Which phones are ours: the ticks of
+# stays hidden (/fs/ram3/bcl-hidden) until the Android Auto page is opened. Which phones are ours: the ticks of
 # Settings > Connections (owner 2026-12-21; "Connect automatically", gate-on, is gone): $P/usb/<id>.on for USB;
 # every other phone stays the car's (native_service learns it into $P/usb). Wired only: no wireless ticks ($P/bt).
 mkdir -p $P/usb
@@ -142,7 +142,7 @@ fi
 echo "picture mode $MODE, dpi $DPI"
 # Android Auto's DPI as native_service starts with it: Advanced > Android Auto DPI (user 2026-12-08) shows it while the
 # package has no interface-dpi; native_service takes that file before every session (nbt_native_service.c)
-echo $DPI > /fs/ram3/nbt-aa-dpi-boot
+echo $DPI > /fs/ram3/bcl-dpi-boot
 # Diagnostic logs on PERSISTENT storage (car 2026-11-07: after an Android Auto drop-out SSH only worked again after a
 # restart, and the RAM logs were gone). This start's set in logs, the one before kept as logs.prev; turned over here,
 # before native_service starts, so that persistent logging (below) writes into this start's folder.
@@ -153,20 +153,20 @@ mkdir -p $L
 # Persistent logging (Advanced > Logging, user 2026-12-07; session-logs in the package, off by default): the session
 # programs' logs (nbt_carplay, nbt_decoder, oneplus_native, ...) and native.log are written straight into $L instead
 # of RAM, line by line, so they reach a crash or a sudden restart (car 2026-12-07: a graphics driver crash restarted
-# the head unit and the session's logs were gone with the RAM). native_service writes them there (NBT_AA_LOG_DIR) and
-# keeps logs + logs.prev under 20 MB. Decided per service start: /fs/ram3/nbt-aa-logging tells the Logging page.
+# the head unit and the session's logs were gone with the RAM). native_service writes them there (BCL_LOG_DIR) and
+# keeps logs + logs.prev under 20 MB. Decided per service start: /fs/ram3/bcl-logging tells the Logging page.
 # Off: only the copies below, taken when the service's state changes.
 NL=$R/native.log
-unset NBT_AA_LOG_DIR
+unset BCL_LOG_DIR
 if test -e $P/session-logs; then
-  export NBT_AA_LOG_DIR=$L
+  export BCL_LOG_DIR=$L
   NL=$L/native.log
-  echo on > /fs/ram3/nbt-aa-logging
+  echo on > /fs/ram3/bcl-logging
   echo "persistent logging: on ($L)"
 else
-  rm -f /fs/ram3/nbt-aa-logging
+  rm -f /fs/ram3/bcl-logging
 fi
-export NBT_AA_VERSION="${V:-unknown}" NBT_AA_SLOT="${S##*/}"
+export BCL_VERSION="${V:-unknown}" BCL_SLOT="${S##*/}"
 # Features > "Use the car's GPS in CarPlay / Android Auto" (car-gps-on; Rainer Tok's): nbt_carplay offers the iPhone the
 # car's position (docs/CARPLAY.md), nbt_knob listens for the wheels; the Android Auto session declares the LOCATION sensor
 # and sends the car's position (patches/nbt-aad-zz-sensor-gps.patch); decided at boot, as the plugin subscribes to the
@@ -207,17 +207,17 @@ fi
 # With Logging on (session-logs; wired only: not otherwise, as it looks at the state every 5 s for the whole drive and
 # scans the system log at each change): copies into $L whenever the public state changes (connecting, running,
 # draining, ...), so the flash sees a few small writes per session. The session programs' own logs are in $L already
-# (NBT_AA_LOG_DIR); without Logging they stay in RAM, where the installer's "save logs" takes them.
-if test -n "$NBT_AA_LOG_DIR"; then
+# (BCL_LOG_DIR); without Logging they stay in RAM, where the installer's "save logs" takes them.
+if test -n "$BCL_LOG_DIR"; then
 (
   last=''
   while test -e $R/service.lock -o -z "$last"; do
-    s=`cat /fs/ram3/nbt-aa-state 2>/dev/null | tr '\n' ' '`
+    s=`cat /fs/ram3/bcl-state 2>/dev/null | tr '\n' ' '`
     if test "$s" != "$last"; then
       last="$s"
       echo "`date +%T` $s" >> $L/states.txt
-      cp /fs/ram3/nbt-aa-boot.log $L/ 2>/dev/null
-      tail -1000 /fs/ram3/nbt-aa-plugin.log > $L/nbt-aa-plugin.log 2>/dev/null
+      cp /fs/ram3/bcl-boot.log $L/ 2>/dev/null
+      tail -1000 /fs/ram3/bcl-plugin.log > $L/bcl-plugin.log 2>/dev/null
       tail -200 $R/knob.log > $L/knob-tail.log 2>/dev/null
       tail -100 /fs/ram3/nbt-cluster.log > $L/cluster-tail.log 2>/dev/null
       sloginfo 2>/dev/null | grep -e DisplayManagerScreen -e nvideocapture -e 'WindowVisible' -e 'zorder' -e 'NVRM' -e watchdog -e nme -e Nme -e NME -e udio | tail -60 > $L/slog-tail.txt

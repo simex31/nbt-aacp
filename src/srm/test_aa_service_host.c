@@ -8,7 +8,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define ROOT "/tmp/nbt-aa-svc-host-test"
+#define ROOT "/tmp/bcl-svc-host-test"
 #define AA_SVC_DIR ROOT "/var/opt/hmi/data/rw/BimmerConnectLiteUpdate"
 #define AA_SVC_REQUEST AA_SVC_DIR "/request"
 #define AA_SVC_RT ROOT "/var/opt/hmi/data/rw/BimmerConnectLiteRT"
