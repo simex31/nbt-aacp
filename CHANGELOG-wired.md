@@ -91,3 +91,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   compiler's overflow warning. The cluster's host stream test gives byte-identical output.
 - The signal handlers of nbt_knob, nbt_cluster and nbt_key have C linkage (`extern "C"`), as the C++ standard before
   C++17 asks of a function given to `signal()`. They still only set the stop flag; nothing changes at runtime.
+- cp_net_lwip.c: an IPv4 peer's address (`from_sockaddr`) is copied into a `sockaddr_in` instead of being read through
+  a cast pointer, which broke C's strict aliasing rule. **If this causes trouble:** wired CarPlay uses IPv6 only, so
+  this code should never run. If it ever does and goes wrong, IPv4 peers show the wrong address or port in
+  nbt_carplay's log, and replies to them get lost. A failed connection to the iPhone on the cable points elsewhere.
+  Revert the commit "copy the IPv4 socket address instead of casting" to undo it. Host-checked: a mapped IPv4 address
+  and port come out right, and the NCM test (IPv6 neighbour discovery, 2 MB over TCP, UDP) passes.

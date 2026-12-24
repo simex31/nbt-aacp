@@ -32,10 +32,15 @@ static void from_sockaddr(const struct sockaddr_in6* a, struct net_addr* out)
 {
     memset(out, 0, sizeof(*out));
     if (a->sin6_family == AF_INET) {
-        const struct sockaddr_in* a4 = (const struct sockaddr_in*)(const void*)a;
+        /* copied, not cast (wired-only, 2026-12-24): reading a sockaddr_in6 through a sockaddr_in pointer breaks C's
+         * aliasing rule, which -O2 lets gcc assume. Only an IPv4 peer comes here, and wired CarPlay has none (IPv6
+         * link-local only). Should IPv4 peers ever show wrong addresses or ports in the log, look at this change
+         * first (CHANGELOG-wired.md). */
+        struct sockaddr_in a4;
+        memcpy(&a4, a, sizeof(a4));
         out->ip[10] = out->ip[11] = 0xff;
-        memcpy(out->ip + 12, &a4->sin_addr, 4);
-        out->port = lwip_ntohs(a4->sin_port);
+        memcpy(out->ip + 12, &a4.sin_addr, 4);
+        out->port = lwip_ntohs(a4.sin_port);
         return;
     }
     memcpy(out->ip, &a->sin6_addr, 16);
