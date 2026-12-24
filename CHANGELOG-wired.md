@@ -65,3 +65,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - CarPlay's picture: each frame is decrypted where it arrived, so the third frame-sized buffer is gone too. Together
   with the line above, cp_screen keeps one buffer of the largest frame instead of four of its size. The AirPlay host
   test still gets exactly the bytes it sent.
+- Dead code out: cp_usb.c's NCM lookup for the bridge board (`find_ncm`, called by nothing) and nbt_devices.h's
+  Bluetooth tick helpers for the wireless page (`nbt_bt_hex`, `nbt_bt_hex6`, `nbt_bt_on`, `nbt_bt_any`), with their
+  host checks. "Reset" still removes an older install's `bt` folder.

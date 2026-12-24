@@ -9,10 +9,9 @@
  *   usb/<id>        a USB device seen once. Line 1: its name (UTF-8, may be empty); line 2: "iphone", "android" or
  *                   empty. Written by native_service only (tmp file + rename).
  *   usb/<id>.on     ticked in the menu: CarPlay / Android Auto over USB with it. Without it the device is the car's.
- *   bt/<addr>.on    an older install's wireless tick (12 lowercase hex digits); no menu writes it in this build, and
- *                   "Reset" removes the folder. nbt_knob still reads it (btTicked), so a leftover tick keeps that
- *                   dormant path as it was.
- * The ticks are the menu's (plugin, web page); nothing here writes them. */
+ *   bt/<addr>.on    an older install's wireless tick; nothing reads or writes it in this build, and "Reset" removes
+ *                   the folder.
+ * The ticks are the menu's (plugin); nothing here writes them. */
 #ifndef NBT_DEVICES_H
 #define NBT_DEVICES_H
 
@@ -25,7 +24,6 @@
 
 #define NBT_DEV_DIR "/var/opt/hmi/data/rw/NbtAndroidAutoRT"
 #define NBT_USB_DIR NBT_DEV_DIR "/usb"
-#define NBT_BT_DIR NBT_DEV_DIR "/bt"
 #define NBT_USB_ID_MAX 64
 #define NBT_NAME_MAX 64
 
@@ -133,58 +131,6 @@ static inline int nbt_usb_write(const char* dir, const char* id, const char* nam
         return -1;
     }
     return 1;
-}
-
-/* a Bluetooth address as text ("AA:BB:CC:DD:EE:FF", "aa-bb-...", "aabbccddeeff") as 12 lowercase hex digits:
- * 0, or -1 when it is none. out: 13 bytes */
-static inline int nbt_bt_hex(const char* text, char* out)
-{
-    int n = 0;
-    for (; text && *text; ++text) {
-        const unsigned char c = (unsigned char)*text;
-        if (c == ':' || c == '-' || c == ' ' || c == '\r' || c == '\n' || c == '\t')
-            continue;
-        if (!isxdigit(c) || n >= 12)
-            return -1;
-        out[n++] = (char)tolower(c);
-    }
-    out[n] = 0;
-    return n == 12 ? 0 : -1;
-}
-
-static inline void nbt_bt_hex6(const unsigned char a[6], char* out)
-{
-    snprintf(out, 13, "%02x%02x%02x%02x%02x%02x", a[0], a[1], a[2], a[3], a[4], a[5]);
-}
-
-/* bt/<addr>.on: wireless is allowed for that phone (addr: 12 lowercase hex digits) */
-static inline int nbt_bt_on(const char* dir, const char* addr)
-{
-    char p[256];
-    snprintf(p, sizeof(p), "%s/%s.on", dir, addr);
-    return access(p, F_OK) == 0;
-}
-
-/* at least one phone is ticked for wireless */
-static inline int nbt_bt_any(const char* dir)
-{
-    DIR* d = opendir(dir);
-    struct dirent* e;
-    int any = 0;
-    char a[13];
-    if (!d)
-        return 0;
-    while (!any && (e = readdir(d)) != 0) {
-        const size_t n = strlen(e->d_name);
-        char t[16];
-        if (n != 15 || strcmp(e->d_name + 12, ".on"))
-            continue;
-        memcpy(t, e->d_name, 12);
-        t[12] = 0;
-        any = nbt_bt_hex(t, a) == 0;
-    }
-    closedir(d);
-    return any;
 }
 
 /* the text between <tag> and </tag> of the car's info.xml for an iPod / iPhone (/fs/ipod0/.FS_info./info.xml, car

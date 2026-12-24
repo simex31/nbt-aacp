@@ -342,34 +342,6 @@ static int find_carplay(struct usb* u, struct usbd_device* dev)
     return found ? 0 : -1;
 }
 
-/* the bridge board: the first configuration with an NCM function, its control and data interfaces */
-static int find_ncm(struct usb* u, struct usbd_device* dev)
-{
-    struct usbd_desc_node* node;
-    unsigned cfg, ifc;
-    for (cfg = 1; cfg <= 4; ++cfg) {
-        unsigned ctrl = 99, data = 99;
-        if (!usbd_configuration_descriptor(dev, (unsigned char)cfg, &node))
-            continue;
-        for (ifc = 0; ifc < 8; ++ifc) {
-            usbd_interface_descriptor_t* i = usbd_interface_descriptor(dev, (unsigned char)cfg, (unsigned char)ifc, 0, &node);
-            if (!i)
-                continue;
-            if (i->bInterfaceClass == 0x02 && i->bInterfaceSubClass == 0x0d && ctrl == 99)
-                ctrl = ifc;
-            if (i->bInterfaceClass == 0x0a && ctrl != 99 && data == 99 && ifc == ctrl + 1)
-                data = ifc;
-        }
-        if (ctrl != 99 && data != 99) {
-            u->cfg = cfg;
-            u->ncm_ctrl = ctrl;
-            u->ncm_data = data;
-            return 0;
-        }
-    }
-    return -1;
-}
-
 /* the bulk endpoints of an interface's alternate setting into p_in / p_out */
 static int open_bulk(struct usbd_device* dev, unsigned cfg, unsigned ifc, unsigned alt, struct usb_pipe* p_in,
                      struct usb_pipe* p_out, unsigned size)

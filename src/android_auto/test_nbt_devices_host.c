@@ -29,9 +29,8 @@ static void touch(const char* path)
 
 int main(void)
 {
-    char id[NBT_USB_ID_MAX + 1], name[NBT_NAME_MAX + 1], kind[16], a[13], text[512], long_name[200];
+    char id[NBT_USB_ID_MAX + 1], name[NBT_NAME_MAX + 1], kind[16], text[512], long_name[200];
     const char* dir = "/tmp/nbt-tests/devices";
-    const char* bt = "/tmp/nbt-tests/devices/bt";
     size_t n;
 
     mkdir("/tmp/nbt-tests", 0755);
@@ -78,17 +77,6 @@ int main(void)
         memcpy(long_name + 1 + 2 * n, "\xc3\xa9", 2);
     nbt_name_clean(long_name);
     check("name: never half a character", strlen(long_name) == 63);
-
-    check("bt: with colons", !nbt_bt_hex("02:11:22:AA:bb:0C", a) && !strcmp(a, "021122aabb0c"));
-    check("bt: plain", !nbt_bt_hex("021122AABB0C\n", a) && !strcmp(a, "021122aabb0c"));
-    check("bt: not an address", nbt_bt_hex("02:11:22:AA:bb", a) < 0 && nbt_bt_hex("02:11:22:AA:bb:0C:0D", a) < 0 &&
-                                    nbt_bt_hex("no address at all", a) < 0);
-    check("bt: nothing ticked (no folder)", !nbt_bt_any(bt) && !nbt_bt_on(bt, "021122aabb0c"));
-    mkdir(bt, 0755);
-    touch("/tmp/nbt-tests/devices/bt/readme.on");
-    check("bt: another file is no tick", !nbt_bt_any(bt));
-    touch("/tmp/nbt-tests/devices/bt/021122aabb0c.on");
-    check("bt: ticked", nbt_bt_any(bt) && nbt_bt_on(bt, "021122aabb0c") && !nbt_bt_on(bt, "021122aabb0d"));
 
     check("xml: name and serial", !nbt_xml_text("<info><media><name>Tom &amp; Co&apos;s</name></media><usb><serno>00AB</serno>"
                                                 "</usb></info>", "name", text, sizeof(text)) && !strcmp(text, "Tom & Co's") &&
