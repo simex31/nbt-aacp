@@ -135,8 +135,9 @@ static void* nv_method(void* obj, int index) { return (*(void***)obj)[index]; }
 
 /* nv_lock / nv_unlock bracket the libnmsdk INvVideo calls. They serialized them with the speed sign reader's surface
  * readback (NVVAVideoSurfaceGetBits, car 2026-12-16: unlocked concurrent GetBits wedged VideoRenderFrame), which the
- * wired-only branch no longer has (2026-12-24); with one caller at a time they are no-ops, kept as the marks of where
- * a second reader would have to lock. */
+ * wired-only branch no longer has (2026-12-24). The main, display and notice threads still call INvVideo at the same
+ * time; libnmsdk queues every call to its own worker thread (see the top of this file), so they are no-ops, kept as
+ * the marks of where a readback would have to lock again. */
 static inline int nv_lock(void) { return 0; }
 static inline void nv_unlock(int locked) { (void)locked; }
 
@@ -395,7 +396,6 @@ static void sub_mixer(int w, int h, int buf_w, int out_h);
 static void vol_base(int muted, int type);
 static void display_pause(void);
 static void display_resume(void);
-static void display_sync(void);
 
 /* the stream, sized like the first picture: decoder 0 = pictures from VideoFrame, DECODER_H264 = from VideoDecode;
  * source = the part of the picture shown, destination = where it goes in the stream's buffers (both 0 = the whole
@@ -2600,7 +2600,6 @@ static void notice_apply(long long now)
         g_notice.drawn_state = g_notice.state;
         g_notice.drawn_secs = secs;
         g_notice.drawn_look = look;
-        g_notice.vol_in = g_sub.vol_in;
         sub_commit();
         if (g_notice.on)
             notice_window(1, 1);
@@ -2697,21 +2696,6 @@ static void display_resume(void)
     if (!g_display_started)
         return;
     pthread_mutex_lock(&g_box.lock);
-    g_box.pause_req = 0;
-    pthread_cond_broadcast(&g_box.posted);
-    pthread_mutex_unlock(&g_box.lock);
-}
-
-/* barrier: wait once for display_thread to finish any in-flight car_present_surface() without clearing have/fresh */
-static void display_sync(void)
-{
-    if (!g_display_started)
-        return;
-    pthread_mutex_lock(&g_box.lock);
-    g_box.pause_req = 1;
-    pthread_cond_broadcast(&g_box.posted);
-    while (!g_box.paused && !g_quit)
-        pthread_cond_wait(&g_box.state, &g_box.lock);
     g_box.pause_req = 0;
     pthread_cond_broadcast(&g_box.posted);
     pthread_mutex_unlock(&g_box.lock);

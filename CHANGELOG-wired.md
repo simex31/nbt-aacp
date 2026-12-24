@@ -113,3 +113,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   `screen_last_message` with the time it kept for each screen message, and `net_addr_v4`, `net_addr_get_v4`,
   `net_set_ttl` and `net_tcp_connect` in both network layers. Host-checked: the AirPlay test (byte-exact dumps) and
   the NCM test pass.
+- nbt_decoder: `display_sync` (its one caller was the speed sign reader) and a volume-popup flag that was written but
+  never read are removed, so a full compile has no unused-function warning. Two comments now say what is true: the no-
+  op video locks are safe because the car's video library queues every call to its own thread (not because there is
+  one caller at a time), and `nbt_decoder_shared.h` says cp_screen.c only writes the keep-alive.

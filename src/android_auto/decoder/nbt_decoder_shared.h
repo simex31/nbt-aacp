@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Valentin Radu. GNU GPL version 3 with the additional permission in NOTICE.md (GPLv3 parts). */
-/* nbt_decoder_shared.h: what nbt_decoder.c and cp_screen.c both read or write: the car's gear and parking assistant
- * files (the camera) and CarPlay's keep-alive in nbt_decoder's FIFO. Until 2026-12-24 this was part of
+/* nbt_decoder_shared.h: CarPlay's keep-alive in nbt_decoder's FIFO (CP_ALIVE, written by cp_screen.c), and the car's
+ * gear and parking assistant files (the camera), which only nbt_decoder.c reads. Until 2026-12-24 this was part of
  * nbt_sn_readback.h, with the speed sign reader that the wired-only branch no longer has. */
 #ifndef NBT_DECODER_SHARED_H
 #define NBT_DECODER_SHARED_H

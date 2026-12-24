@@ -68,7 +68,6 @@ static struct {
     int secs;            /* the number in the box */
     int x, y, w, h;      /* the box in the frame (and on the display) as last drawn */
     int drawn_state, drawn_secs, drawn_look;   /* nbt_decoder: what is in the subpicture */
-    int vol_in;          /* nbt_decoder: the volume popup's state when the box was last put (it overlaps the box) */
     int on;              /* nbt_decoder: our window is placed for the box alone */
     const char* why;     /* nbt_decoder: why it is not shown, logged once */
     /* notice_font_load: */
