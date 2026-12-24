@@ -54,3 +54,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   them. The web page's microphone and sound copies in CarPlay and Android Auto (`mic_tap.h`, `sound_tap.h`) went with
   it. Installing and debugging use the car's own SSH, as before. A new host test (`src/idrive/test_settings_host.cpp`)
   checks the settings list against the menu, which the web server's test used to cover.
+- nbt_knob no longer looks for the web page's steering wheel keys (`/fs/ram3/nbt-aa-wheel`, checked in every pass of
+  its main loop) and no longer writes the cluster list's copy for the web page's live view (`/fs/ram3/nbt-cluster-list`,
+  at each list, move or close). The cluster lists now always close with the HMI's, as they did when no web page was
+  used. nbt_cluster's scene file stays: the emulator's guidance feed compares builds with it.
