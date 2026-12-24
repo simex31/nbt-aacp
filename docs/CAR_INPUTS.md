@@ -51,13 +51,13 @@ wider than it looks so that nothing covers it). `decoder.cpbar` in the package o
 
 **In the car** (CarPlay on screen, parked):
 
-1. iDrive: Settings > Display > Overlay: tick "Show frame rate" and "Show overlay on the left side". The frame rate box now sits
-   at the dock's edge (140 px from the driver's side).
+1. iDrive: Settings > Display > Overlay: pick the trip box and tick "Show overlay on the left side". The trip box now sits
+   next to the dock, overlapping it by 33 px on purpose (`ALT_TRIP_INTO_BAR`), so its edge is 107 px from the driver's side.
 2. Try a width, e.g. 120 (the box moves within a second):
 ```
 %CAR% "echo 120 > /var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.cpbar"
 ```
-3. Repeat step 2 with other numbers until the box's edge just touches the dock's edge without covering it. Then the
+3. Repeat step 2 with other numbers until the box's edge sits 33 px inside the dock. Then the
    log line with the places:
 ```
 %CAR% "grep overlays: /fs/ram3/bcl-native/nbt_decoder-*.log"
@@ -76,12 +76,12 @@ or a photo of the screen with the box at a known width.
 
 **In the car** (Android Auto on screen, parked):
 
-1. iDrive: Settings > Display > Overlay: tick "Show frame rate" and "Show overlay on the left side".
+1. iDrive: Settings > Display > Overlay: pick the trip box and tick "Show overlay on the left side".
 2. Try a width, e.g. 90:
 ```
 %CAR% "echo 90 > /var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.aabar"
 ```
-3. Repeat step 2 until the box just clears the rail; then:
+3. Repeat step 2 until the box's edge sits 33 px inside the rail; then:
 ```
 %CAR% "grep overlays: /fs/ram3/bcl-native/nbt_decoder-*.log"
 ```

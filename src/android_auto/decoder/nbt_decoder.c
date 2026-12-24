@@ -247,11 +247,6 @@ static struct {
     unsigned long total;
 } g_stat;
 
-/* pictures shown since the start (repeats not counted) and decoded stream size, for the frame rate overlay
- * (decoder.showfps); under g_box.lock */
-static unsigned long g_fps_shown;
-static int g_fps_w, g_fps_h;
-
 static AVCodecContext* g_dec;
 static AVFrame* g_frame;
 
@@ -571,10 +566,8 @@ static void car_present_surface(const struct picture* p, int repeat)
         ++g_stat.present_errors;
     else if (repeat)
         ++g_stat.repeated;
-    else {
+    else
         ++g_stat.shown;
-        ++g_fps_shown;
-    }
     g_stat.upload_us += dt;
     if (dt > g_stat.upload_max)
         g_stat.upload_max = dt;
@@ -622,10 +615,8 @@ static void car_present(const struct picture* p, int repeat)
         ++g_stat.present_errors;
     else if (repeat)
         ++g_stat.repeated;
-    else {
+    else
         ++g_stat.shown;
-        ++g_fps_shown;
-    }
     g_stat.upload_us += dt;
     if (dt > g_stat.upload_max)
         g_stat.upload_max = dt;
@@ -1152,7 +1143,6 @@ static struct {
     int dirty;    /* the box composed since it was last put into the frame */
     int box_in;   /* the box is in the frame */
     int vol_in;   /* the volume popup is in the frame */
-    int fps_in;   /* the frame rate overlay is in the frame */
     int notice_in;/* the stability notice is in the frame */
     int live;     /* the frame is in the mixer (uploaded, not aborted) */
     int upload;   /* the frame changed */
@@ -1173,22 +1163,11 @@ static struct {
     unsigned shown;    /* how many times, for the log */
 } g_vol = {-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-/* the frame rate overlay's state (fps_policy) */
-enum { FPS_W = 232, FPS_H = 34, FPS_X = 12, FPS_Y = 12, FPS_RADIUS = 8 };
-static struct {
-    int on;               /* decoder.showfps */
-    int value;            /* the number in the frame, -1 none */
-    int w, h;             /* the resolution in the frame */
-    unsigned long last;   /* g_fps_shown at the last second */
-    long long at;
-} g_fps = {0, -1, 0, 0, 0, 0};
-
 /* ---- where the overlays go (2026-12-03, not car-tested) ----
  * CarPlay's dock and Android Auto's rail, the phone's navigation bar, run down the driver's side of the picture
  * (/fs/ram3/bcl-drive-side, written by native_service: "left" or "right"; none = left). Every overlay drawn into
- * the subpicture (the trip box, the volume popup, the frame rate box) stays clear of it:
- *   the volume popup centred as before, pushed past the bar only if it would reach it; the frame rate box in the top
- *     corner, past the bar's width when the bar is on its side
+ * the subpicture (the trip box, the volume popup) stays clear of it:
+ *   the volume popup centred as before, pushed past the bar only if it would reach it
  *   the trip box (user 2026-12-06: "Trip / Vehicle overlay: Right / Left" in Advanced, decoder.altoverlay in the
  *     package, none = right; the side is the driver's choice, the steering wheel's side does not move it): at the right
  *     or left edge as always; when the bar runs down that side, next to it instead, ALT_TRIP_INTO_BAR px into the bar's
@@ -1401,11 +1380,7 @@ static void panel_open(void)
     g_panel.ok = 0;
     g_panel.shown = 0;
     g_sub_live = g_sub_failed = 0;
-    g_sub.box_in = g_sub.vol_in = g_sub.fps_in = g_sub.notice_in = g_sub.live = g_sub.upload = 0;
-    g_fps.on = 0;
-    g_fps.at = 0;
-    g_fps.value = -1;
-    g_fps.w = g_fps.h = 0;
+    g_sub.box_in = g_sub.vol_in = g_sub.notice_in = g_sub.live = g_sub.upload = 0;
     g_vol.seq = -1;
     if (g_opt.width < PANEL_X + PANEL_W) {
         say("panel: window only %d wide (split screen), no box", g_opt.width);
@@ -1489,7 +1464,7 @@ static void sub_commit(void)
     if (!g_sub.upload)
         return;
     g_sub.upload = 0;
-    if (!g_sub.box_in && !g_sub.vol_in && !g_sub.fps_in && !g_sub.notice_in) {
+    if (!g_sub.box_in && !g_sub.vol_in && !g_sub.notice_in) {
         if (g_sub.live) {
             g_sub.live = g_sub_live = 0;
             const int nvl = nv_lock();
@@ -2145,118 +2120,6 @@ static void vol_policy(long long now)
     }
 }
 
-/* ---- the frame rate overlay (user 2026-11-27, "Show frame rate" in iDrive's Advanced settings) ----
- * decoder.showfps in the package: a small box in the top corner away from the phone's navigation bar, or past it
- * (fps_x, g_lay), with the pictures shown in the last second
- * (repeats of the last picture not counted), updated every second. Off: nothing is drawn or uploaded, only the flag is
- * looked at once a second (settings_poll). Same subpicture as the box (full width only): opaque black (user 2026-11-27: readable over any picture), the
- * volume popup's outline and text colours. */
-static uint8_t g_fps_px[FPS_W * FPS_H];
-
-/* coverage (of 16, 4 x 4 samples) of a w x h rectangle with corners of radius r, inset px inside it */
-static int round_cover(int col, int row, int w, int h, double r0, double inset)
-{
-    int in = 0;
-    const double r = r0 - inset;
-    for (int sy = 0; sy < 4; ++sy)
-        for (int sx = 0; sx < 4; ++sx) {
-            const double x = col + (sx + 0.5) / 4, y = row + (sy + 0.5) / 4;
-            if (x < inset || y < inset || x > w - inset || y > h - inset)
-                continue;
-            const double cx = x < r0 ? r0 : x > w - r0 ? w - r0 : x;
-            const double cy = y < r0 ? r0 : y > h - r0 ? h - r0 : y;
-            in += (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r;
-        }
-    return in;
-}
-
-static void fps_draw(int value, int w, int h)
-{
-    char text[32];
-    if (w > 0 && h > 0)
-        snprintf(text, sizeof(text), "%dx%d  %d fps", w, h, value);
-    else
-        snprintf(text, sizeof(text), "%d fps", value);
-    static uint8_t cov[FPS_W * FPS_H];
-    memset(cov, 0, sizeof(cov));
-    int x = 0;
-    for (const char* t = text; *t; ++t)
-        x += panel_glyphs[panel_glyph((unsigned char)*t)].advance;
-    x = (FPS_W - x) / 2;
-    const int top = (FPS_H - PANEL_FONT_HEIGHT) / 2;
-    for (const char* t = text; *t; ++t) {
-        const int g = panel_glyph((unsigned char)*t);
-        const unsigned char* bits = panel_bits + panel_glyphs[g].offset;
-        const int gw = panel_glyphs[g].width, gx = x + panel_glyphs[g].left;
-        for (int row = 0; row < PANEL_FONT_HEIGHT; ++row)
-            for (int col = 0; col < gw; ++col) {
-                const int px = gx + col, py = top + row;
-                if (px >= 0 && px < FPS_W && py >= 0 && py < FPS_H && bits[row * gw + col] > cov[py * FPS_W + px])
-                    cov[py * FPS_W + px] = bits[row * gw + col];
-            }
-        x += panel_glyphs[g].advance;
-    }
-    /* its corners opaque black (palette 0); while the stability notice has given entry 0 its text colour, near-black
-     * VOL_TRACK instead */
-    const int corner = g_notice_colour ? VOL_TRACK : 0;
-    for (int row = 0; row < FPS_H; ++row)
-        for (int col = 0; col < FPS_W; ++col) {
-            const int cover = round_cover(col, row, FPS_W, FPS_H, FPS_RADIUS, 0);
-            const int inner = round_cover(col, row, FPS_W, FPS_H, FPS_RADIUS, 1);
-            int index = cover > inner ? VOL_LIGHT : corner, alpha = 15;   /* the light outline, the corners */
-            const unsigned tc = cov[row * FPS_W + col];
-            if (tc >= 40) {
-                index = tc < 110 ? VOL_LIGHT : tc < 190 ? VOL_EDGE : VOL_PALE;
-                alpha = 15;
-            }
-            alpha = alpha * cover / 16;
-            g_fps_px[row * FPS_W + col] = alpha ? (uint8_t)(alpha << 4 | index) : 0;
-        }
-}
-
-/* the frame rate box's place: the top corner, past the navigation bar on its side (g_lay); not moved by "Alternative
- * overlay position" */
-static int fps_x(void)
-{
-    return (g_lay.right ? FPS_X : g_lay.bar + FPS_X) + g_mini;
-}
-
-static int fps_y(void)
-{
-    return FPS_Y;
-}
-
-/* once a second: the resolution and frame rate into the overlay while it is on and the window is shown */
-static void fps_policy(long long now)
-{
-    pthread_mutex_lock(&g_box.lock);
-    const unsigned long shown = g_fps_shown;
-    const int w = g_fps_w, h = g_fps_h;
-    pthread_mutex_unlock(&g_box.lock);
-    const long long dt = g_fps.at ? now - g_fps.at : 0;
-    const int value = dt > 0 ? (int)((shown - g_fps.last) * 1000 / dt) : -1;
-    g_fps.last = shown;
-    g_fps.at = now;
-    const int want = g_fps.on && g_win.shown == 1 && value >= 0;
-    if (!want) {
-        if (g_sub.fps_in) {
-            sub_put(fps_x(), fps_y(), FPS_W, FPS_H, 0);
-            g_sub.fps_in = 0;
-            g_fps.value = -1;
-            g_fps.w = g_fps.h = 0;
-        }
-        return;
-    }
-    if (g_sub.fps_in && value == g_fps.value && w == g_fps.w && h == g_fps.h)
-        return;
-    fps_draw(value, w, h);
-    sub_put(fps_x(), fps_y(), FPS_W, FPS_H, g_fps_px);
-    g_sub.fps_in = 1;
-    g_fps.value = value;
-    g_fps.w = w;
-    g_fps.h = h;
-}
-
 /* the first word of a small file: "left" / "right" -> 0 / 1; -1 neither or no file */
 static int side_of(const char* path)
 {
@@ -2307,11 +2170,9 @@ static void layout_poll(void)
     if (right == g_lay.right && bar == g_lay.bar && left == g_lay.left)
         return;
     /* out of the picture at the old places, back in at the new ones */
-    const int vol_in = g_sub.vol_in && (g_vol.pill ? g_vol.fade == 2 : !g_vol.fade), fps_in = g_sub.fps_in;
+    const int vol_in = g_sub.vol_in && (g_vol.pill ? g_vol.fade == 2 : !g_vol.fade);
     if (g_sub.vol_in)
         vol_clear();
-    if (fps_in)
-        sub_put(fps_x(), fps_y(), FPS_W, FPS_H, 0);
     box_take();
     g_lay.right = right;
     g_lay.bar = bar;
@@ -2323,17 +2184,14 @@ static void layout_poll(void)
             g_vol.fade = 2;
         vol_put_rect(vol_x(), vol_y(), vol_w(), vol_h(), g_vol_px, 15);
     }
-    if (fps_in)
-        sub_put(fps_x(), fps_y(), FPS_W, FPS_H, g_fps_px);
-    say("overlays: %s's navigation bar on the %s, %d px; trip box on the %s%s (box at %d,%d, volume at %d,%d, frame "
-        "rate at %d,%d)", g_carplay ? "CarPlay" : "Android Auto", right ? "right" : "left", g_lay.bar,
-        left ? "left" : "right", left != right ? ", next to the bar" : "", g_sub.x, g_sub.y, vol_x(), vol_y(), fps_x(),
-        fps_y());
+    say("overlays: %s's navigation bar on the %s, %d px; trip box on the %s%s (box at %d,%d, volume at %d,%d)",
+        g_carplay ? "CarPlay" : "Android Auto", right ? "right" : "left", g_lay.bar,
+        left ? "left" : "right", left != right ? ", next to the bar" : "", g_sub.x, g_sub.y, vol_x(), vol_y());
 }
 
 /* once a second: the settings iDrive's menu changes while we run (aa_entry_plugin): the box's size, the volume popup,
- * the frame rate overlay, the overlays' places; a few access() / small reads, nothing else */
-static void settings_poll(long long now)
+ * the overlays' places; a few access() / small reads, nothing else */
+static void settings_poll(void)
 {
     layout_poll();
     char size[16] = "";
@@ -2369,15 +2227,6 @@ static void settings_poll(long long now)
         if (!g_vol.off)
             vol_base(0, 1);
     }
-    const int fps_on = access(RT_DIR "/decoder.showfps", F_OK) == 0;
-    if (fps_on != g_fps.on) {
-        g_fps.on = fps_on;
-        say("frame rate overlay %s", fps_on ? "on" : "off");
-    }
-    if (g_fps.on || g_sub.fps_in)
-        fps_policy(now);
-    else
-        g_fps.at = 0;
 }
 
 /* every window policy round (main thread). The box: drawn every second (the short-term average speed integrates
@@ -2390,7 +2239,7 @@ static void panel_policy(void)
         return;
     if (g_sub_failed) {   /* the picture first: nothing more in it for the rest of this program */
         say("panel: VideoRenderFrame failed with the subpicture in the picture, box, volume and notice off");
-        g_sub.box_in = g_sub.vol_in = g_sub.fps_in = g_sub.notice_in = 0;
+        g_sub.box_in = g_sub.vol_in = g_sub.notice_in = 0;
         g_sub.upload = 1;
         sub_commit();
         g_panel.ok = 0;
@@ -2408,7 +2257,7 @@ static void panel_policy(void)
     }
     if (now >= g_panel.text_at) {
         g_panel.text_at = now + 1000;
-        settings_poll(now);
+        settings_poll();
         panel_compose();
         g_sub.dirty = 1;
     }
@@ -2831,7 +2680,7 @@ static void* display_thread(void* arg)
     }
 }
 
-static void post_picture(int w, int h)
+static void post_picture(void)
 {
     static int started;
     pthread_mutex_lock(&g_box.lock);
@@ -2841,10 +2690,6 @@ static void post_picture(int w, int h)
     if (g_box.fresh)
         ++g_stat.replaced;
     g_box.fresh = 1;
-    if (w > 0 && h > 0) {
-        g_fps_w = w;
-        g_fps_h = h;
-    }
     pthread_cond_signal(&g_box.posted);
     pthread_mutex_unlock(&g_box.lock);
     if (!started) {
@@ -2892,23 +2737,6 @@ static int session_running(long long now)
     return g_win.running;
 }
 
-/* "Debug interaction" in iDrive's Advanced settings (user 2026-11-28): decoder.debuginteraction in the package keeps
- * the picture hidden (the session, sound and input go on), so what iDrive does on our pages can be seen. Looked at
- * once a second. */
-static int debug_interaction(long long now)
-{
-    static long long at;
-    static int on;
-    if (now >= at) {
-        at = now + 1000;
-        const int v = access(RT_DIR "/decoder.debuginteraction", F_OK) == 0;
-        if (v != on)
-            say("debug interaction %s: picture %s", v ? "on" : "off", v ? "kept hidden" : "as usual");
-        on = v;
-    }
-    return on;
-}
-
 /* 2: reverse just engaged (for 1 s), 1: parking assistant on, 0: neither.
  * Our picture has to stop at once: the window server needs about 0.25 s of silence from our stream before the
  * camera's stream starts, otherwise it asserts when the camera closes and the head unit resets (DECODER.md). */
@@ -2946,7 +2774,7 @@ static void window_policy_locked(void)
     /* a picture of this session first: the stream still holds the previous session's last one */
     const int page = access(HIDDEN_FILE, F_OK) != 0;
     const int behind = !camera && access(BEHIND_FILE, F_OK) == 0, was_behind = g_win.behind;
-    int show = g_win.last_picture && (page || behind) && session_running(now) && !debug_interaction(now) && camera != 2;
+    int show = g_win.last_picture && (page || behind) && session_running(now) && camera != 2;
     if (!page && !behind)
         g_win.away_at = now;
     /* a still screen: the phone's keep-alive (CP_ALIVE, CarPlay) counts as its picture once one has come */
@@ -3299,9 +3127,6 @@ static void decoder_reset(void)
     if (g_hw.ctx)
         av_freep(&g_hw.ctx);
     g_hw.in_a_row = 0;
-    pthread_mutex_lock(&g_box.lock);
-    g_fps_w = g_fps_h = 0;
-    pthread_mutex_unlock(&g_box.lock);
 }
 
 /* I420 -> NV12 into the picture being written */
@@ -3381,7 +3206,7 @@ static void picture_out(const AVFrame* f)
         }
         p->surface = g_hw.surf[handle];
         p->number = g_stat.total;
-        post_picture(f->width > 0 ? f->width : g_car.w, f->height > 0 ? f->height : g_car.h);
+        post_picture();
         return;
     }
     if (f->format != AV_PIX_FMT_YUV420P && f->format != AV_PIX_FMT_YUVJ420P) {
@@ -3416,7 +3241,7 @@ static void picture_out(const AVFrame* f)
     struct picture* p = &g_box.pic[g_box.writing];
     to_nv12(f, p);
     p->number = g_stat.total;
-    post_picture(f->width, f->height);
+    post_picture();
 }
 
 /* ---- Annex B -> access units ---- */

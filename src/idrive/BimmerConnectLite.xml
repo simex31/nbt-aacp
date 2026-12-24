@@ -88,7 +88,6 @@
       <raAction id="4152"/>
       <combinedAction id="4154"><actions><raAction id="4155"/><hmiAction id="4156" target="78"/></actions></combinedAction>
       <raAction id="4407"/>
-      <raAction id="723"/>
       <raAction id="703"/>
       <raAction id="931"/>
       <raAction id="1111"/>
@@ -123,7 +122,6 @@
       <hmiAction id="4473" target="34"/>
       <raAction id="4474"/>
       <hmiAction id="1089" target="56"/>
-      <raAction id="725"/>
       <raAction id="721"/>
       <raAction id="722"/>
       <raAction id="1105"/>
@@ -234,7 +232,6 @@
       <textIdModel id="6038" textId="268" preinst="false"/>
       <textIdModel id="6039" textId="269" preinst="false"/>
       <raBoolModel id="4408"/>
-      <raBoolModel id="798"/>
       <textIdModel id="6047" textId="277" preinst="false"/>
       <raBoolModel id="791"/>
       <raListModel id="4081" modelType="Language"/>
@@ -264,7 +261,6 @@
       <textIdModel id="6071" textId="301" preinst="false"/>
       <textIdModel id="6072" textId="303" preinst="false"/>
       <textIdModel id="6073" textId="303" preinst="false"/>
-      <raBoolModel id="789"/>
       <raBoolModel id="796"/>
       <raBoolModel id="797"/>
       <raBoolModel id="788"/>
@@ -397,7 +393,6 @@
           <list id="4150" model="4151" action="4152"/>
           <!-- decoder.altoverlay: the box on the left, clear of the phone's navigation bar -->
           <checkbox id="4406" action="4407" model="4408" text="Show overlay on the left side"/>
-          <checkbox id="833" action="723" model="798" text="Show frame rate"/>
         </components>
       </hmiState>
       <hmiState id="78" parentId="74" textModel="6047" text="Overlay">
@@ -485,8 +480,6 @@
         <components>
           <label id="900" model="901" text="Options marked * apply after System &gt; Reboot"><properties><property id="1" value="false"/><property id="2" value="false"/></properties></label>
           <button id="1088" action="1089" model="1090" text="Logging"/>
-          <!-- decoder.debuginteraction: the picture stays hidden, to watch what iDrive does on our pages -->
-          <checkbox id="835" action="725" model="789" text="Hide image"/>
           <checkbox id="831" action="721" model="796" text="Decode picture in software *"/>
           <checkbox id="832" action="722" model="797" text="Limit display rate to 30 FPS *"/>
           <!-- carplay.rounded, from the next connection -->

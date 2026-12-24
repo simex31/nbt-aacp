@@ -114,8 +114,8 @@ static inline void flagWrite(Flag f,bool on) {
 // a checkbox: its action, raBoolModel, flag, and whether ticked means the flag is there (else: absent). "Mute audio
 // when announcing navigation" is on two pages (Sound, Navigation): two components, one action and one model.
 struct Box { unsigned action,model; Flag flag; bool tickedWhenSet; };
-const Box kBoxes[]={{712,793,kFlagBackOff,false},{721,796,kFlagSw,true},{722,797,kFlag30,true},{723,798,kFlagFps,true},
-                    {725,789,kFlagDebug,true},{733,786,kFlagRestoreSource,false},
+const Box kBoxes[]={{712,793,kFlagBackOff,false},{721,796,kFlagSw,true},{722,797,kFlag30,true},
+                    {733,786,kFlagRestoreSource,false},
                     {736,788,kFlagRounded,true},
                     {739,782,kFlagFavFirst,true},
                     {903,904,kFlagResumeOff,false},{906,907,kFlagVoiceOff,false},{909,910,kFlagTouchpad,true},

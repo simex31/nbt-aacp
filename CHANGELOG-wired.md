@@ -279,3 +279,10 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - docs/DEVELOPMENT.md: the rename had also changed the name of JayJay's release file (NBT-AndroidAuto-
   Python-2026.11.28.zip), which holds the three pem files the build needs, so its link and the tar line pointed to a
   file that doesn't exist. Restored.
+- Removed two debug options (owner 2026-12-24): Display > Overlay > "Show frame rate" (decoder.showfps: nbt_decoder's
+  frame rate box, its drawing, its counters and its place next to the navigation bar) and Developer Options > "Hide
+  image" (decoder.debuginteraction: kept the picture hidden while the session ran). About 200 lines out of
+  nbt_decoder; settings_poll and post_picture lose the arguments only the frame rate box used. Their files stay in
+  Reset's list, so Reset still deletes them after an older install. CAR_INPUTS.md's navigation bar width steps now use
+  the trip box, which sits 33 px into the bar on purpose. Host tests 45 of 57 as before; nbt_decoder and the plug-in
+  show the same compiler messages as before (host stubs).
