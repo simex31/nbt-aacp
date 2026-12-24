@@ -242,7 +242,6 @@ The menu has one page per topic. Options marked **\*** only take effect after th
 | Option | What it does | Default |
 |---|---|---|
 | Developer Options > Logging > Enable persistent logging \* | Keeps the logs after a restart, for bug reports (up to 20 MB). On this branch it also starts the graphics hang recorder and the state copies; with it off, nothing of ours writes logs to flash. | Off |
-| Developer Options > Enable web interface | iDrive in a laptop's browser over the ENET cable ([docs/REMOTE.md](docs/REMOTE.md)). | Off |
 | Developer Options > Hide image | Hides the picture while everything else keeps running. | Off |
 | Developer Options > Decode picture in software \* | Decodes the picture with the NBT's processor instead of its video chip. | Off |
 | Developer Options > Limit display rate to 30 FPS \* | Asks the phone for 30 frames per second instead of up to 60. | Off |
@@ -405,7 +404,7 @@ put it on the car and reboot the head unit).
 Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for private and other noncommercial use,
 **no commercial use**. CarPlay (`nbt_carplay`), the decoder (`nbt_decoder`) and the other files listed in
 [NOTICE.md](NOTICE.md#gplv3-parts) are licensed under the [GNU GPL version 3](LICENSE-GPL-3.0.txt). Third-party
-notices (Mbed TLS, FFmpeg, lwIP, Monocypher, Dropbear, OpenSSH): [NOTICE.md](NOTICE.md).
+notices (Mbed TLS, FFmpeg, lwIP, Monocypher): [NOTICE.md](NOTICE.md).
 
 Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
 

@@ -210,8 +210,7 @@ unsigned holdText(unsigned text) {
 //       bmw-app)
 //     Navigation (58): Show directions in cluster / HUD (no cluster-nav-off; no "Show speed limit" on wired-only),
 //       the car's GPS (car-gps-on, see CdsSubscribe; after a reboot), Dead reckoning (61, see kDrState)
-//     System (42): Developer Options (77: Logging, 56; the web server, web-server: web-server.sh of the slot starts
-//       nbt_remote or ends it; Hide image; software decoding and 30 FPS, after a reboot; Android Auto DPI, a gauge,
+//     System (42): Developer Options (77: Logging, 56; no web server or SSH on wired-only; Hide image; software decoding and 30 FPS, after a reboot; Android Auto DPI, a gauge,
 //       kDpi; rounded corners; Favourites first), Reset (44: every setting to its default, no device used),
 //       Reboot (33 / 34), About (52: the slots, Reboot and use slot B / A, 53)
 //   A row with a value is a list of one row, drawn as two plain columns (no rule of ours); its push opens
@@ -280,7 +279,6 @@ const unsigned kListenButton=828, kPropEnabled=1, kPropVisible=3;
 void plog(const char* what,int a);   // below, as the next
 bool runSlotProgram(const char* name,const char* args,const char* log,const char* rc);
 // "Enable web server": what runs is made to fit the flag, in a process of its own
-void webServerSync() { if(!runSlotProgram("web-server.sh","","/dev/null","/dev/null"))plog("web server: its script could not be started",0); }
 // About (Settings > About, user 2026-12-06): its focus, its raDataModels (each slot's version), the button for the
 // slot not in use (its text model, greyed out when that slot is empty), page 53's question and its No
 const unsigned kAboutState=52, kSlotAskState=53;
@@ -1452,7 +1450,6 @@ public:
         plog("  ticked now",boxTicked(slot->i)?1:0);
         e->showModels(false);
         if(b.flag==kFlagSessionLogs&&e->app)e->loggingModels();   // the Logging page's grey lines follow the tick
-        if(b.flag==kFlagWebServer||b.flag==kFlagSshServer)webServerSync();
         return true;
     }
     // a row of a selection page's list: that option (see kChoices). The page stays: BACK is the driver's (owner
@@ -1624,8 +1621,7 @@ public:
     static bool resetYes(void* self,const bmw::Parcel&) {
         Entry* e=static_cast<Entry*>(self);
         devices::untickAll();
-        const bool web=flagSet(kFlagWebServer)||flagSet(kFlagSshServer), dpi=resetAll();
-        if(web)webServerSync();
+        const bool dpi=resetAll();
         plog("settings reset to their defaults",0);
         if(dpi)e->reconnectForDpi(kDpiMin+dpiChoice().def*kDpiStep);
         e->showModels(true);

@@ -41,14 +41,12 @@ FILES = [
     (ENTRY / 'oneplus_native', 'slot/oneplus_native', SLOT + '/oneplus_native', '700'),
     (ENTRY / 'nbt_knob', 'slot/nbt_knob', SLOT + '/nbt_knob', '700'),
     (ENTRY / 'nbt_cluster', 'slot/nbt_cluster', SLOT + '/nbt_cluster', '700'),
-    (ENTRY / 'nbt_remote', 'slot/nbt_remote', SLOT + '/nbt_remote', '700'),
     (PROTO / 'accessory_window', 'slot/accessory_window', SLOT + '/accessory_window', '700'),
     (PROTO / 'cert.pem', 'slot/cert.pem', SLOT + '/cert.pem', '600'),
     (PROTO / 'key.pem', 'slot/key.pem', SLOT + '/key.pem', '600'),
     (PROTO / 'ca.pem', 'slot/ca.pem', SLOT + '/ca.pem', '600'),
     (REPO / 'scripts' / 'nbt-aa-boot.sh', 'slot/boot.sh', SLOT + '/boot.sh', '700'),
     (REPO / 'scripts' / 'nbt-aa-restart.sh', 'slot/restart.sh', SLOT + '/restart.sh', '700'),
-    (REPO / 'scripts' / 'nbt-web-server.sh', 'slot/web-server.sh', SLOT + '/web-server.sh', '700'),
     (REPO / 'scripts' / 'nbt-gpu-watch.sh', 'slot/gpu-watch.sh', SLOT + '/gpu-watch.sh', '700'),
     (REPO / 'scripts' / 'nbt-a2i-shim.sh', 'slot/a2i-shim.sh', SLOT + '/a2i-shim.sh', '700'),
     (ENTRY / 'NbtAndroidAuto' / 'libNbtAndroidAutoMain.so', 'slot/libNbtAndroidAutoMain.so',
@@ -76,7 +74,7 @@ def built_files(built, pem_dir):
         elif leaf.startswith('NbtAndroidAuto'):   # the XML, the manifest, the texts and images
             source = resources / leaf
         elif leaf.endswith('.sh'):
-            pass  # boot.sh, restart.sh, web-server.sh, gpu-watch.sh: straight from scripts/
+            pass  # boot.sh, restart.sh, gpu-watch.sh: straight from scripts/
         else:
             source = programs / leaf
         result.append((source, name, target, mode))
@@ -145,13 +143,6 @@ def main():
         keygen = carplay.with_name('nbt_keygen')   # makes the pairing keys ahead; without it nbt_carplay does
         if keygen.is_file():
             files += [(keygen, 'slot/nbt_keygen', SLOT + '/nbt_keygen', '700')]
-    # SSH and SFTP on the web interface's port (scripts/ssh_deps.py, docs/REMOTE.md): the two only together
-    ssh = [args.built.resolve() / 'programs' / name for name in ('dropbear', 'sftp-server')] if args.built else []
-    if ssh and all(path.is_file() for path in ssh):
-        files = list(files) + [(path, 'slot/' + path.name, SLOT + '/' + path.name, '700') for path in ssh]
-        for name in ('dropbear.LICENSE', 'sftp-server.LICENCE'):   # their licences, with them
-            if (ssh[0].with_name(name)).is_file():
-                files += [(ssh[0].with_name(name), 'slot/' + name, SLOT + '/' + name, '644')]
     # CarPlay's car icon (2026-12-03): local/carplay.oem-icon.png, the driver's own picture (local/ is not committed),
     # goes to the package when it is there; nbt_carplay takes it before the car's own logo (cp_airplay.c, oem_icon).
     # Shared by both slots, as the settings: the driver's picture, not part of a version

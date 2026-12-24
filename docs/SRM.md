@@ -211,11 +211,9 @@ Plug the stick into the head unit's USB port and start **Settings > Software upd
 update process itself is the head unit's stock SWIP extractor; the generated package follows the same paths and
 format.
 
-The web interface (`nbt_remote`, Updates tab) has the same choices: slot (other/A/B), **Install with SRM**, and an
-**Uninstall** button. All transports stage the same boot-service layout and request: "other" is the `auto` marker
-resolved by the service before applying, and explicit A/B is written into the request. Web updates also write the
-bootstrap loader/manifest (normal) or guard/srm.cfg (SRM) so the next start applies them; Uninstall queues the same
-uninstall request.
+All transports stage the same boot-service layout and request: "other" is the `auto` marker resolved by the service
+before applying, and explicit A/B is written into the request. (The web interface's Updates tab did the same until the
+wired-only branch dropped the web server, 2026-12-24.)
 
 ## Tests and limits
 

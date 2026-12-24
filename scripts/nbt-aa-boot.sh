@@ -197,12 +197,7 @@ if test -f $S/nbt_cluster -a ! -e $P/cluster-off; then
   echo 'cluster guidance started'
 fi
 
-# iDrive in the browser, SSH and SFTP (Developer Options' two boxes for port 8000: web-server and ssh-server in the package,
-# off by default; docs/REMOTE.md): without the files nothing of it runs
-if test -e $P/web-server -o -e $P/ssh-server && test -f $S/web-server.sh; then
-  sh $S/web-server.sh boot </dev/null >/dev/null 2>&1 &
-  echo 'web server: on'
-fi
+# no web server, SSH or SFTP of ours on wired-only (2026-12-24): installing and debugging go over the car's own SSH
 
 # iDrive graphics hang recorder (2026-11-26): snapshots every 20 s from the first NVRM wait on, see gpu-watch.sh. Wired
 # only: just with Logging on (session-logs), as it keeps a system log reader running for the whole drive

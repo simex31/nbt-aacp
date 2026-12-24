@@ -77,7 +77,8 @@ ours did so until 2026-12-22, and showed another street than the cluster.
 
 ### Trying a plain 6WA's layout parked
 
-The web page's Cluster tab (System > Developer Options > Enable web interface, `nbt_remote`):
+Not on the wired-only branch, which has no web server (2026-12-24): over SSH, `/fs/ram3/nbt-cluster-demo` still sets
+the demo (see `nbt_cluster.cpp`). What the web page's Cluster tab (`nbt_remote`) offered:
 
 - What the cluster shows: the phone's guidance; Demo (our scenes, 6 s each: a right turn with lanes, a left turn, two
   roundabouts with their numbers, a U-turn, straight on, speed signs, the alert, long streets with " • " and »); or

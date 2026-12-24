@@ -96,7 +96,7 @@ SIZE_MIN = 1024 * 1024
 CHANGES = {'rm', 'rmdir', 'mv', 'cp', 'touch', 'mkdir', 'chmod', 'ln'}
 READS = {'uname', 'test', 'ls', 'cksum', 'cat', 'pidin', 'grep', 'sed', 'true', 'sloginfo', 'tail'}
 OTHERS = {'cd', 'echo', 'slay'}                 # the only other programs the installer runs (checked below)
-OUR_PROGRAMS = {'native_service', 'nbt_cluster', 'nbt_remote'}
+OUR_PROGRAMS = {'native_service', 'nbt_cluster', 'nbt_remote'}   # nbt_remote: an older package's web server
 SEPARATORS = {'&&', '||', ';', '(', ')', '|', '&'}
 OPERATOR_CHARS = '();<>|&'                      # shlex's punctuation_chars
 
@@ -928,7 +928,7 @@ def uninstall(nbt, log, root=''):
         log('  stopping the Android Auto service')
         nbt.run('slay -f -Q -s TERM native_service', check=False)
         nbt.run('slay -f -Q -s TERM nbt_cluster', check=False)
-        nbt.run('slay -f -Q -s TERM nbt_remote', check=False)
+        nbt.run('slay -f -Q -s TERM nbt_remote', check=False)   # an older package's; wired-only has none
         time.sleep(3)
     if reads_requests(nbt, root):
         queue_request(nbt, log, root, 'uninstall\n')

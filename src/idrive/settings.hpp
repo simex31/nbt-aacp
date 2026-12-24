@@ -1,6 +1,6 @@
 // settings.hpp - the settings of the menu (NbtAndroidAuto.xml): which file each control writes. One list for both that show the
-// menu, the plugin in iDrive (aa_entry_plugin.cpp) and the Settings page of the web server (src/remote/menu.hpp), so a control
-// added to the XML and here is in both. Host-tested with the web server (src/remote/test_remote_host.cpp).
+// menu, the plugin in iDrive (aa_entry_plugin.cpp). Until the wired-only branch dropped the web server (2026-12-24) the
+// Settings page of nbt_remote showed it too; test_settings_host.cpp holds the XML and this list against each other.
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Valentin Radu
 #ifndef NBT_SETTINGS_HPP
@@ -122,7 +122,6 @@ const Box kBoxes[]={{712,793,kFlagBackOff,false},{721,796,kFlagSw,true},{722,797
                     {1092,1093,kFlagSessionLogs,true},{1108,1109,kFlagResumeBack,true},
                     {1115,1116,kFlagPromptsMute,true},{1131,1132,kFlagNavOff,false},
                     {2601,2602,kFlag500mA,true},{3001,3002,kFlagCarGps,true},
-                    {3301,3302,kFlagWebServer,true},{3304,3305,kFlagSshServer,true},
                     {4407,4408,kFlagAltOverlay,true}};
 const int kBoxCount=sizeof(kBoxes)/sizeof(kBoxes[0]);
 // "Forward buttons" (page 50): a list, each row a tick of its own (its flag there: ticked), its name and what it does

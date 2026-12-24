@@ -85,14 +85,6 @@ def loader_command(qcc, output):
             "-o", output]
 
 
-def remote_command(qcc, output, version=".", tlsinc=(), tlslibs=()):
-    """qcc arguments for src/remote/nbt_remote.cpp (run in src/remote; also scripts/build_remote.py); version: the folder of
-    version_info.h."""
-    ref = "../android_auto/knob/ref"
-    return [qcc, *CXX, "-O2", "-DNBT_VERSION_INFO", *(["-DNBT_TLS"] if tlslibs else []), *tlsinc, "-I" + version, "-I" + ref, "nbt_remote.cpp", ref + "/dsi_client.cpp", ref + "/most/client.cpp", *tlslibs, "-lsocket", "-lz",
-            "-o", output]
-
-
 def check_loader(path):
     """The loader must name no library (no NEEDED entry) and import only LOADER_IMPORTS."""
     dynamic = subprocess.run([tool("ntox86-readelf"), "-d", str(path)], stdout=subprocess.PIPE,
@@ -188,40 +180,6 @@ class Build:
 
     def cxx(self, *args):
         return [self.qcc, *CXX, *args]
-
-
-def ssh(b):
-    """dropbear (the server alone, with its libtomcrypt and libtommath) and OpenSSH's sftp-server, from the sources
-    and our config.h of each (scripts/ssh_deps.py, src/ssh)."""
-    w = b.work
-    flags = ["-O2", "-w", "-D_QNX_SOURCE", "-Wc,-std=gnu99"]
-    d, objects = w / "dropbear", w / "obj-dropbear"
-    objects.mkdir(exist_ok=True)
-    inc = ["-I" + (d / folder).as_posix() for folder in ("src", "libtomcrypt/src/headers", "libtommath")]
-    jobs, names = [], []
-    for source in (d / "sources.txt").read_text(encoding="ascii").split():
-        names.append(source[:-2].replace("/", "-") + ".o")
-        jobs.append((b.cc(*flags, "-DDROPBEAR_SERVER", "-DLOCALOPTIONS_H_EXISTS",
-                          *(["-DLTC_SOURCE"] if source.startswith("libtomcrypt/") else []), *inc, "-c",
-                          (d / source).as_posix(), "-o", (objects / names[-1]).as_posix()), w))
-    b.must_all(jobs, quiet=True)
-    b.must(b.cc(*names, "-lsocket", "-o", (b.out / "dropbear").as_posix()), objects)   # short names: 400 objects
-
-    s, objects = w / "openssh", w / "obj-sftp-server"
-    objects.mkdir(exist_ok=True)
-    inc = ["-I" + (s / folder).as_posix() for folder in ("openbsd-compat/include", ".", "openbsd-compat")]
-    jobs, names, compat = [], [], []
-    for source in sorted(s.glob("*.c")) + sorted((s / "openbsd-compat").glob("*.c")):
-        group, name = (compat, "compat-") if source.parent != s else (names, "")
-        group.append(name + source.stem + ".o")
-        jobs.append((b.cc(*flags, "-DHAVE_CONFIG_H", *inc, "-c", source.as_posix(), "-o",
-                          (objects / group[-1]).as_posix()), s))
-    b.must_all(jobs, quiet=True)
-    b.must([b.ar, "rcs", "libcompat.a", *compat], objects, quiet=True)   # only what sftp-server lacks is taken
-    b.must(b.cc(*names, "libcompat.a", "-lsocket", "-o", (b.out / "sftp-server").as_posix()), objects)
-    # their licences go where the programs go (NOTICE.md)
-    shutil.copy(d / "LICENSE", b.out / "dropbear.LICENSE")
-    shutil.copy(s / "LICENCE", b.out / "sftp-server.LICENCE")
 
 
 def duration(seconds):
@@ -502,9 +460,6 @@ def compile_all(b, work, out, hmi_libs):
                 (b.cxx("-Iref", "-DGV_BUILTIN", "nbt_cluster.cpp", *ref, "-o", o("nbt_cluster"), "-lm"), knob),
                 (b.cxx("-Iref", "nbt_key.cpp", *ref, "-o", o("nbt_key")), knob)])
 
-    b.section("nbt_remote (iDrive in the browser, docs/REMOTE.md; its web files: build_remote.py)")
-    b.must(remote_command(b.qcc, o("nbt_remote"), ".", tlsinc, tlslibs), w / "src/remote")
-
     b.section("nbt_hmi_peek (test: reads values of the running HMI, docs/PARKING-RETURN.md)")
     b.must(b.cc("-O2", "-Wall", "-Wextra", (w / "src/idrive/nbt_hmi_peek.c").as_posix(), "-o", o("nbt_hmi_peek")), w)
 
@@ -563,12 +518,6 @@ def compile_all(b, work, out, hmi_libs):
         b.say("SKIPPED: no lwIP / Monocypher sources (build_all.py could not get them)")
     else:
         carplay(b, tlsinc, tlslibs)
-
-    b.section("dropbear and sftp-server (SSH and SFTP on port 8000, docs/REMOTE.md)")
-    if not (w / "dropbear/sources.txt").is_file() or not (w / "openssh/sftp-server.c").is_file():
-        b.say("SKIPPED: no Dropbear / OpenSSH sources (build_all.py could not get them)")
-    else:
-        ssh(b)
 
     built = sorted(p.name for p in out.iterdir() if p.is_file())
     b.say_times()

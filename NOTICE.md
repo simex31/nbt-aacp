@@ -47,20 +47,6 @@ FFmpeg's VDPAU interface is built in (for the car's hardware decoder, `--hw`); i
 `vdpau/vdpau.h`, kept in `src/android_auto/decoder/ffmpeg/vdpau/` under its MIT licence (Copyright (c) 2008-2015
 NVIDIA Corporation, notice in the file). libvdpau itself is not used.
 
-## Dropbear and OpenSSH's sftp-server
-
-"Enable SSH and SFTP on port 8000" ([docs/REMOTE.md](docs/REMOTE.md)) is served by two programs of others, built
-unchanged from their sources: `dropbear`, the SSH server of Dropbear 2026.95
-(<https://matt.ucc.asn.au/dropbear/dropbear.html>, tag `DROPBEAR_2026.95`) with the libtomcrypt and libtommath it
-carries, and `sftp-server` of OpenSSH 10.6p2 (<https://www.openssh.com>, openssh-portable tag `V_10_6_P2`). Neither
-is included in this repository; the build scripts fetch those tags (`scripts/ssh_deps.py`). What is ours in them is in
-`src/ssh` (their `config.h` for QNX 6.5, Dropbear's options, the login).
-
-Dropbear: Copyright (c) 2002-2020 Matt Johnston, portions copyright (c) 2004 Mihnea Stoenescu, under the MIT licence;
-parts of it come from other authors under their own permissive licences. OpenSSH: BSD and similar licences of its
-authors. Their notices in full are Dropbear's `LICENSE` and OpenSSH's `LICENCE`, which the installer package carries
-next to the programs as `dropbear.LICENSE` and `sftp-server.LICENCE`.
-
 ## lwIP and Monocypher
 
 `nbt_carplay` (wired CarPlay) is statically linked against lwIP 2.2.1 (<https://savannah.nongnu.org/projects/lwip>,
@@ -129,102 +115,6 @@ exception). Their licenses ship inside the packaged app; the Python version uses
 No BMW, Harman, NVIDIA, Cinemo or QNX software is included in this repository or its releases. The programs use the
 libraries that are already installed on the head unit at run time. Building requires the QNX Software Development
 Platform 6.5, which you have to obtain under its own license.
-
-## xterm.js
-
-The Terminal page of `nbt_remote` (`src/remote/wwwroot/static/`) contains xterm.js 6.0.0 (`xterm.js`, `xterm.css`) and its
-addon-fit 0.11.0 (`addon-fit.js`), <https://xtermjs.org/>, unchanged but for the reference to a source map at the end.
-
-```
-Copyright (c) 2017-2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
-Copyright (c) 2014-2016, SourceLair Private Company (https://www.sourcelair.com)
-Copyright (c) 2012-2013, Christopher Jeffrey (https://github.com/chjj/)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-```
-
-addon-fit:
-
-```
-Copyright (c) 2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-```
-
-## Leaflet
-
-The Route Simulation page of `nbt_remote` (`src/remote/wwwroot/static/leaflet/`) contains Leaflet 1.9.4 (`leaflet.js`,
-`leaflet.css`, unchanged, as published at <https://unpkg.com/leaflet@1.9.4/dist/>), <https://leafletjs.com/>. Its maps are
-OpenStreetMap's tiles (© OpenStreetMap contributors, ODbL), loaded by the browser.
-
-```
-BSD 2-Clause License
-
-Copyright (c) 2010-2023, Volodymyr Agafonkin
-Copyright (c) 2010-2011, CloudMade
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice, this
-   list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-```
-
-## Bootstrap, Font Awesome, ReconnectingWebSocket, Apollo
-
-The web page of `nbt_remote` (`src/remote/wwwroot/`) contains Bootstrap 5.3.3 (<https://getbootstrap.com/>, Copyright
-2011-2024 The Bootstrap Authors, MIT), Font Awesome Free 6.7.0 (<https://fontawesome.com>, Copyright 2024 Fonticons, Inc.,
-fonts SIL OFL 1.1, code MIT, icons CC BY 4.0, see `src/remote/wwwroot/static/fa/LICENSE.txt`) and, in `static/index.js`,
-ReconnectingWebSocket (Copyright 2010-2012 Joe Walnes, MIT). The page itself (`default.html`, `static/index.js`,
-`static/index.css`, `static/joystick.css`) and its language files come from the Apollo project, given by its author.
 
 ## GPLv3 parts
 

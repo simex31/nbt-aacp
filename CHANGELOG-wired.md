@@ -48,3 +48,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   checked twice in every pass of its main loop, the `/dev/IAP1` reclaim and its extra connects). Nothing wrote that
   file on this branch. The 1 min hold at the start (Keep phone connected on Automatic, after a drive that ended in
   CarPlay) stays as it was.
+- No web server and no SSH of ours any more: `nbt_remote` (iDrive in the browser, settings, logs, live view, terminal,
+  web updates) with its web files, `web-server.sh`, the shipped `dropbear` and `sftp-server`, and Developer Options'
+  "Enable web interface on port 8000" and "Enable SSH and SFTP on port 8000" are gone, and boot.sh starts none of
+  them. The web page's microphone and sound copies in CarPlay and Android Auto (`mic_tap.h`, `sound_tap.h`) went with
+  it. Installing and debugging use the car's own SSH, as before. A new host test (`src/idrive/test_settings_host.cpp`)
+  checks the settings list against the menu, which the web server's test used to cover.

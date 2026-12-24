@@ -125,13 +125,11 @@ GUEST = {"nbt_hmi_start": ("scripts/emulator/hmi_start.c", "/boot/aa/nbt_hmi_sta
          "nbt_notice": ("scripts/emulator/notice_emu.c", "/boot/aa/nbt_notice",
                         ["-I" + str(ROOT / "src/android_auto/decoder")])}
 KNOB = "/boot/aa/nbt_knob"
-# the web page (nbt_remote, docs/REMOTE.md) at http://<this PC>:WEB_PORT/ on all its addresses: QEMU gets a network card
-# (NBT_EMULATOR_NET, patches/emulator/0002) with that port forwarded to the guest, the guest its driver from the QNX
-# SDK; nbt_remote comes over that network at boot (tftp_get from QEMU's TFTP server, the folder TFTP_DIR), as the
-# image cannot hold it (2.9 MB larger it stopped at the kernel's start, "Shutdown[-32,0]", emulator 2026-12-21; the
-# emulator's repack only appends, and more guest memory did not boot at all), and starts from a RAM folder as
-# web-server.sh does (it unpacks its own page files there)
-WEB_PORT = 8000
+# the guest's network: QEMU gets a network card (NBT_EMULATOR_NET, patches/emulator/0002), the guest its driver from
+# the QNX SDK; nbt_cluster and the emulator's helpers come over that network at boot (tftp_get from QEMU's TFTP server,
+# the folder TFTP_DIR), as the image is near its size limit (2.9 MB larger it stopped at the kernel's start,
+# "Shutdown[-32,0]", emulator 2026-12-21; the emulator's repack only appends). The wired-only branch has no web server
+# (nbt_remote) and no SSH any more (2026-12-24).
 NIC_DRIVER = ("target/qnx6/x86/lib/dll/devnp-e1000.so", "/boot/aa/devnp-e1000.so")
 # and a PCI server for it: the image's pci-poulsbo (the head unit's chipset) is not running on QEMU's ("devnp-e1000:
 # Could not attach to PCI server", emulator 2026-12-21)
@@ -140,12 +138,10 @@ PCI_SERVER = ("target/qnx6/x86/sbin/pci-bios", "/boot/aa/pci-bios")
 # the route the guest never answered it (only this PC's own, which QEMU sends from 10.0.2.2; emulator 2026-12-21)
 ROUTE = ("target/qnx6/x86/sbin/route", "/boot/aa/route")
 TFTP_DIR = "tftp"                         # in the emulator's build folder (local/emulator)
-SSH_PROGRAMS = ("dropbear", "sftp-server")
-PTY_DRIVER = "target/qnx6/x86/sbin/devc-pty"
-WEB = False                               # set by deploy when the driver, tftp_get and nbt_remote are there
-# the web page's picture: nbt_remote asks libwal_nvidia.so for a PNG of the screen; the emulator's never answers (its
-# frames are drawn on the PC), so ours (scripts/emulator/wal_emu.c) fetches the window's frame from the launcher (VIEWER)
-# on this PC's FRAME_PORT (only 127.0.0.1: QEMU's 10.0.2.2 for the guest)
+NET = False                               # set by deploy when the driver, tftp_get and nbt_cluster are there
+# libwal_nvidia.so's screenshot: the emulator's never answers (its frames are drawn on the PC), so ours
+# (scripts/emulator/wal_emu.c) fetches the window's frame from the launcher (VIEWER) on this PC's FRAME_PORT (only
+# 127.0.0.1: QEMU's 10.0.2.2 for the guest)
 FRAME_PORT = 8879                         # (8878 is the viewer's own one-instance guard)
 EMULATED_PHONE = "carplay"                # the session nbt-aa-state says runs: carplay, android or none
 # the session's stages as the programs write them (src/android_auto/nbt_native_service.c, src/carplay/*.c,
@@ -335,7 +331,7 @@ def check(emulator):
 
 
 NET_SCRIPT = "/boot/aa/emu-net.sh"
-# guest programs fetched over the network rather than put into the image (near its size limit, see WEB)
+# guest programs fetched over the network rather than put into the image (near its size limit, see NET)
 NET_PROGRAMS = ("route_emu", "nav_emu", "nav_feed")
 # scripted guidance instead of a phone's (scripts/emulator/nav_feed.c): NBT_EMULATOR_FEED = its script file on this PC,
 # NBT_EMULATOR_FEED_TICK = ms a tick (default 250); nbt_cluster's drawing after every step goes to the serial log
@@ -370,7 +366,7 @@ CLUSTER_KIND = os.environ.get("NBT_EMULATOR_CLUSTER", "").strip().lower()   # ""
 
 def net_script(guest=()):
     """The guest's network (QEMU's user network: the guest 10.0.2.15, this PC 10.0.2.2; io-pkt already runs, lo0 only),
-    and what uses it: nbt_cluster and nbt_remote, fetched from QEMU's TFTP server (TFTP_DIR; the image has no room), and
+    and what uses it: nbt_cluster, fetched from QEMU's TFTP server (TFTP_DIR; the image has no room), and
     with the CarPlay session ChairPlay's helpers: route_emu (the page's Route Simulation) and nav_emu (the cluster's
     guidance). nbt_cluster as boot.sh starts it: 6WA or 6WB from the package's files (no cluster answers here: 6WB)."""
     rt = RT_DIR
@@ -378,7 +374,7 @@ def net_script(guest=()):
              PCI_SERVER[1], "/boot/bin/mount -T io-pkt " + NIC_DRIVER[1], "/boot/bin/sleep 1",
              "/boot/bin/ifconfig wm0 10.0.2.15/24 up", ROUTE[1] + " add default 10.0.2.2", "/boot/bin/sleep 20",
              "/boot/bin/ln -sP %s /opt/sys/lib/libwal_nvidia.so" % GUEST["libwal_emu.so"][1],
-             "/boot/bin/mkdir -p /fs/ram3/nbt-web-server /fs/ram3/nbt-cluster-run",
+             "/boot/bin/mkdir -p /fs/ram3/nbt-cluster-run",
              "if test -e %s/cluster-off; then echo 'cluster guidance off (cluster-off)'; else" % rt,
              "  cd /fs/ram3/nbt-cluster-run",
              # boot.sh's choice; with neither file the owner's car's 6WA (no cluster answers here to ask; 6WB with
@@ -390,20 +386,7 @@ def net_script(guest=()):
              "  F15=%s; test -e %s/cluster-f15-hud && F15=--f15-hud" % ("--f15-hud" if CLUSTER_KIND == "6wa-f15" else "", rt),
              "  %s 10.0.2.2 nbt_cluster nbt_cluster && NBT_DSI_LIB=%s LD_PRELOAD=%s ./nbt_cluster $CA $F15 "
              "> /dev/ser1 2>&1 &" % (GUEST["tftp_get"][1], DSI_LIB, GUEST["libprio_floor.so"][1]),
-             "fi",
-             "cd /fs/ram3/nbt-web-server",
-             # dropbear and sftp-server next to nbt_remote, as web-server.sh puts them ("Enable SSH and SFTP on port 8000")
-             "".join("%s 10.0.2.2 %s %s; " % (GUEST["tftp_get"][1], name, name) for name in SSH_PROGRAMS),
-             # Dropbear wants the car's /dev/urandom, which this image has not: a file of this PC's random bytes
-             "test -e /dev/urandom || { %s 10.0.2.2 urandom urandom; /boot/bin/ln -sP /fs/ram3/nbt-web-server/urandom "
-             "/dev/urandom; }" % GUEST["tftp_get"][1],
-             # and the car's root in /etc/passwd (sftp-server asks who it is) and its pseudo-terminals (devc-pty, the
-             # SDK's: a shell over SSH, the web page's terminal)
-             "test -e /etc/passwd || { echo 'root::0:0::/:/bin/sh' > passwd; /boot/bin/ln -sP "
-             "/fs/ram3/nbt-web-server/passwd /etc/passwd; }",
-             "test -e /dev/ptyp0 || { %s 10.0.2.2 devc-pty devc-pty && ./devc-pty; }" % GUEST["tftp_get"][1],
-             "%s 10.0.2.2 nbt_remote nbt_remote && NBT_DSI_LIB=%s LD_PRELOAD=%s ./nbt_remote > /dev/ser1 2>&1 &"
-             % (GUEST["tftp_get"][1], DSI_LIB, GUEST["libprio_floor.so"][1])]
+             "fi"]
     if FEED and "nav_feed" in guest:
         lines += ["/boot/bin/mkdir -p /fs/ram3/nbt-emu; cd /fs/ram3/nbt-emu",
                   "%s 10.0.2.2 %s %s && %s 10.0.2.2 nav_feed nav_feed && /boot/bin/sleep 15 && ./nav_feed %s %d "
@@ -457,7 +440,7 @@ def install_commands(services=False, guest=(), version="emulator build", overlay
         # the stability notice for the overlay, at 13 as the programs above, its lines into the serial log
         extra += ("/boot/bin/on -p 13 /boot/bin/sh -c '%s --look %s --to %s --font %s > /dev/ser1 2>&1' & "
                   % (GUEST["nbt_notice"][1], look, OVERLAY_FILE, NOTICE_FONT[1]))
-    if WEB:
+    if NET:
         # the network and what uses it, from a script in the image (net_script): the boot command has a length limit
         # (a longer one: "Unable to start /boot/bin/sh (22)", emulator 2026-12-21)
         extra += "/boot/bin/on -p 13 /boot/bin/sh %s > /dev/ser1 2>&1 & " % NET_SCRIPT
@@ -709,7 +692,7 @@ def build_image(emulator, payload, folder, knob=None, extra=None, guest=None, li
     if knob:
         add[KNOB.lstrip("/")] = knob
     for name, path in (guest or {}).items():
-        if not (WEB and name in NET_PROGRAMS):
+        if not (NET and name in NET_PROGRAMS):
             add[GUEST[name][1].lstrip("/")] = path
     if "nbt_notice" in (guest or {}):
         add[NOTICE_FONT[1].lstrip("/")] = ROOT / NOTICE_FONT[0]
@@ -722,7 +705,7 @@ def build_image(emulator, payload, folder, knob=None, extra=None, guest=None, li
         devices = folder / "emu-devices.sh"
         devices.write_text(devices_script(), encoding="ascii", newline="\n")
         add[DEVICES_SCRIPT.lstrip("/")] = devices
-    if WEB:
+    if NET:
         net = folder / "emu-net.sh"
         net.write_text(net_script(guest or ()), encoding="ascii", newline="\n")
         add[NET_SCRIPT.lstrip("/")] = net
@@ -958,19 +941,14 @@ def deploy(emulator, payload, folder, phone=None, overlay=True, coding=None, cha
     except SystemExit as error:   # no toolchain
         guest = {}
         print("emulator: no guest programs (%s): the plugin comes about 2 minutes after the start" % error)
-    global WEB
+    global NET
     import build_qnx   # on the path since build_knob / build_guest
     sdk = [build_qnx.find_sdp() / f[0] for f in (NIC_DRIVER, PCI_SERVER, ROUTE)]
     needed = ("tftp_get", "libwal_emu.so", "libprio_floor.so")
-    if knob and all(n in guest for n in needed) and (payload / "slot/nbt_remote").is_file() and all(f.is_file() for f in sdk):
+    if knob and all(n in guest for n in needed) and (payload / "slot/nbt_cluster").is_file() and all(f.is_file() for f in sdk):
         served = folder / TFTP_DIR
         served.mkdir(parents=True, exist_ok=True)
-        (served / "urandom").write_bytes(os.urandom(4096))   # net_script: the guest's /dev/urandom
-        if (build_qnx.find_sdp() / PTY_DRIVER).is_file():
-            shutil.copy2(build_qnx.find_sdp() / PTY_DRIVER, served / "devc-pty")
-        for program in ("nbt_remote", "nbt_cluster") + SSH_PROGRAMS:
-            if (payload / "slot" / program).is_file():
-                shutil.copy2(payload / "slot" / program, served / program)
+        shutil.copy2(payload / "slot/nbt_cluster", served / "nbt_cluster")
         for name in NET_PROGRAMS:
             if name in guest:
                 shutil.copy2(guest[name], served / name)
@@ -978,12 +956,10 @@ def deploy(emulator, payload, folder, phone=None, overlay=True, coding=None, cha
             shutil.copy2(FEED, served / FEED_FILE)
         for (_, there), path in zip((NIC_DRIVER, PCI_SERVER, ROUTE), sdk):
             extra[there.lstrip("/")] = path
-        os.environ.setdefault("NBT_EMULATOR_NET", "-netdev user,id=net0,tftp=%s,hostfwd=tcp:0.0.0.0:%d-:%d "
-                              "-device e1000,netdev=net0,romfile=" % (served, WEB_PORT, WEB_PORT))
+        os.environ.setdefault("NBT_EMULATOR_NET", "-netdev user,id=net0,tftp=%s "
+                              "-device e1000,netdev=net0,romfile=" % served)
         os.environ["NBT_EMULATOR_FRAMES"] = str(FRAME_PORT)   # the launcher's frame server (VIEWER)
-        WEB = True
-        print("emulator: the web page at http://<this PC>:%d/, every address (admin / admin unless remote.conf says otherwise)"
-              % WEB_PORT)
+        NET = True
     lib = renderer = None
     if overlay and "nbt_notice" in guest:
         try:

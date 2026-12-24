@@ -38,8 +38,6 @@ settings, and the slots `slot-a/` and `slot-b/`, each a complete version) and `/
 | `nbt_cluster` | `android_auto/knob/nbt_cluster.cpp` + `knob/ref/` | Background: [docs/CLUSTER-HUDTERMINAL.md](../docs/CLUSTER-HUDTERMINAL.md). |
 | `libNbtAndroidAutoMain.so` | `idrive/aa_entry_plugin.cpp`, `idrive/nbt_image_abi.hpp`, `idrive/NbtAndroidAuto.xml`, `idrive/make_aa_entry_resources.py` | The plugin, in a slot. Links against two libraries from the head unit (see DEVELOPMENT.md). |
 | `libNbtAndroidAuto.so` | `idrive/aa_loader.c`, `idrive/NbtAndroidAuto.manifest` | The loader iDrive loads: picks the slot, the USB stick, the broken mark; no library named. |
-| `nbt_remote` | `remote/nbt_remote.cpp` | iDrive's screen and controller in the browser (Developer Options > Enable web interface on port 8000, [docs/REMOTE.md](../docs/REMOTE.md)). |
-| `dropbear`, `sftp-server` | `ssh/` (their `config.h` and the login; the sources are fetched, `scripts/ssh_deps.py`) | SSH and SFTP on the web interface's port (Developer Options > Enable SSH and SFTP on port 8000). |
 
 `android_auto/knob/ref/` is the MOST/DSI client and iDrive controller decoder from NBT-AAD (PolyForm Noncommercial,
 notices kept in every file), adapted to this NBT.
