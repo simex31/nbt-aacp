@@ -317,6 +317,9 @@ switched on.
 
 **Logs and installer**
 
+- The logs in RAM can no longer fill it: each is cut back past 256 KB to its first line and its last 64 KB, only the
+  newest 3 session logs of a kind stay, and the two lines per MOST message in `nbt-cluster.log` and repeated decoder
+  and FFmpeg errors are gone (simex31, PR 205): host.
 - Save logs also takes `wifi.log`, `iapgate.log`, the watchdog report and the newest freeze snapshots, and its ZIP
   appears under its name only when it is complete.
 - The current offered to the iPhone and its power updates are in the log; times on the cluster's arrow lines.
@@ -327,6 +330,17 @@ switched on.
 - `make_payload.py` makes a package without local wireless when `local/wifi/` has no firmware, instead of stopping.
 
 ### The changes one by one, newest first
+
+- **Logs in RAM capped (simex31, from PR 205; host-tested, not car-tested):** the logs live in `/fs/ram3`, which is
+  RAM, and several had no limit. native_service now cuts any log in its runtime directory and
+  `/fs/ram3/nbt-cluster.log` back once it passes 256 KB, to its first line, a line saying so and its last 64 KB from a
+  line start on (looked at every 5 s; spawn and boot.sh open them with O_APPEND, so the writers go on at the new end),
+  and keeps only the newest 3 RAM session logs of each kind (before, one per session stayed until the service ended).
+  `nbt-aa-boot.log` keeps its last 400 lines past 64 KB; natp's audio shim log moves to `.1` past 64 KB. The shared
+  MOST client prints its TX lines and DsiClient its TX lines only with the raw log (`NBT_MOST_RAW` in the environment),
+  as RX already was: nbt_cluster sends one message per drawing command. nbt_decoder logs a run of VideoFrame /
+  VideoRenderFrame failures as its first 3 and every 500th (the 5 s stats line counts them all), and FFmpeg's own
+  messages as errors only, the first 50 and every 1000th. No switch to turn logging off (left for after the release).
 
 - **Start-up after switching off in CarPlay (logisk, PR 113; car-tested on an F31 NBT_B13185A):** iDrive reopened our
   page as its last screen before the plugin had it and fell back to Settings > Control display. The plugin now makes

@@ -11,6 +11,8 @@ P=/var/opt/hmi/data/rw/NbtAndroidAutoRT
 case $0 in */*) S=${0%/*} ;; *) S=. ;; esac
 R=/fs/ram3/nbt-aa-native
 LOG=/fs/ram3/nbt-aa-boot.log
+# about 2 KB per run (every service restart runs this again): past 64 KB only its end stays (2026-12-24)
+if test -f $LOG; then n=`wc -c < $LOG`; if test $n -gt 65536; then tail -400 $LOG > $LOG.tmp && mv -f $LOG.tmp $LOG; fi; fi
 exec >> $LOG 2>&1
 echo "=== boot.sh `date` (programs from $S)"
 # the version in use first (user 2026-12-07: every log says what is being debugged); native_service puts it at the top
@@ -197,7 +199,8 @@ export NBT_AA_VERSION="${V:-unknown}" NBT_AA_SLOT="${S##*/}"
 # car's GPS only at its start
 if test -e $P/car-gps-on; then export NBT_CAR_GPS=1; echo "car GPS for CarPlay / Android Auto: on"; fi
 cd $R
-NBT_VID_DPI=$DPI NBT_VID_INSETS=0,180,0,0 LD_LIBRARY_PATH=/opt/mm/lib:/opt/mm/lib/cinemo:/lib:/usr/lib ./native_service </dev/null >$NL 2>&1 &
+: > $NL   # new for this start; appended to (>> below), so that native_service can cut it back (log_cut)
+NBT_VID_DPI=$DPI NBT_VID_INSETS=0,180,0,0 LD_LIBRARY_PATH=/opt/mm/lib:/opt/mm/lib/cinemo:/lib:/usr/lib ./native_service </dev/null >>$NL 2>&1 &
 echo "native_service started pid=$!"
 
 # Android Auto turn-by-turn in the instrument cluster (arrow, distance, street, road shield, lanes; nbt_cluster draws only
@@ -215,7 +218,9 @@ if test -f $S/nbt_cluster -a ! -e $P/cluster-off; then
   # layout by itself; touch $P/cluster-f15-hud to force it. On a 6WB it is left unused
   F15=
   test -e $P/cluster-f15-hud && F15=--f15-hud
-  (cd $R; LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib ./nbt_cluster $CA $F15 </dev/null > /fs/ram3/nbt-cluster.log 2>&1 &)
+  # appended to, so that native_service can cut it back past 256 KB (log_cut, 2026-12-24)
+  : > /fs/ram3/nbt-cluster.log
+  (cd $R; LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib ./nbt_cluster $CA $F15 </dev/null >> /fs/ram3/nbt-cluster.log 2>&1 &)
   echo 'cluster guidance started'
 fi
 
