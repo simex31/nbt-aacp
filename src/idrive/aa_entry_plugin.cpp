@@ -315,9 +315,9 @@ enum { kTxtConnectUsb=2, kTxtNoPhone=3, kTxtStarting=4, kTxtRunning=5, kTxtReplu
        kTxtTitleAny=1, kTxtTitleCarPlay=57, kTxtTitleAndroid=58,
        kTxtListenAny=59, kTxtListenCarPlay=60, kTxtListenAndroid=61 };
 // By the phone that is connected (user 2026-11-28): the page titles (model 759, TargetPoll) and the "Listen to ..."
-// checkbox. The three titles (1, 57, 58: the page and the Multimedia row) read the product's name whatever the phone
-// (owner 2026-12-24); the "Listen to ..." texts keep naming CarPlay / Android Auto. Titles below as before:
-// checkbox (model 757, showModels). Not the entry button (model 3, stays "BimmerConnect Lite"): with the entry
+// checkbox (model 757, showModels): the title with no phone is the product's name (text 1), with an iPhone "Apple
+// CarPlay" (57), with an Android phone "Android Auto" (58; owner 2026-12-24: 57 and 58 stay the phones' names).
+// Not the entry button (model 3, stays "BimmerConnect Lite"): with the entry
 // button's model changed at run time, iDrive ignored every focus event of ours after a boot until the app had been
 // entered by hand (car 2026-11-28: start at boot, long BACK).
 const unsigned kTitleModel=759, kListenTextModel=757;
@@ -2991,8 +2991,7 @@ static void oeResolvePluginIdsLocked(){
 }
 
 // Change the OE row's title cell in Multimedia's table model Q using CHmiGfxVariant + setValue to point at our
-// plugin's SHmiResourceHandle for Any, Android Auto or Apple CarPlay (texts 1, 58, 57; owner 2026-12-24: all three
-// read "BimmerConnect Lite", the product's name, scripts/product.py).
+// plugin's SHmiResourceHandle for Any (text 1, the product's name), Android Auto (58) or Apple CarPlay (57).
 static void oeApplyRowLabelLocked(int kind){
     const int k=(kind==1||kind==2)?kind:0;
     const volatile int applied=g_oeTitleHandles[k]?k:0;

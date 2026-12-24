@@ -239,3 +239,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   about the menu. CarPlay and Android Auto stay where they name the phone's protocol ("Listen to ...", "Use ... over
   USB with:", the controller touchpad, the car's GPS, the status lines). The name is 18 characters, shorter than the
   22 before, so it fits wherever the old one did, and scripts/product.py renames it with the rest.
+- Texts 57 and 58 are "Apple CarPlay" and "Android Auto" again in all 10 languages (owner 2026-12-24: they stay the
+  two phones' names; 96c8d91 had made them "BimmerConnect Lite"). In the code they are the page's title and the
+  Multimedia row while an iPhone or an Android phone is connected; with no phone both read text 1, "BimmerConnect
+  Lite". Checked every visible text changed on this branch since the rename began: only text 1 (the name with no
+  phone), 145 to 147 (About) and 301 ("Uninstall BimmerConnect Lite?"), and the XML's app entry, "Hold BACK button to
+  open BimmerConnect Lite" and the uninstall question; each names the app itself.
