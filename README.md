@@ -94,12 +94,12 @@ crashes in that time, that version is not started again, and the other slot or p
 
 ## Usage
 
-Open it from <kbd>MENU</kbd> → **Multimedia** → **CarPlay / Android Auto**, or hold <kbd>BACK</kbd> on any iDrive
+Open it from <kbd>MENU</kbd> → **Multimedia** → **BimmerConnect Lite** (the row takes the place of BMW's Online Entertainment row), or hold <kbd>BACK</kbd> on any iDrive
 screen. It also opens by itself the first time a phone connects after the car starts.
 
-| Button | On an iDrive screen | While CarPlay / Android Auto is open |
+| Button | On an iDrive screen | While BimmerConnect Lite is open |
 |---|---|---|
-| <kbd>BACK</kbd>, hold | Opens CarPlay / Android Auto | Goes back to the iDrive screen you came from |
+| <kbd>BACK</kbd>, hold | Opens BimmerConnect Lite | Goes back to the iDrive screen you came from |
 | <kbd>BACK</kbd>, short press | Back, as usual | Back inside the phone |
 | <kbd>MENU</kbd>, <kbd>MEDIA</kbd>, <kbd>COM</kbd>, <kbd>NAV</kbd> | As usual | Go to that iDrive screen; the phone keeps running |
 | <kbd>OPTION</kbd> | As usual | Opens the option panel with **Settings** |
@@ -107,7 +107,7 @@ screen. It also opens by itself the first time a phone connects after the car st
 
 ### Settings
 
-Open CarPlay / Android Auto, press <kbd>OPTION</kbd> and choose **Settings**. Options marked **\*** take effect after a
+Open BimmerConnect Lite, press <kbd>OPTION</kbd> and choose **Settings**. Options marked **\*** take effect after a
 reboot (**System** > **Reboot**).
 
 | Option | What it does | Default |
@@ -145,7 +145,7 @@ reboot (**System** > **Reboot**).
 
 | Option | What it does | Default |
 |---|---|---|
-| Hold BACK button to open CarPlay / Android Auto | Holding <kbd>BACK</kbd> on any iDrive screen opens it. Off: <kbd>BACK</kbd> works only as in normal iDrive. | On |
+| Hold BACK button to open BimmerConnect Lite | Holding <kbd>BACK</kbd> on any iDrive screen opens it. Off: <kbd>BACK</kbd> works only as in normal iDrive. | On |
 | Hold steering wheel voice button for Siri / Gemini | Off: it stays BMW voice control. | On |
 | Use controller touchpad in CarPlay / Android Auto | For a controller with a touch surface on top: swipe up or down to turn, left or right to tilt, double tap to push. | Off |
 | Forward controller buttons when a session is running | <kbd>MEDIA</kbd>, <kbd>TEL</kbd>, <kbd>NAV</kbd> and a long press of the controller open the phone's music, phone, navigation app or home screen instead of iDrive's. <kbd>TEL</kbd> only when no phone is connected to iDrive over Bluetooth. | None |
@@ -179,7 +179,7 @@ reboot (**System** > **Reboot**).
 
 ## Troubleshooting
 
-- **No CarPlay / Android Auto in Multimedia, and holding <kbd>BACK</kbd> does nothing.** Check that REMOTE_HMI and
+- **No BimmerConnect Lite in Multimedia, and holding <kbd>BACK</kbd> does nothing.** Check that REMOTE_HMI and
   TERMINAL_UI are coded, that you restarted the head unit after installing, and that the 2-minute check wasn't cut
   short. If it still doesn't show, run **Install / Update** again.
 - **It's in Multimedia, but holding <kbd>BACK</kbd> does nothing.** Tick **Hold BACK button to open CarPlay / Android

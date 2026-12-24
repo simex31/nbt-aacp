@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """BimmerConnect Lite installer.
 
-Installs the Android Auto package (service + iDrive's "CarPlay / Android Auto" page, opened by holding BACK) on a
+Installs the Android Auto package (service + iDrive's "BimmerConnect Lite" page, opened by holding BACK) on a
 BMW NBT head unit either over SSH or by writing a generated USB SWIP update file (for a slot A/B, optionally with
 SRM support). In SSH mode the user enters the head unit's IP address and root password; nothing is stored on the
 computer. In USB mode the installer builds the SWIP tar from its bundled payload and writes it to a USB drive or
@@ -273,9 +273,9 @@ T = {
     'confirm_uninstall': ('Android Auto wirklich vom NBT entfernen?', 'Really remove Android Auto from the NBT?'),
     'confirm_reboot': ('Head Unit wirklich neu starten?', 'Really reboot the head unit?'),
     'done_install': ('Fertig. Jetzt das iDrive neu starten (Knopf "Head Unit neu starten" oder Ein/Aus-Knopf ca. 30 s '
-                     'halten). Danach: BACK gedrueckt halten oeffnet CarPlay / Android Auto.',
+                     'halten). Danach: BACK gedrueckt halten oeffnet BimmerConnect Lite.',
                      'Done. Now restart iDrive (the "Reboot head unit" button, or hold the power button for about '
-                     '30 s). Then: hold BACK to open CarPlay / Android Auto.'),
+                     '30 s). Then: hold BACK to open BimmerConnect Lite.'),
     'done_uninstall': ('Deinstallation vorgemerkt. Nach dem naechsten iDrive-Neustart ist alles weg.',
                        'Uninstall queued. Everything is gone after the next iDrive restart.'),
     'done_uninstall_now': ('Entfernt. Jetzt das iDrive neu starten.', 'Removed. Now restart iDrive.'),

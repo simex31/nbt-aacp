@@ -231,3 +231,11 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Removed valinet's GitHub settings from this fork (owner 2026-12-24): .github/FUNDING.yml (his PayPal donate link)
   and the discussion forms in .github/DISCUSSION_TEMPLATE (bug reports, ideas, compatibility reports, linking to his
   discussions). No code changed.
+- iDrive shows the product's name (owner 2026-12-24): the Multimedia row (in place of BMW's Online Entertainment row),
+  the app's entry and the page's title now read "BimmerConnect Lite" in every language, also while an iPhone or an
+  Android phone is connected (texts 1, 57 and 58; they read "CarPlay / Android Auto", "Apple CarPlay" and "Android
+  Auto" before). Also renamed: "Hold BACK button to open BimmerConnect Lite", "Uninstall BimmerConnect Lite?" (text
+  301, DE "BimmerConnect Lite entfernen?"), the installer's closing line and the README and installer README lines
+  about the menu. CarPlay and Android Auto stay where they name the phone's protocol ("Listen to ...", "Use ... over
+  USB with:", the controller touchpad, the car's GPS, the status lines). The name is 18 characters, shorter than the
+  22 before, so it fits wherever the old one did, and scripts/product.py renames it with the rest.

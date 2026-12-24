@@ -18,7 +18,7 @@
      column 2 the device; any number of rows.
      Ids: a choice k has 4000 + 20 k .. + 19, other new ones 4400 .., labels 5000 .., text models 6000 .. -->
 <pluginApps>
-  <pluginApp applicationType="CarSharing" applicationWeight="200" text="CarPlay / Android Auto">
+  <pluginApp applicationType="CarSharing" applicationWeight="200" text="BimmerConnect Lite">
     <entryButton id="1" action="2" model="3"/>
     <actions>
       <hmiAction id="2" target="13"/>
@@ -437,7 +437,7 @@
       <!-- Interaction -->
       <hmiState id="68" parentId="40" textModel="6003" text="Interaction">
         <components>
-          <checkbox id="822" action="712" model="793" text="Hold BACK button to open CarPlay / Android Auto"/>
+          <checkbox id="822" action="712" model="793" text="Hold BACK button to open BimmerConnect Lite"/>
           <checkbox id="905" action="906" model="907" text="Hold steering wheel voice button for Siri / Gemini"/>
           <!-- touchpad: nbt_knob, looked at each time the picture is shown -->
           <checkbox id="908" action="909" model="910" text="Use controller touchpad in CarPlay / Android Auto"/>
@@ -564,7 +564,7 @@
            request for the boot service before nbt_reset; No back to page 42 -->
       <hmiState id="45" parentId="42" textModel="6070" text="Uninstall">
         <components>
-          <label id="4472" model="6071" text="Uninstall CarPlay / Android Auto support?"><properties><property id="1" value="false"/><property id="2" value="false"/></properties></label>
+          <label id="4472" model="6071" text="Uninstall BimmerConnect Lite?"><properties><property id="1" value="false"/><property id="2" value="false"/></properties></label>
           <button id="4475" action="4473" model="755" text="Yes"/>
           <button id="4476" action="4474" model="756" text="No"/>
         </components>

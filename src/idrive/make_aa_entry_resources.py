@@ -15,7 +15,7 @@ for name in ('BimmerConnectLite.xml', 'BimmerConnectLite.manifest'):
     shutil.copyfile(source / name, output / name)
 # keep every line short: the page shows about 25 characters per line (car 2026-11-08)
 GERMAN = {
-    1: 'CarPlay / Android Auto',
+    1: 'BimmerConnect Lite',
     2: 'Telefon per USB verbinden',
     3: 'Kein Telefon verbunden',
     4: 'Wird gestartet ...',
@@ -67,8 +67,8 @@ GERMAN = {
     54: 'Ja',
     55: 'Nein',
     56: 'Neustart',
-    57: 'Apple CarPlay',
-    58: 'Android Auto',
+    57: 'BimmerConnect Lite',
+    58: 'BimmerConnect Lite',
     59: 'CarPlay / Android Auto hoeren',
     60: 'Apple CarPlay hoeren',
     61: 'Android Auto hoeren',
@@ -126,11 +126,11 @@ GERMAN = {
     298: 'BMW-App',
     299: 'Entwickleroptionen',
     300: 'Deinstallieren',
-    301: 'CarPlay / Android Auto entfernen?',
+    301: 'BimmerConnect Lite entfernen?',
     302: 'Deinstallation konnte nicht vorgemerkt werden',
 }
 ENGLISH = {
-    1: 'CarPlay / Android Auto',
+    1: 'BimmerConnect Lite',
     2: 'Connect phone via USB',
     3: 'No phone connected',
     4: 'Starting ...',
@@ -182,8 +182,8 @@ ENGLISH = {
     54: 'Yes',
     55: 'No',
     56: 'Reboot',
-    57: 'Apple CarPlay',
-    58: 'Android Auto',
+    57: 'BimmerConnect Lite',
+    58: 'BimmerConnect Lite',
     59: 'Listen to CarPlay / Android Auto',
     60: 'Listen to Apple CarPlay',
     61: 'Listen to Android Auto',
@@ -239,7 +239,7 @@ ENGLISH = {
     298: 'BMW app',
     299: 'Developer Options',
     300: 'Uninstall',
-    301: 'Uninstall CarPlay / Android Auto support?',
+    301: 'Uninstall BimmerConnect Lite?',
     302: 'Could not queue the uninstall',
     303: '(no entries)',
 }

@@ -1,4 +1,4 @@
-// libBimmerConnectLiteMain.so - the "CarPlay / Android Auto" app (HMI plugin; its place in iDrive: the XML's
+// libBimmerConnectLiteMain.so - the "BimmerConnect Lite" app (HMI plugin; its place in iDrive: the XML's
 // applicationType). Since 2026-12-06 (user) it is in a slot, BimmerConnectLiteRT/slot-a or slot-b, and loaded by the
 // loader libBimmerConnectLite.so that iDrive loads (aa_loader.c: which slot, the "unproven" mark, the stick).
 //
@@ -315,7 +315,9 @@ enum { kTxtConnectUsb=2, kTxtNoPhone=3, kTxtStarting=4, kTxtRunning=5, kTxtReplu
        kTxtTitleAny=1, kTxtTitleCarPlay=57, kTxtTitleAndroid=58,
        kTxtListenAny=59, kTxtListenCarPlay=60, kTxtListenAndroid=61 };
 // By the phone that is connected (user 2026-11-28): the page titles (model 759, TargetPoll) and the "Listen to ..."
-// checkbox (model 757, showModels). Not the entry button (model 3, stays "CarPlay / Android Auto"): with the entry
+// checkbox. The three titles (1, 57, 58: the page and the Multimedia row) read the product's name whatever the phone
+// (owner 2026-12-24); the "Listen to ..." texts keep naming CarPlay / Android Auto. Titles below as before:
+// checkbox (model 757, showModels). Not the entry button (model 3, stays "BimmerConnect Lite"): with the entry
 // button's model changed at run time, iDrive ignored every focus event of ours after a boot until the app had been
 // entered by hand (car 2026-11-28: start at boot, long BACK).
 const unsigned kTitleModel=759, kListenTextModel=757;
@@ -2341,7 +2343,7 @@ static volatile int g_srmAttaching=0;
 
 // --- Online Entertainment (OE) service takeover -----------------------------------------------------------------------
 // Takes over BMW's Online Entertainment row in Multimedia (command id 4; audio sources f3 / OE_1 and f6 / OE_2) so it
-// becomes "CarPlay / Android Auto" (translated via text id kTxtTitleAny = 1), opens our hold state (remote id 13, global
+// becomes "BimmerConnect Lite" (text id kTxtTitleAny = 1), opens our hold state (remote id 13, global
 // HmiId resolved dynamically from CRemoteApplicationIds), keeps native command id 4 so updateSelectionMark ticks it when
 // f3 or f6 is active, and handles MEDIA / PDC return via our replaced CMultimediaOEService::requestBestState and
 // CHmiApplicationManager::activateMacroApplication. When Audio source = F6 is selected, also registers OE_2 (F6) with
@@ -2989,7 +2991,8 @@ static void oeResolvePluginIdsLocked(){
 }
 
 // Change the OE row's title cell in Multimedia's table model Q using CHmiGfxVariant + setValue to point at our
-// plugin's SHmiResourceHandle for Any ("CarPlay / Android Auto"), Android Auto, or Apple CarPlay.
+// plugin's SHmiResourceHandle for Any, Android Auto or Apple CarPlay (texts 1, 58, 57; owner 2026-12-24: all three
+// read "BimmerConnect Lite", the product's name, scripts/product.py).
 static void oeApplyRowLabelLocked(int kind){
     const int k=(kind==1||kind==2)?kind:0;
     const volatile int applied=g_oeTitleHandles[k]?k:0;
