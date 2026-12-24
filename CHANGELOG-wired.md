@@ -286,3 +286,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   Reset's list, so Reset still deletes them after an older install. CAR_INPUTS.md's navigation bar width steps now use
   the trip box, which sits 33 px into the bar on purpose. Host tests 45 of 57 as before; nbt_decoder and the plug-in
   show the same compiler messages as before (host stubs).
+- Removed ten old scripts that nothing in the repository uses (owner 2026-12-24): the November manual installers car-
+  aa-autostart-install.sh, car-aa-entry-install.sh and car-aa-update-install.sh (they wrote paths of the early test
+  builds; run by mistake they would leave stray files on the head unit), the one-off car checks car-center-ram-
+  test.sh, car-inspect-res-cluster.sh, car-inspect-res-cluster2.sh, car-review-collect.sh and nbt-cluster-trace.sh,
+  Initialize-QnxTrust.ps1 (the build VM's first host key) and test_aa_tls_inspection.py (not run by CI). docs/history
+  still mentions some of them as history.
