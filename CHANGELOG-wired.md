@@ -264,3 +264,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - CarPlay's arrows in the cluster and HUD no longer stop after the 64th turn and the lanes after the 16th junction,
   and no false or old arrows show between turns and between routes (valinet's e497dd9 and b693515 by ghreyy59). Host
   test: CarPlay route guidance 90 checks, all passed.
+- The cluster's arrow is drawn again 3 s after the car's network comes back (ignition off for a moment with a route
+  on); before, it stayed away until the route ended (valinet's a3f12f5 and 143d5af by ghreyy59). Host test: cluster
+  stream 56 checks, 0 failed.
