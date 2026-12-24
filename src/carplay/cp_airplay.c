@@ -664,7 +664,7 @@ static unsigned char* oem_icon_car(unsigned size, unsigned* out_n)
         w = get16le(f);
         h = get16le(f + 2);
         stride = get32le(f + 4);
-        if (w >= 32 && h >= 32 && w <= 1024 && stride >= 2 * w && (unsigned)n >= 8 + stride * h)
+        if (w >= 32 && h >= 32 && w <= 1024 && stride >= 2 * w && stride <= ((unsigned)n - 8) / h)
             break;
         n = -1;
     }

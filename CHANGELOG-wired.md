@@ -97,3 +97,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   nbt_carplay's log, and replies to them get lost. A failed connection to the iPhone on the cable points elsewhere.
   Revert the commit "copy the IPv4 socket address instead of casting" to undo it. Host-checked: a mapped IPv4 address
   and port come out right, and the NCM test (IPv6 neighbour discovery, 2 MB over TCP, UDP) passes.
+- CarPlay's car icon: the size check of BMW's logo file can no longer wrap round. A header with a huge row length made
+  `8 + stride * h` overflow to a small number, so the check passed and the logo was read far outside its buffer while
+  building the car's info for the iPhone. The check is now `stride <= (n - 8) / h`; a good logo file passes as before.
