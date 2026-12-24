@@ -141,3 +141,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   building, and credits to JayJay3071 (the original project), valinet (nbt-aacp), nanaisu (NBT-AAD), xcertplay and the
   testers. The upstream compatibility tables and the wireless credits are left out; the licence, the required notice
   and the disclaimer are unchanged.
+- oneplus_native: when an Android Auto session can't start (the session or one of its threads fails), the car sound
+  output and the microphone are stopped before it returns, as at a normal end. Their threads hold the session, which
+  goes away on return, so they could touch freed memory until the program exited. This needs the QNX build:
+  aa_video_capture.cpp uses NBT-AAD, which is fetched at build time, so it can't be compiled here.

@@ -1016,6 +1016,8 @@ extern "C" int nbt_video_capture_run(nbt_capture_transfer transfer, void* contex
     printf("AA_VIDEO_CAPTURE_BEGIN max_seconds=%u max_bytes=8388608 max_frames=%u no_display=1 no_audio_playback=1\n",
            seconds, c.frame_limit);
     if (!session.start(pair[0])) {
+        nbt::mediaout::stop();   // their threads hold the session (a stack object): stopped before it goes
+        nbt::mic::stop();
         close(pair[1]);
         close(c.data);
         close(c.index);
@@ -1025,6 +1027,8 @@ extern "C" int nbt_video_capture_run(nbt_capture_transfer transfer, void* contex
     bool have_writer = false;
     if (c.live) {
         if (pthread_create(&writer, 0, live_writer, &c)) {
+            nbt::mediaout::stop();
+            nbt::mic::stop();
             session.stop();
             close(pair[1]);
             close(c.data);
@@ -1040,6 +1044,8 @@ extern "C" int nbt_video_capture_run(nbt_capture_transfer transfer, void* contex
             pthread_mutex_unlock(&c.queue.m);
             pthread_join(writer, 0);
         }
+        nbt::mediaout::stop();
+        nbt::mic::stop();
         session.stop();
         close(pair[1]);
         close(c.data);
