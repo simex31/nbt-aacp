@@ -189,7 +189,7 @@ static int read_all(int s, unsigned char* b, unsigned n)
 static void* screen_thread(void* arg)
 {
     unsigned char head[128];
-    unsigned char *body = 0, *plain = 0, *out = 0;
+    unsigned char *body = 0, *out = 0;
     unsigned cap = 0;
     unsigned long long counter = 0, bytes = 0, last_frames = 0;
     long long last = ms_now(), first = 0;
@@ -224,12 +224,10 @@ static void* screen_thread(void* arg)
         if (size + 64 > cap) {
             cap = size + 65536;
             free(body);
-            free(plain);
             free(out);
             out = 0;   /* only for lengths other than 4 bytes (annexb_convert), made when one comes */
             body = (unsigned char*)malloc(cap);
-            plain = (unsigned char*)malloc(cap);
-            if (!body || !plain)
+            if (!body)
                 break;
         }
         if (size && read_all(c, body, size))
@@ -263,11 +261,12 @@ static void* screen_thread(void* arg)
             int key;
             if (size >= 16) {
                 nonce_counter(nonce, counter++);
-                if (aead_open(g_key, nonce, head, sizeof(head), body, size, plain)) {
+                /* in place (wired-only, 2026-12-24): Mbed TLS takes the tag over the cipher text before it decrypts,
+                 * and the key stream goes on byte by byte */
+                if (aead_open(g_key, nonce, head, sizeof(head), body, size, body)) {
                     say("screen: frame %llu not authentic: stopping", counter - 1);
                     break;
                 }
-                frame = plain;
                 fn = size - 16;
             }
             /* the iPhone's 4-byte lengths: in place, and the delimiter after it (cap leaves room), one write; other
@@ -317,7 +316,6 @@ static void* screen_thread(void* arg)
     say("screen: stream ended after %llu frames", g_frames);
     g_last_message = 0;
     free(body);
-    free(plain);
     free(out);
     pthread_mutex_lock(&g_m);
     g_conn = -1;

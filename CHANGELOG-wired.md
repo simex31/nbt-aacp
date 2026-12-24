@@ -62,3 +62,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   second buffer, and each frame goes to nbt_decoder in one write together with its delimiter (two writes before). The
   second buffer, twice the largest frame, is only made for other NAL lengths, which the iPhone does not send. The bytes
   nbt_decoder gets are the same (`test_annexb_host.c` compares both conversions on 20,000 frames).
+- CarPlay's picture: each frame is decrypted where it arrived, so the third frame-sized buffer is gone too. Together
+  with the line above, cp_screen keeps one buffer of the largest frame instead of four of its size. The AirPlay host
+  test still gets exactly the bytes it sent.
