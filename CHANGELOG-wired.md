@@ -228,3 +228,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   every grep with found, so since the refusal next to valinet's build (0d9c920) it took a missing srm.cfg for
   valinet's and the install stopped before any command was checked. The stand-in now answers grep with not found. The
   installer itself is unchanged.
+- Removed valinet's GitHub settings from this fork (owner 2026-12-24): .github/FUNDING.yml (his PayPal donate link)
+  and the discussion forms in .github/DISCUSSION_TEMPLATE (bug reports, ideas, compatibility reports, linking to his
+  discussions). No code changed.
