@@ -55,6 +55,8 @@ class StandIn(m.Nbt):
             return 0, b'QNX\nx86pc\n6.5.0\n', b''
         if command.startswith('test -d /opt/hmi/ID5') or command.startswith('test -e'):   # no NbtAad; removed
             return 1, b'', b''
+        if command.startswith('grep -q '):   # nothing found: no srm.cfg naming valinet's guard (preflight's refusal)
+            return 1, b'', b''
         return 0, b'', b''
 
     def close(self):

@@ -224,3 +224,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   on valinet's and simex31's GitHub. Host tests as before (45 of 57, the same environment-only failures), boot service
   63 checks 0 failed, the same compile results for all 42 changed C/C++ files, and a host-built USB package (install,
   SRM, uninstall) carries only the new names.
+- The installer's safety-net test (installer/test_installer_guard.py) passes again: its stand-in head unit answered
+  every grep with found, so since the refusal next to valinet's build (0d9c920) it took a missing srm.cfg for
+  valinet's and the install stopped before any command was checked. The stand-in now answers grep with not found. The
+  installer itself is unchanged.
