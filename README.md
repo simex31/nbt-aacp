@@ -390,7 +390,7 @@ put it on the car and reboot the head unit).
 - 6WA head-up display mirror: Tobias-vdp-mlm ([discussion #38](https://github.com/valinet/nbt-aacp/discussions/38)).
 - From Rainer Tok's (Metsavend) fork ([discussion #56](https://github.com/valinet/nbt-aacp/discussions/56)): the F11
   colour head-up display findings, lane arrows on the 6WA, street names over road numbers, the phone map speed limit
-  reader (`nbt_sli.h`) and its signs in the cluster and the head-up displays, and the car's GPS for Android Auto.
+  reader and its signs in the cluster and the head-up displays (not on the wired-only branch), and the car's GPS for Android Auto.
 - F15 colour head-up display layout: SFGtoha ([PR #10](https://github.com/valinet/nbt-aacp/pull/10)).
 - 6WB head-up display mirror: [superfun2k26](https://github.com/superfun2k26).
 - 6WB head-up display findings (tx 0, layout 3 with C07, filled arrows in colour 4, no ghost arrow): PCichowczyc

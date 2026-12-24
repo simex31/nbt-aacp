@@ -161,7 +161,8 @@ void buildScript(bool brief) {
     step(8, "miles after feet", "status=1\ntype=8\ndist_m=3200\ndist_text=2.0\nunit=5\nroad=Main St\n");
     step(8, "yards", "status=1\ntype=7\ndist_m=90\ndist_text=100\nunit=7\nroad=High St\n");
     step(8, "no distance", nav(7, -1));
-    // the phone map's speed sign and alert: only the Waze reader's (src=screen), by decoder.speedlimit's word
+    // the phone map's speed sign and alert files of the Waze reader (src=screen): since wired-only dropped that reader
+    // (2026-12-24) nbt_cluster draws no sign from them, the steps stay as guidance steps
     step(8, "sign 50, word both", nav(8, 250, "src=screen\nlanes=1o,1h\n"), "limit=50\nalert=0\n", "both\n");
     step(8, "sign 50 and alert", nav(8, 240, "src=screen\nlanes=1o,1h\n"), "limit=50\nalert=1\n");
     step(8, "sign 120, far", nav(7, 900, "src=screen\n"), "limit=120\nalert=0\n");

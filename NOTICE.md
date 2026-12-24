@@ -98,12 +98,6 @@ to permit persons to whom the Font Software is furnished to do so, subject to th
 Fonts license (<https://dejavu-fonts.github.io/License.html>), whose copyright and trademark notices are reproduced
 here.
 
-## Roboto
-
-The second set of digit templates in `src/android_auto/decoder/nbt_sli.h` (`kSliTpl[1]`, 8 x 12 ink grids) is
-drawn from Roboto Bold (<https://github.com/googlefonts/roboto>), Copyright 2011 Google Inc., licensed under the
-Apache License 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>).
-
 ## Installer
 
 The installer app bundles Python, Tcl/Tk and paramiko (LGPL-2.1, <https://www.paramiko.org/>) with its dependencies
@@ -132,8 +126,6 @@ permission below. They contain no code from NBT-AAD or the rest of this project:
 - its stability notice: `src/android_auto/decoder/nbt_notice.h`, `src/android_auto/decoder/nbt_boot_picture.h`, the
   generator `scripts/gen_notice_font.py` (the glyphs in `nbt_notice.font` stay under the DejaVu / Bitstream Vera
   font license, see [DejaVu fonts](#dejavu-fonts)) and the emulator's `scripts/emulator/notice_emu.c`
-- its speed limit sign reader `src/android_auto/decoder/nbt_sli.h`, Copyright (C) 2026 Rainer Tok, who also offers it
-  under the MIT license (`GPL-3.0-only OR MIT`); its Roboto digit templates, see [Roboto](#roboto)
 - `src/idrive/reboot/nbt_reset.c`, `src/idrive/reboot/hsfz.h`
 - the car's position for CarPlay: `src/idrive/vehicle_feed.hpp`, `src/idrive/dr_page.hpp`, `src/android_auto/knob/motion_feed.hpp` and their tests
   (`cp_location.c`, `cp_dr.c`, `cp_loc_feed.c` as all of `src/carplay/`)

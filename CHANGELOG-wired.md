@@ -73,3 +73,8 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   unstripped programs stay in the build's `unstripped/` folder for reading a crash's addresses.
 - `nbt_carplay_probe` is gone: the test tool from CarPlay's first steps (never in the package), about 2,000 lines that
   repeated cp_lockdown.c's connection code. nbt_carplay does all it did.
+- The speed sign reader is gone from nbt_decoder (about 4,000 lines with its headers, `nbt_sli.h`, `nbt_screen_nav.h`,
+  `nbt_sn_readback.h`, and their tests): its thread, its surface readback (`NVVAVideoSurfaceGetBits`) and the lock that
+  readback needed around every call into the car's video library, the marked key frames, and the once-a-second check
+  of `decoder.snreadback-off`. The camera files and CarPlay's keep-alive moved to `nbt_decoder_shared.h`. nbt_cluster
+  no longer reads the sign file and looks at `decoder.speedlimit` only while its demo runs; its demo still draws signs.

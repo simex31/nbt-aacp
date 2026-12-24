@@ -10,7 +10,7 @@
  * --dump FILE keeps a copy of what goes into the FIFO (plays with ffplay).
  * A still screen gets no frames (car 2026-11-23: gaps of several seconds; only opcode 2, an empty message, every
  * second), and nbt_decoder hides its window after decoder.stale ms (5000) without a picture: each of those messages
- * goes on to it as CP_ALIVE (nbt_sn_readback.h), which keeps the last picture. Until 2026-12-19 a key frame was asked
+ * goes on to it as CP_ALIVE (nbt_decoder_shared.h), which keeps the last picture. Until 2026-12-19 a key frame was asked
  * for after 3 s without a frame (2 s over Wi-Fi, gone with the wireless modes) and again each 0.9 s until it came, and the window blinked off
  * whenever the answer took over 5 s (car 2026-12-19: 6 times in 7 minutes, up to 11 s). The wired-only branch has no
  * speed sign reader and no AltScreen (CHANGELOG-wired.md), so no key frames are asked for it.
@@ -30,7 +30,7 @@
 #include "cp.h"
 #include "cp_annexb.h"
 #include "cp_crypto.h"
-#include "../android_auto/decoder/nbt_sn_readback.h"
+#include "../android_auto/decoder/nbt_decoder_shared.h"
 
 static pthread_mutex_t g_m = PTHREAD_MUTEX_INITIALIZER;
 static pthread_t g_thread;

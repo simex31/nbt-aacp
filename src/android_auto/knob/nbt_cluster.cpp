@@ -20,9 +20,9 @@
 // Reads /fs/ram3/nbt-aa-native/nav.state (written by the AA session from the phone's navigation status, or by the Waze
 // reader off the CarPlay picture: src=screen). Shows nothing while the package has cluster-nav-off ("Show directions in
 // cluster / HUD" unticked). Always (owner 2026-12-21, options until then): the lane row, a road's street name over its
-// number, the Waze reader's guidance. The phone map's speed limit sign and alert badge (/fs/ram3/nbt-aa-speedlimit,
-// nbt_decoder's) show only with decoder.speedlimit (its word: both, cluster or hud) and while the Waze reader guides
-// (status=1, src=screen): none with Apple Maps or Google Maps, whose own guidance is all they get (owner 2026-12-15).
+// number, the Waze reader's guidance. The phone map's speed limit sign and alert badge came from nbt_decoder's reader
+// of Waze's picture, which the wired-only branch no longer has (2026-12-24): only the demo draws them now, placed by
+// decoder.speedlimit's word (both, cluster or hud) when that file is there.
 // One drawing path (2026-12-21): every arrow is the navigation's own shape (gv_shapes.hpp), read from the head unit's
 // files or the copy built in; where neither is there, no arrow is drawn, the distance, street, bar and sign stay.
 // usage: nbt_cluster [--seconds N]      Needs LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib (DSI library).
@@ -235,7 +235,6 @@ void readDemo() {
     g_demo = d;
 }
 const char* const kSpeedFlag = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/decoder.speedlimit";
-const char* const kSpeedFile = "/fs/ram3/nbt-aa-speedlimit";
 // A 6WA whose HUD shows the cluster's own 05/06 (BainHAMMER's F34, mmsa-tech's F25 X3, discussions 67 / 69): with iDrive's
 // HUD navigation on, BMW draws its arrow there at HUD size (F34 trace: the cluster's arrow x 0.59, x 43..75, y 23..68).
 // hud-6wa-05 (set by hand, for HUD navigation kept on) draws the plain 6WA's picture there at the HUD's size (g_xf), by
@@ -995,20 +994,6 @@ bool readNav(Nav& n) {
     }
     fclose(f);
     return true;
-}
-// the speed limit sign and alert badge nbt_decoder read off the phone's picture (nbt_sli.h, Rainer Tok's, discussion
-// 56, 2026-12-14): "limit=N\nalert=0|1\n", taken while at most 12 s old, a limit only from 5 to 160
-void readSpeed(Nav& n) {
-    struct stat st;
-    FILE* f = stat(kSpeedFile, &st) == 0 && time(0) - (long)st.st_mtime <= 12 ? fopen(kSpeedFile, "r") : 0;
-    if (!f) return;
-    char line[32];
-    while (fgets(line, sizeof(line), f)) {
-        if (!strncmp(line, "limit=", 6)) n.speedLimit = atoi(line + 6);
-        else if (!strncmp(line, "alert=", 6)) n.alert = atoi(line + 6) > 0;
-    }
-    fclose(f);
-    if (n.speedLimit < 5 || n.speedLimit > 160) n.speedLimit = 0;
 }
 // where they show: decoder.speedlimit's word, cluster or hud; empty (the old checkbox) or anything else is both. Read
 // again only when the file's time or size changes.
@@ -2220,8 +2205,9 @@ int main(int argc, char** argv) {
             const bool noWay = !g_6wa && isRoundabout(big) && !n.hasAngle && (n.exitNo < 1 || n.exitNo > 4);
             if (!g_6wa && isRoundabout(big) && !n.hasAngle && !noWay) { n.hasAngle = true; n.angle = 90 * n.exitNo; }
             const long long ang = n.hasAngle ? n.angle : -999;
-            const int where = speedWhere();
-            if (where && n.status == 1 && n.screen && !demo && !liveDemo) readSpeed(n);   // only while the Waze reader guides
+            // the sign and alert come only from the demo on wired-only (nbt_decoder's reader of Waze's picture is gone,
+            // 2026-12-24): the package file decoder.speedlimit is looked at only then, not at every tick
+            const int where = demo || liveDemo ? speedWhere() : kSpeedOff;
             // with BMW's shapes, BMW's view of the manoeuvre (gv_shapes.hpp): its phase by the distance, the view by it
             int btype; unsigned bout;
             gv::fromAa(big, n.hasAngle, n.angle, btype, bout);
