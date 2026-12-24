@@ -92,16 +92,6 @@ keys:
     return 0;
 }
 
-const char* airplay_pairing_id(void)
-{
-    return g_pairing_id;
-}
-
-unsigned long long airplay_features(void)
-{
-    return FEATURES;
-}
-
 const char* airplay_public_hex(void)
 {
     return g_public_hex;
@@ -262,7 +252,7 @@ struct session {
     volatile int closing;
 };
 
-static pthread_mutex_t g_m = PTHREAD_MUTEX_INITIALIZER;   /* g_cur, g_open, g_sessions, a session's ev_s / ev_busy */
+static pthread_mutex_t g_m = PTHREAD_MUTEX_INITIALIZER;   /* g_cur, a session's ev_s / ev_busy */
 /* The event connection's sending (its sealing counter and the socket), ours and our answers: taken before g_m, never
  * while g_m is held. Until 2026-12-19 event_send sent while holding g_m, with no time limit: a send the iPhone did not
  * take (the knob turned fast, two messages a step, over Wi-Fi) held g_m, and with it the control connection's requests
@@ -280,8 +270,6 @@ static pthread_cond_t g_ev_idle = PTHREAD_COND_INITIALIZER;   /* a session's ev_
  * streams from an older session is refused (403), its TEARDOWN ignored, as in the GPL fork of this code ("Modified by
  * OrpheeGT"). Before, an older session's SETUP or end closed the current one's screen and sound. */
 static struct session* g_cur;
-static int g_sessions;
-static int g_open;
 
 /* ---- encrypted frames: {u16 LE length, ciphertext, 16-byte tag}, AAD = the length, nonce = counter ---- */
 
@@ -1464,33 +1452,6 @@ int airplay_connected(void)
     return r;
 }
 
-int airplay_sessions(void)
-{
-    int r;
-    pthread_mutex_lock(&g_m);
-    r = g_sessions;
-    pthread_mutex_unlock(&g_m);
-    return r;
-}
-
-int airplay_open(void)
-{
-    int r;
-    pthread_mutex_lock(&g_m);
-    r = g_open;
-    pthread_mutex_unlock(&g_m);
-    return r;
-}
-
-int airplay_active(void)
-{
-    int r;
-    pthread_mutex_lock(&g_m);
-    r = g_cur != 0;
-    pthread_mutex_unlock(&g_m);
-    return r;
-}
-
 /* ---- the car's Bluetooth off for the iPhone (disableBluetooth) ---- */
 
 #define BT_OFF_FLAG "/fs/ram3/nbt-aa-bt-off"   /* nbt_knob: the NBT's Bluetooth off for this address */
@@ -1944,8 +1905,6 @@ static void session_end(struct session* s)
     int current;
     s->closing = 1;
     pthread_mutex_lock(&g_m);
-    if (g_open > 0)
-        --g_open;
     current = g_cur == s;
     if (current)
         g_cur = 0;
@@ -1978,10 +1937,6 @@ static void* session_thread(void* arg)
     long long heard = ms_now();   /* the iPhone's last bytes on this connection */
     char peer[80];
     say("airplay: connection from %s", net_text(&s->peer, peer, sizeof(peer)));
-    pthread_mutex_lock(&g_m);
-    ++g_sessions;   /* g_cur: at pair-verify */
-    ++g_open;
-    pthread_mutex_unlock(&g_m);
     while (!g_stop) {
         struct request q;
         int used;

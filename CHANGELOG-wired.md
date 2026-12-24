@@ -108,3 +108,8 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   damaged identity is made anew (the iPhone pairs again, as it would have to with a broken key).
 - cp_audio.c: a test that an array's address is not null (always true) is dropped, so cp_audio.c compiles without
   warnings. Nothing changes at runtime.
+- CarPlay: code left from the wireless modes with no caller is removed (about 150 lines): `airplay_sessions`,
+  `airplay_open`, `airplay_active`, `airplay_pairing_id` and `airplay_features` with the two counters they read,
+  `screen_last_message` with the time it kept for each screen message, and `net_addr_v4`, `net_addr_get_v4`,
+  `net_set_ttl` and `net_tcp_connect` in both network layers. Host-checked: the AirPlay test (byte-exact dumps) and
+  the NCM test pass.

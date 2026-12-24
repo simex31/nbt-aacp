@@ -52,7 +52,6 @@ void cp_reached(int step) { (void)step; }
 int usb_gone(void) { return 0; }
 int acp_cert(const unsigned char** cert, unsigned* n) { (void)cert; (void)n; return -1; }
 int acp_sign(const unsigned char* c, unsigned cl, unsigned char* s, unsigned* sl) { (void)c; (void)cl; (void)s; (void)sl; return -1; }
-int airplay_sessions(void) { return 0; }
 int airplay_event_backlog(void) { return 0; }
 void audio_call_state(int on) { (void)on; }
 void audio_set_playing(int playing) { (void)playing; }

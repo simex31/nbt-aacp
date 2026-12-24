@@ -14,7 +14,6 @@
  * for after 3 s without a frame (2 s over Wi-Fi, gone with the wireless modes) and again each 0.9 s until it came, and the window blinked off
  * whenever the answer took over 5 s (car 2026-12-19: 6 times in 7 minutes, up to 11 s). The wired-only branch has no
  * speed sign reader and no AltScreen (CHANGELOG-wired.md), so no key frames are asked for it.
- * screen_last_message(): when the last message came (the wireless modes' end of a session used it; kept, unused).
  * Page not on screen (/fs/ram3/nbt-aa-hidden for 0.5 s, with NBT_AA_BG_FOCUS=1 from native_service, user 2026-11-25):
  * the frames are not decrypted and not written, so nbt_decoder decodes nothing. Back on screen a key frame is asked for
  * (every second until it comes) and the frames go to the FIFO again from it.
@@ -36,7 +35,6 @@ static pthread_mutex_t g_m = PTHREAD_MUTEX_INITIALIZER;
 static pthread_t g_thread;
 static int g_on, g_listen = -1, g_conn = -1;
 static volatile int g_closing;
-static volatile long long g_last_message;
 static int g_paused, g_wait_key;
 static long long g_hidden_since, g_hidden_check, g_key_asked;
 static unsigned char g_key[32];
@@ -209,14 +207,12 @@ static void* screen_thread(void* arg)
     g_conn = c;
     pthread_mutex_unlock(&g_m);
     say("screen: the iPhone connected");
-    g_last_message = ms_now();
     while (!g_closing && !g_stop) {
         unsigned size, op;
         if (read_all(c, head, sizeof(head)))
             break;
         size = get32le(head);
         op = head[4];
-        g_last_message = ms_now();
         if (size > 8 * 1024 * 1024) {
             say("screen: message of %u bytes: stopping", size);
             break;
@@ -314,7 +310,6 @@ static void* screen_thread(void* arg)
             cp_reached(STOP_VIDEO);
     }
     say("screen: stream ended after %llu frames", g_frames);
-    g_last_message = 0;
     free(body);
     free(out);
     pthread_mutex_lock(&g_m);
@@ -322,11 +317,6 @@ static void* screen_thread(void* arg)
     pthread_mutex_unlock(&g_m);
     net_close(c);
     return 0;
-}
-
-long long screen_last_message(void)
-{
-    return g_last_message;
 }
 
 int screen_open(const unsigned char key[32], unsigned short* port)
@@ -348,7 +338,6 @@ int screen_open(const unsigned char key[32], unsigned short* port)
     g_paused = g_wait_key = 0;
     g_hidden_since = g_hidden_check = 0;
     g_frames = 0;
-    g_last_message = 0;
     g_params_n = 0;
     g_nal_len = 4;
     if (pthread_create(&g_thread, 0, screen_thread, 0)) {
@@ -367,7 +356,6 @@ void screen_close(void)
     g_closing = 1;
     pthread_join(g_thread, 0);
     g_on = 0;
-    g_last_message = 0;   /* no screen stream: nothing to watch */
     net_close(g_listen);
     g_listen = -1;
     if (g_fifo >= 0) {   /* nbt_decoder sees the end of this stream and waits for the next writer */

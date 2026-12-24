@@ -116,10 +116,6 @@ int net_peer(int s, struct net_addr* a);
 void net_close(int s);
 const char* net_text(const struct net_addr* a, char* buf, unsigned size);
 /* IPv4 addresses in a net_addr, the TTL of a socket's datagrams, a TCP connection (unused since the wireless modes went) */
-void net_addr_v4(struct net_addr* a, const unsigned char ip[4], unsigned short port);
-int net_addr_get_v4(const struct net_addr* a, unsigned char ip[4]);   /* 0 if a is an IPv4 (or IPv4-mapped) address */
-void net_set_ttl(int s, int ttl);
-int net_tcp_connect(const struct net_addr* to, int timeout_ms);       /* socket, -1 */
 
 /* ---- cp_ncm.c: the CDC NCM link (NTB16) and its lwIP interface ---- */
 
@@ -164,11 +160,6 @@ void audio_gain_poll(void);                          /* "Audio gain", live RAM /
 void airplay_key_frame(void);
 int airplay_connected(void);            /* the event channel is up */
 int airplay_event_backlog(void);        /* event messages sent and not answered by the iPhone yet (0 without a session) */
-int airplay_sessions(void);             /* sessions (control connections) so far */
-int airplay_open(void);                 /* control connections currently open */
-int airplay_active(void);               /* a verified session is open */
-const char* airplay_pairing_id(void);
-unsigned long long airplay_features(void);
 
 #define HID_KNOB 0x2a2a2a2bu
 #define HID_MEDIA 0x2a2a2a2cu
@@ -182,8 +173,6 @@ extern volatile int g_call_status;
 struct bp;
 int screen_open(const unsigned char key[32], unsigned short* port);
 void screen_close(void);
-long long screen_last_message(void);   /* ms_now() of the iPhone's last screen message (one comes every second), 0 =
-                                          no screen connection */
 
 /* ---- cp_audio.c / cp_mic.c ---- */
 
