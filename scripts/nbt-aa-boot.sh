@@ -210,8 +210,9 @@ if test -e $P/trace-most -a -x $R/nbt_knob; then
   (cd $R; LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib ./nbt_knob --trace --filter 82 --seconds 240 --fifo /fs/ram3/nbt-trace-dummy.fifo > $L/most-boot-82.txt 2>&1 &)
   echo 'most boot trace started'
 fi
-# iDrive graphics hang recorder (2026-11-26): snapshots every 20 s from the first NVRM wait on, see gpu-watch.sh
-if test ! -e $P/gpu-watch.off -a -f $S/gpu-watch.sh; then
+# iDrive graphics hang recorder (2026-11-26): snapshots every 20 s from the first NVRM wait on, see gpu-watch.sh. Wired
+# only: just with Logging on (session-logs), as it keeps a system log reader running for the whole drive
+if test -e $P/session-logs -a ! -e $P/gpu-watch.off -a -f $S/gpu-watch.sh; then
   sh $S/gpu-watch.sh </dev/null >/dev/null 2>&1 &
 fi
 # optional read-only observer for the cluster investigation (touch $P/trace-cluster; writes $L/cluster-trace.txt)
@@ -219,9 +220,11 @@ if test -e $P/trace-cluster -a -f $P/cluster-trace.sh; then
   sh $P/cluster-trace.sh 3600 </dev/null >/dev/null 2>&1 &
   echo "cluster trace started pid=$!"
 fi
-# Copies into $L whenever the public state changes (connecting, running, draining, ...), so the flash sees a few small
-# writes per session. The newest log of each session program as <kind>-last.log (carplay and nbt_decoder since
-# 2026-12-07: CarPlay's logs were never copied); not with persistent logging, which has them in $L already.
+# With Logging on (session-logs; wired only: not otherwise, as it looks at the state every 5 s for the whole drive and
+# scans the system log at each change): copies into $L whenever the public state changes (connecting, running,
+# draining, ...), so the flash sees a few small writes per session. The session programs' own logs are in $L already
+# (NBT_AA_LOG_DIR); without Logging they stay in RAM, where the installer's "save logs" takes them.
+if test -n "$NBT_AA_LOG_DIR"; then
 (
   last=''
   while test -e $R/service.lock -o -z "$last"; do
@@ -231,13 +234,6 @@ fi
       echo "`date +%T` $s" >> $L/states.txt
       cp /fs/ram3/nbt-aa-boot.log $L/ 2>/dev/null
       tail -1000 /fs/ram3/nbt-aa-plugin.log > $L/nbt-aa-plugin.log 2>/dev/null
-      if test -z "$NBT_AA_LOG_DIR"; then
-        cp $R/native.log $L/ 2>/dev/null
-        for k in capture carplay nbt_decoder; do
-          f=`ls -t $R/$k-*.log 2>/dev/null | sed 1q`
-          if test -n "$f"; then cp $f $L/$k-last.log; fi
-        done
-      fi
       tail -200 $R/knob.log > $L/knob-tail.log 2>/dev/null
       tail -100 /fs/ram3/nbt-cluster.log > $L/cluster-tail.log 2>/dev/null
       sloginfo 2>/dev/null | grep -e DisplayManagerScreen -e nvideocapture -e 'WindowVisible' -e 'zorder' -e 'NVRM' -e watchdog -e nme -e Nme -e NME -e udio | tail -60 > $L/slog-tail.txt
@@ -246,3 +242,4 @@ fi
   done
   echo "`date +%T` service ended" >> $L/states.txt
 ) </dev/null >/dev/null 2>&1 &
+fi

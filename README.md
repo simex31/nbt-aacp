@@ -241,7 +241,7 @@ The menu has one page per topic. Options marked **\*** only take effect after th
 
 | Option | What it does | Default |
 |---|---|---|
-| Developer Options > Logging > Enable persistent logging \* | Keeps the logs after a restart, for bug reports (up to 20 MB). | Off |
+| Developer Options > Logging > Enable persistent logging \* | Keeps the logs after a restart, for bug reports (up to 20 MB). On this branch it also starts the graphics hang recorder and the state copies; with it off, nothing of ours writes logs to flash. | Off |
 | Developer Options > Enable web interface | iDrive in a laptop's browser over the ENET cable ([docs/REMOTE.md](docs/REMOTE.md)). | Off |
 | Developer Options > Hide image | Hides the picture while everything else keeps running. | Off |
 | Developer Options > Decode picture in software \* | Decodes the picture with the NBT's processor instead of its video chip. | Off |

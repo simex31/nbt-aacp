@@ -37,3 +37,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   copied at boot, boot.sh no longer copies BMW's NmeCmdLine and its Cinemo files into RAM or writes `hw.mode` and
   `res720`, and `decoder.off` is gone. nbt_decoder is the only picture path (CarPlay already needed it); without it
   native_service now says so in its log and starts no sessions. The installer no longer requires Cinemo's player.
+- The diagnostics now run only with Developer Options > Logging > "Enable persistent logging" on: the graphics hang
+  recorder (`gpu-watch.sh`, a system log reader for the whole drive) and boot.sh's loop that looked at the session
+  state every 5 s and, at each change, scanned the system log and copied logs to flash. With Logging off the logs stay
+  in RAM, where the installer's "save logs" still takes them; after a sudden restart they are gone.
