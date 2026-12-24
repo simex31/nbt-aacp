@@ -122,11 +122,6 @@
       <hmiAction id="4471" target="45"/>
       <hmiAction id="4473" target="34"/>
       <raAction id="4474"/>
-      <!-- Turn off (About, owner 2026-12-24): page 47 asks, Yes leads to page 34 as Reboot's does; the plugin writes
-           BimmerConnectLiteRT/disabled when page 34 gets the focus, so from the next start the loader and the boot hook load
-           nothing (installing again, or deleting the file, turns it back on); No: BACK -->
-      <hmiAction id="4481" target="47"/>
-      <raAction id="4484"/>
       <hmiAction id="1089" target="56"/>
       <raAction id="725"/>
       <raAction id="721"/>
@@ -269,8 +264,6 @@
       <textIdModel id="6071" textId="301" preinst="false"/>
       <textIdModel id="6072" textId="303" preinst="false"/>
       <textIdModel id="6073" textId="303" preinst="false"/>
-      <textIdModel id="6074" textId="304" preinst="false"/>
-      <textIdModel id="6075" textId="305" preinst="false"/>
       <raBoolModel id="789"/>
       <raBoolModel id="796"/>
       <raBoolModel id="797"/>
@@ -536,7 +529,6 @@
           <label id="1040" model="1041" text="Slot A (in use):"><properties><property id="1" value="false"/><property id="2" value="false"/></properties></label>
           <label id="1042" model="1043" text="Slot B:"><properties><property id="1" value="false"/><property id="2" value="false"/></properties></label>
           <button id="1044" action="1045" model="1046" text="Reboot and use slot B"/>
-          <button id="4480" action="4481" model="6074" text="Turn off BimmerConnect Lite"/>
         </components>
       </hmiState>
       <!-- "Reboot head unit and use slot B?" (or A): as page 33 (Yes: page 34 starts the reboot; the plugin writes the
@@ -575,13 +567,6 @@
           <label id="4472" model="6071" text="Uninstall CarPlay / Android Auto support?"><properties><property id="1" value="false"/><property id="2" value="false"/></properties></label>
           <button id="4475" action="4473" model="755" text="Yes"/>
           <button id="4476" action="4474" model="756" text="No"/>
-        </components>
-      </hmiState>
-      <hmiState id="47" parentId="52" textModel="6074" text="Turn off BimmerConnect Lite">
-        <components>
-          <label id="4482" model="6075" text="Turn off BimmerConnect Lite until it is installed again?"><properties><property id="1" value="false"/><property id="2" value="false"/></properties></label>
-          <button id="4485" action="4473" model="755" text="Yes"/>
-          <button id="4486" action="4484" model="756" text="No"/>
         </components>
       </hmiState>
       <hmiState id="33" parentId="42" textModel="82" text="Reboot">

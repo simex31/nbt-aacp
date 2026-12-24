@@ -199,3 +199,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   (from a USB stick) the same way, so nothing is written there either. Host-checked: the boot service test has a new
   case (56 checks, 0 failed), and the installer's check passes a clean unit and refuses both an old folder and an old
   `srm.cfg`.
+- The About page's **Turn off BimmerConnect Lite** is gone again (owner 2026-12-24: with the installer refusing to
+  install next to valinet's build it is not needed, and simpler is better). The USB stick file
+  `disable_bimmerconnectlite.txt` stays the way to start the head unit without BimmerConnect Lite, and the `disabled`
+  file in its folder still works the same.

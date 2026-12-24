@@ -128,9 +128,6 @@ GERMAN = {
     300: 'Deinstallieren',
     301: 'CarPlay / Android Auto entfernen?',
     302: 'Deinstallation konnte nicht vorgemerkt werden',
-    304: 'BimmerConnect Lite ausschalten',
-    305: 'BimmerConnect Lite ausschalten, bis es neu installiert wird?',
-    306: 'Ausschalten fehlgeschlagen',
 }
 ENGLISH = {
     1: 'CarPlay / Android Auto',
@@ -244,9 +241,6 @@ ENGLISH = {
     300: 'Uninstall',
     301: 'Uninstall CarPlay / Android Auto support?',
     302: 'Could not queue the uninstall',
-    304: 'Turn off BimmerConnect Lite',
-    305: 'Turn off BimmerConnect Lite until it is installed again?',
-    306: 'Could not turn it off',
     303: '(no entries)',
 }
 # "Android Auto DPI" (Developer Options, user 2026-12-08): the gauge's text by its value, 100 .. 200 in 10 DPI steps
