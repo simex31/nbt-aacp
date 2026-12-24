@@ -102,3 +102,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   building the car's info for the iPhone. The check is now `stride <= (n - 8) / h`; a good logo file passes as before.
 - cp_audio.c: when an audio stream's thread can't be started, its WAV dump file (only with `--audio-dump` or the call-
   dump flag) is closed too, not left open.
+- cp_airplay.c: the 64 hex digits of our AirPlay identity and of each paired iPhone's key are read by one helper
+  (`unhex32`) instead of two copies of the same loop, and a damaged state file is now caught: a character that isn't a
+  hex digit used to leave an unset value in the key (undefined behaviour). A damaged pairing line is skipped; a
+  damaged identity is made anew (the iPhone pairs again, as it would have to with a broken key).

@@ -15,6 +15,7 @@
  * key frame requests.
  * Wired only on this branch (CHANGELOG-wired.md): the iAP2 tunnel (stream 130) and the wireless audio formats are gone.
  */
+#include <ctype.h>
 #include <errno.h>
 #include <math.h>
 #include <pthread.h>
@@ -46,20 +47,29 @@
 static unsigned char g_seed[32], g_secret[64], g_public[32];
 static char g_pairing_id[40], g_public_hex[65];
 
+/* 64 hex digits into 32 bytes; -1 (out partly written) at any other character */
+static int unhex32(unsigned char* out, const char* hex)
+{
+    unsigned i;
+    for (i = 0; i < 32; ++i) {
+        unsigned v;
+        if (!isxdigit((unsigned char)hex[2 * i]) || !isxdigit((unsigned char)hex[2 * i + 1]) ||
+            sscanf(hex + 2 * i, "%2x", &v) != 1)
+            return -1;
+        out[i] = (unsigned char)v;
+    }
+    return 0;
+}
+
 int airplay_identity(void)
 {
     char b[256], hex[65];
-    unsigned i;
     const int n = state_read("airplay-identity", b, sizeof(b) - 1);
     if (n > 0) {
         b[n] = 0;
         if (sscanf(b, "seed=%64s\nid=%39s", hex, g_pairing_id) == 2 && strlen(hex) == 64) {
-            for (i = 0; i < 32; ++i) {
-                unsigned v;
-                sscanf(hex + 2 * i, "%2x", &v);
-                g_seed[i] = (unsigned char)v;
-            }
-            goto keys;
+            if (unhex32(g_seed, hex) == 0)
+                goto keys;
         }
     }
     cp_random(g_seed, 32);
@@ -115,15 +125,11 @@ static void pairings_load(void)
     b[n] = 0;
     for (line = strtok_r(b, "\n", &save); line && g_npairings < MAX_PAIRINGS; line = strtok_r(0, "\n", &save)) {
         char id[64], hex[65];
-        unsigned i;
         if (sscanf(line, "%63s %64s", id, hex) != 2 || strlen(hex) != 64)
             continue;
+        if (unhex32(g_pairings[g_npairings].key, hex))
+            continue;
         snprintf(g_pairings[g_npairings].id, sizeof(g_pairings[0].id), "%s", id);
-        for (i = 0; i < 32; ++i) {
-            unsigned v;
-            sscanf(hex + 2 * i, "%2x", &v);
-            g_pairings[g_npairings].key[i] = (unsigned char)v;
-        }
         ++g_npairings;
     }
 }
