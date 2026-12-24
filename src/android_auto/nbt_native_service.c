@@ -1346,8 +1346,6 @@ int main(int argc, char** argv)
      * nbt_knob needs /opt/sys/lib (libsys_dsi_colibry.so.3 and its dependencies; car 2026-11-07: "Library cannot be found"
      * with the Cinemo library path), so it gets its own library path for the fork. */
     unlink("/fs/ram3/nbt-aa-bt-off");   /* no CarPlay session yet (see nbt_knob's Bluetooth audio) */
-    unlink("/fs/ram3/nbt-cp-bt-wait");   /* nothing writes it on this branch: a leftover would have nbt_knob ask the car for
-                                          * the last CarPlay phone (the wireless modes' wait) */
     unlink("/fs/ram3/nbt-aa-phonecall");   /* no call on the iPhone yet (cp_iap2.c, nbt_knob) */
     if (!access("nbt_knob", X_OK) && (!mkfifo("input.fifo", 0600) || errno == EEXIST)) {
         char* args[] = {"./nbt_knob", 0};

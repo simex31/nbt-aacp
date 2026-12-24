@@ -44,3 +44,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - The installer payload no longer ships the read-only test tool `nbt_hmi_peek`, and boot.sh no longer has the
   `trace-most` (nbt_knob's MOST trace at boot) and `trace-cluster` hooks. The tools stay in the repository for
   development; nothing of them runs in the car.
+- nbt_knob no longer has the Bluetooth wait for wireless CarPlay (`btWaitIfNeeded`, the `nbt-cp-bt-wait` file it
+  checked twice in every pass of its main loop, the `/dev/IAP1` reclaim and its extra connects). Nothing wrote that
+  file on this branch. The 1 min hold at the start (Keep phone connected on Automatic, after a drive that ended in
+  CarPlay) stays as it was.
