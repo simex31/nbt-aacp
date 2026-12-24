@@ -102,8 +102,24 @@ int main(void)
     check("refused next to valinet's", aa_service_process() == AA_SVC_ERROR);
     check("refused: nothing installed", !aa_svc_exists(AA_SVC_RT "/slot-a"));
     check("refused: request removed", !aa_svc_exists(AA_SVC_REQUEST));
+    check("refused: staging removed", !aa_svc_exists(AA_SVC_DIR));
+
+    /* 1c. A USB update (SRM) unpacked next to valinet's SRM install: BMW's updater has already put our loader, our guard
+     * and our srm.cfg in place. Refused, and all of that taken back, valinet's srm.cfg written again */
+    write_str(AA_SVC_OTHER_GUARD, "valinet-guard", 0755);
+    write_str(AA_SVC_PLUGIN "/libBimmerConnectLite.so", "our-loader", 0755);
+    write_str(AA_SVC_SRM "/libbimmerconnectlite_guard.so", "our-guard", 0755);
+    write_str(AA_SVC_SRM "/srm.cfg", "<Value>/var/opt/sys/libbimmerconnectlite_guard.so</Value>", 0644);
+    stage_package("v0\n", 1);
+    write_str(AA_SVC_REQUEST, "install auto\n", 0644);
+    check("usb refused next to valinet's", aa_service_process() == AA_SVC_ERROR);
+    check("usb refused: our loader removed", !aa_svc_exists(AA_SVC_PLUGIN));
+    check("usb refused: our guard removed", !aa_svc_exists(AA_SVC_SRM "/libbimmerconnectlite_guard.so"));
+    check("usb refused: valinet's srm.cfg back", file_eq(AA_SVC_SRM "/srm.cfg", AA_SVC_OTHER_SRM_CFG));
+    check("usb refused: valinet's guard kept", file_eq(AA_SVC_OTHER_GUARD, "valinet-guard"));
+    check("usb refused: staging removed", !aa_svc_exists(AA_SVC_DIR));
     aa_svc_rm_rf(AA_SVC_OTHER_RT);
-    aa_svc_rm_rf(AA_SVC_DIR);
+    aa_svc_rm_rf(AA_SVC_SRM);
 
     /* 2. Fresh non-SRM install auto -> slot-a, bootstrap plugin already there */
     write_str(AA_SVC_PLUGIN "/libBimmerConnectLite.so", "boot-loader", 0755);

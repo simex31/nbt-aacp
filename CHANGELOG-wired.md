@@ -206,3 +206,10 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - README: turning BimmerConnect Lite off is the USB stick file; only one of it and valinet's nbt-aacp can be
   installed, BimmerConnect Lite's installer refuses while valinet's is there, and valinet's installer does not check,
   so uninstall BimmerConnect Lite before installing valinet's. The installer messages list has the new refusal.
+- USB stick install next to valinet's nbt-aacp: BMW's updater unpacks the whole `UPD12345.BIN` before our boot service
+  runs, so a refused install had already put our loader (`Plugins/BimmerConnectLite`) and, with SRM, our guard and an
+  `srm.cfg` preloading it instead of valinet's guard on the head unit. The boot service now takes those back when
+  BimmerConnect Lite was never installed there: it removes our loader, our guard and the staged package, and writes
+  `srm.cfg` back as valinet's installer writes it (or removes it when valinet's has no SRM guard). From the next start
+  the head unit runs only valinet's again. Host-checked: a new boot service case (63 checks, 0 failed), and the USB
+  package's contents (install, SRM install, uninstall) have the renamed paths.

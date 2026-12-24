@@ -58,6 +58,12 @@
 #ifndef AA_SVC_OTHER_GUARD
 #define AA_SVC_OTHER_GUARD "/var/opt/sys/libnbt_aa_guard.so"
 #endif
+/* srm.cfg as the other build's installer writes it (its make_payload.py), to put back after a refused USB update */
+#define AA_SVC_OTHER_SRM_CFG                                                                                          \
+    "<SRM-config><BaseSpec><ConnectSinkRetry>3</ConnectSinkRetry></BaseSpec>"                                        \
+    "<EnvSpec><EnvSpecEntry><Process>HmiMain3D</Process><Key>LD_PRELOAD</Key>"                                         \
+    "<Value>/var/opt/sys/libnbt_aa_guard.so</Value></EnvSpecEntry></EnvSpec>"                                         \
+    "</SRM-config>\n"
 
 #define AA_SVC_NONE 0
 #define AA_SVC_INSTALLED 1
@@ -321,12 +327,43 @@ static int aa_svc_other_installed(void)
     return aa_svc_exists(AA_SVC_OTHER_RT) || aa_svc_exists(AA_SVC_OTHER_PLUGIN) || aa_svc_exists(AA_SVC_OTHER_GUARD);
 }
 
+/* An install refused next to the other build: over SSH nothing was written (the installer refuses first), but BMW's
+ * updater unpacks a USB update whole, so its first files are already in place: the staged package, our loader
+ * (Plugins/...) and, with SRM, our guard and an srm.cfg that now preloads it instead of the other build's guard. When we
+ * were never installed here (no RT folder), take all of that back, srm.cfg as the other build's installer writes it, so
+ * the head unit runs only the other build again from the next start. */
+static void aa_svc_refused_next_to_other(void)
+{
+    char cfg[1024];
+    int fd, n = -1;
+    if (!aa_svc_exists(AA_SVC_RT)) {
+        aa_svc_rm_rf(AA_SVC_PLUGIN);
+        fd = open(AA_SVC_SRM "/srm.cfg", O_RDONLY);
+        if (fd >= 0) {
+            n = (int)read(fd, cfg, sizeof(cfg) - 1);
+            close(fd);
+        }
+        if (n > 0) {
+            cfg[n] = 0;
+            if (strstr(cfg, "libbimmerconnectlite_guard.so")) {
+                if (aa_svc_exists(AA_SVC_OTHER_GUARD))
+                    (void)aa_svc_write_text(AA_SVC_SRM "/srm.cfg", AA_SVC_OTHER_SRM_CFG);
+                else
+                    (void)unlink(AA_SVC_SRM "/srm.cfg");
+            }
+        }
+        (void)unlink(AA_SVC_SRM "/libbimmerconnectlite_guard.so");
+    }
+    aa_svc_rm_rf(AA_SVC_DIR);
+    sync();
+}
+
 static int aa_svc_do_install(char slot)
 {
     char src[512], dst[512], slottext[3];
     int err = 0;
-    if (aa_svc_other_installed()) {   /* nothing written; the staged package stays for a retry once it is gone */
-        (void)unlink(AA_SVC_REQUEST);
+    if (aa_svc_other_installed()) {
+        aa_svc_refused_next_to_other();
         return AA_SVC_ERROR;
     }
     if (snprintf(src, sizeof(src), "%s/slot/libBimmerConnectLiteMain.so", AA_SVC_DIR) >= (int)sizeof(src) ||
