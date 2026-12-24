@@ -106,3 +106,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   (`unhex32`) instead of two copies of the same loop, and a damaged state file is now caught: a character that isn't a
   hex digit used to leave an unset value in the key (undefined behaviour). A damaged pairing line is skipped; a
   damaged identity is made anew (the iPhone pairs again, as it would have to with a broken key).
+- cp_audio.c: a test that an array's address is not null (always true) is dropped, so cp_audio.c compiles without
+  warnings. Nothing changes at runtime.

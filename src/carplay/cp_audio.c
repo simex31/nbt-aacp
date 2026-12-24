@@ -324,7 +324,7 @@ static void process_audio_packet(struct stream* s, unsigned char* pcm, unsigned 
     if (s->type == 100) {   /* the CarPlay-only call mode: the ringtone / the voice to their paths (cp_tel.c) */
         const int route = tel_route(s->audio_type);
         const short* in = (const short*)pcm;
-        if (s->audio_type && !strcmp(s->audio_type, "telephony")) {   /* where the far end's voice goes, each change
+        if (!strcmp(s->audio_type, "telephony")) {   /* where the far end's voice goes, each change
                                                                         * (car 2026-12-12: not heard at times) */
             static int last = -1;
             static const char* const where[] = {"the media mix", "nowhere (no call is left)", "the ring path",
