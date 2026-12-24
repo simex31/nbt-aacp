@@ -90,6 +90,9 @@ Inside `nbt_decoder`:
   `/fs/ram3/nbt-aa-behind` (`behind()`) and the picture goes to z 300: behind iDrive's window, before its map and camera
   windows (511 on). The phone keeps sending, the controller belongs to iDrive. The drive mode screen and the option panel
   cover the whole page themselves, so the picture shows only up to their first frame and again from the page's next one.
+  The window server composes a frame at each picture we hand over and waits for the display, so behind iDrive's window
+  they go out on an even beat of 17 ms, a new picture or the last one again (`BEHIND_BEAT_MS`): above 60 a second its
+  queue fills up, a hand-over blocks up to 77 ms, decoding with it, and the popup jerks (car 2026-12-23).
   Its focus back: behind for 1 s more, while iDrive moves its popup out. The page gone: hidden at once; an iDrive key
   (MENU, MEDIA ...): 1 s later. Never behind with reverse or the parking assistant (the camera is further back). On a
   head unit whose rules file has that page type in another form the picture is hidden for a popup as before.

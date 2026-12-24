@@ -156,3 +156,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   an entry it moved is still there because deleting it failed. It used to find the same entry again and copy it again
   for ever, which would hang iDrive's start (host check: with a failing delete the old code never returned; now it
   returns an error). The boot service host test passes.
+- Cherry-picked from valinet's next (fb43b9e, ghreyy59, 2026-12-24): behind iDrive's popups (Comfort / Sport and the
+  way back) nbt_decoder hands pictures to the car on an even beat of 17 ms (`BEHIND_BEAT_MS`), a new picture or the
+  last one again, about 59 a second. Pictures plus repeats came at 62 a second where the display does 60, so the
+  window server's queue filled up, a hand-over blocked up to 77 ms and the popup jerked (valinet's car log). Its one
+  conflict was the removed `display_sync` next to it; the change itself is as upstream. Upstream says host-tested, not
+  tried in a car.
