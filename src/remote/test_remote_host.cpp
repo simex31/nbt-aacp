@@ -782,9 +782,12 @@ static void testMenu() {
     menu::act(4422, 0, false, 'a');
     check("USB: forget the marked ones", menu::act(4427, 0, false, 'a') == menu::kDone && menu::json('a').find("\"4425\":{\"action\":4427,\"rows\":[[1,\"Phone A (0123456789ab)\"],[0,") != string::npos &&
                                          menu::act(4429, 1, false, 'a') == menu::kDone && !Has::f(pkg + "/usb/0123456789ab") && !Has::f(pkg + "/usb/0123456789ab.on") && Has::f(pkg + "/usb/R58M"));
-    update::put(ram + "/nbt-aa-bt-list", "0123456789ab\t0003\tPhone A\n0123456789ac\t0003\t\n", 0644);
-    check("Bluetooth: the car's phones", menu::json('a').find("\"4430\":{\"action\":4432,\"rows\":[[0,\"Phone A\"],[0,\"01:23:45:67:89:ac\"]]}") != string::npos);
-    check("Bluetooth: a row's click allows wireless", menu::act(4432, 0, false, 'a') == menu::kDone && Has::f(pkg + "/bt/0123456789ab.on") && menu::json('a').find("[1,\"Phone A\"]") != string::npos);
+    // wired only: no wireless page, so no phone list and no action for it; an older install's bt/ goes with Reset
+    update::put(ram + "/nbt-aa-bt-list", "0123456789ab\t0003\tPhone A\n", 0644);
+    check("no wireless list", menu::json('a').find("\"4430\"") == string::npos && menu::act(4432, 0, false, 'a') == menu::kUnknown);
+    unlink((ram + "/nbt-aa-bt-list").c_str());
+    if (system(("mkdir -p " + pkg + "/bt").c_str()) != 0) {}
+    update::put(pkg + "/bt/0123456789ab.on", "", 0644);
     menu::act(4422, 0, false, 'a');   // the Android phone, for the reset below
     check("web server", menu::act(3301, 1, false, 'a') == menu::kWebServer && Has::f(pkg + "/web-server"));
     check("SSH and SFTP", menu::act(3304, 1, false, 'a') == menu::kWebServer && Has::f(pkg + "/ssh-server") && menu::act(3304, 0, false, 'a') == menu::kWebServer && !Has::f(pkg + "/ssh-server"));

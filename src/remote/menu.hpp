@@ -4,8 +4,7 @@
 //
 // The page draws the menu out of the XML iDrive has it from (NbtAndroidAuto.xml in the slot): pages, texts, order. Which control
 // writes what is in src/idrive/settings.hpp, the plugin's own list. So a new page, row or setting is on the web page as soon as iDrive
-// has it. Only here: buttons that do something (kButtons). A control that nothing here knows is greyed ("Manage Bluetooth
-// devices": iDrive's own page). The XML's lists are filled here as the plugin fills them: a row with a value (settings.hpp
+// has it. Only here: buttons that do something (kButtons). A control that nothing here knows is greyed. The XML's lists are filled here as the plugin fills them: a row with a value (settings.hpp
 // kChoices: it opens its selection page), a selection page's options and the devices of Connections (src/idrive/devices.hpp).
 #ifndef NBT_REMOTE_MENU_HPP
 #define NBT_REMOTE_MENU_HPP
@@ -30,12 +29,6 @@ inline Str item(const Str& all, unsigned key, const Str& value) { return (all.em
 inline Str deviceRows(unsigned list) {
     Str rows;
     char label[160];
-    if (list == settings::kBtList) {
-        devices::Bt b[devices::kMaxBt];
-        const int n = devices::btList(b, devices::kMaxBt);
-        for (int i = 0; i < n; ++i) { devices::btLabel(b, n, i, label, sizeof(label)); rows += Str(i ? "," : "") + "[" + (b[i].on ? "1" : "0") + "," + web::Json::quote(label) + "]"; }
-        return rows;
-    }
     devices::Usb u[devices::kMaxUsb];
     const int n = devices::usbList(u, devices::kMaxUsb);
     for (int i = 0; i < n; ++i) {
@@ -67,9 +60,9 @@ inline Str json(char running) {
     for (int i = 0; i < kForwardCount; ++i)
         forwards += Str(i ? "," : "") + "[" + (forwardTicked(i) ? "1" : "0") + "," + web::Json::quote(kForwards[i].title) + "," + web::Json::quote(kForwards[i].about) + "]";
     lists += item(lists, kForwardList, "{\"action\":" + web::num((long long)kForwardListAction) + ",\"rows\":[" + forwards + "]}");
-    const unsigned deviceList[3][2] = { { kUsbList, kUsbListAction }, { kForgetList, kForgetListAction }, { kBtList, kBtListAction } };
-    const unsigned deviceEmpty[3] = { kUsbEmptyModel, kForgetEmptyModel, kBtEmptyModel };
-    for (int i = 0; i < 3; ++i) {
+    const unsigned deviceList[2][2] = { { kUsbList, kUsbListAction }, { kForgetList, kForgetListAction } };
+    const unsigned deviceEmpty[2] = { kUsbEmptyModel, kForgetEmptyModel };
+    for (int i = 0; i < 2; ++i) {
         const Str rows = deviceRows(deviceList[i][0]);
         lists += item(lists, deviceList[i][0], "{\"action\":" + web::num((long long)deviceList[i][1]) + ",\"rows\":[" + rows + "]}");
         if (rows.empty()) texts += item(texts, deviceEmpty[i], web::Json::quote(kNoEntries));   // the page shows that line then
@@ -121,7 +114,6 @@ inline Did act(unsigned action, int value, bool live, char running) {
     if (action == kForwardListAction) return forwardPush(value) ? kDone : kUnknown;
     if (action == kUsbListAction) return devices::usbRowPush(value, false) ? kDone : kUnknown;
     if (action == kForgetListAction) return devices::usbRowPush(value, true) ? kDone : kUnknown;
-    if (action == kBtListAction) return devices::btRowPush(value) ? kDone : kUnknown;
     if (action == kForgetOk) { devices::usbForgetMarked(); return kDone; }
     if (action == kGainAction) {
         const int i = gaugeStep(value, kGainMin, kGainStep, kGain.n);

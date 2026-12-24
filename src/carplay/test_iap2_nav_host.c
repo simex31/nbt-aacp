@@ -30,22 +30,15 @@ void cp_reached(int step) { (void)step; }
 int usb_gone(void) { return 0; }
 int acp_cert(const unsigned char** cert, unsigned* n) { (void)cert; (void)n; return -1; }
 int acp_sign(const unsigned char* c, unsigned cl, unsigned char* s, unsigned* sl) { (void)c; (void)cl; (void)s; (void)sl; return -1; }
-int airplay_sessions(void) { return 0; }
-void airplay_tunnel_ready(void) {}
 int airplay_event_backlog(void) { return 0; }   /* the iPhone answers at once here */
 void audio_call_state(int on) { (void)on; }
 void audio_set_playing(int playing) { (void)playing; }
-void audio_track_changed(void) {}
 unsigned location_due(const char* link, struct loc_link* k, char out[LOC_MAX][LOC_SENTENCE]) { (void)link; (void)k; (void)out; return 0; }
 int location_enabled(void) { return 0; }
 int location_offers(void) { return 0; }
 void location_request(struct loc_link* k, unsigned kinds) { (void)k; (void)kinds; }
 int location_wait(const struct loc_link* k, int max_ms) { (void)k; return max_ms; }
-void mdns_reannounce(void) {}
 void tel_call_state(int status, int direction, const unsigned char* uuid, unsigned uuid_n) { (void)status; (void)direction; (void)uuid; (void)uuid_n; }
-void wifi_link_ask(void) {}
-long long wifi_link_heard_ms(void) { return 0; }
-long long wifi_link_lease_ms(void) { return 0; }
 
 static int g_failed, g_checks;
 static unsigned char g_msg[256];

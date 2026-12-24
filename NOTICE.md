@@ -87,31 +87,6 @@ Scotoni. All rights reserved. Redistribution and use in source and binary forms,
 permitted provided that the source code and binary redistributions retain this notice and its disclaimer (THE SOFTWARE
 IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND).
 
-## libopus and FAAD2
-
-`nbt_carplay` (wireless CarPlay's audio) is also statically linked against libopus 1.5.2 (<https://opus-codec.org>,
-GitHub `xiph/opus`, tag `v1.5.2`) and FAAD2 2.11.2 (<https://github.com/knik0/faad2>, tag `2.11.2`). Neither is
-included in this repository; the build scripts fetch those tags (`scripts/carplay_deps.py`).
-
-libopus: Copyright 2001-2023 Xiph.Org, Skype Limited, Octasic, Jean-Marc Valin, Timothy B. Terriberry, CSIRO, Gregory
-Maxwell, Mark Borgerding, Erik de Castro Lopo, Mozilla, Amazon. Redistribution and use in source and binary forms,
-with or without modification, are permitted provided that the following conditions are met: - Redistributions of
-source code must retain the above copyright notice, this list of conditions and the following disclaimer. -
-Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following
-disclaimer in the documentation and/or other materials provided with the distribution. - Neither the name of Internet
-Society, IETF or IETF Trust, nor the names of specific contributors, may be used to endorse or promote products
-derived from this software without specific prior written permission. THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT
-HOLDERS AND CONTRIBUTORS ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
-BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
-POSSIBILITY OF SUCH DAMAGE.
-
-FAAD2: Copyright (C) 2003-2005 M. Bakker, Nero AG, http://www.nero.com, and contributors; GNU General Public License,
-version 2 or (at your option) any later version, used here under version 3 with the rest of `nbt_carplay`.
-
 ## xcertplay
 
 The CarPlay protocol knowledge in `src/carplay/` (USB, iAP2, AirPlay messages, keys, HID descriptors, audio format
@@ -143,34 +118,6 @@ The second set of digit templates in `src/android_auto/decoder/nbt_sli.h` (`kSli
 drawn from Roboto Bold (<https://github.com/googlefonts/roboto>), Copyright 2011 Google Inc., licensed under the
 Apache License 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>).
 
-## FreeBSD rtwn
-
-`src/wifi/rtwn/` (in `nbt_wifi`) is the RTL8821AU part of FreeBSD's rtwn(4) driver (`sys/dev/rtwn`, freebsd-src
-commit `c87fbaa7`, 2026-12-14), ported to a user program: functions extracted unchanged apart from marked lines, a
-compatibility header and glue of our own under the same terms. The register, descriptor, firmware and ROM headers it
-includes are not in this repository: the build downloads them from that commit (`scripts/wifi_deps.py`) and applies
-`patches/freebsd-rtwn-headers.patch` (includes for one folder; in four headers the parts that need FreeBSD's kernel and
-net80211 left out). Copyright (c) 2010 Damien Bergamini, (c) 2014 Kevin Lo, (c) 2015-2016 Andriy Voskoboinyk; the
-rtl8192c and if_rtwn parts under the ISC license, the others under the BSD 2-Clause license; the full notices are at
-the top of each file.
-
-## Linux rtw88
-
-`nbt_wifi` contains Linux's rtw88 driver (`drivers/net/wireless/realtek/rtw88`, Copyright Realtek Corporation),
-unmodified: the build downloads it from microsoft/WSL2-Linux-Kernel commit `a989171929be` (Linux 6.18,
-`scripts/wifi_deps.py`). It is dual-licensed GPL-2.0 OR BSD-3-Clause and used here under the BSD-3-Clause terms; the
-notices are at the top of each file. `src/wifi/rtw88/` (its kernel compatibility header and glue) is under the same
-dual license.
-
-## Realtek firmware
-
-The release payload carries Realtek's RTL8821AU firmware `rtl8821aufw.bin`, unmodified, with its licence text
-(`wifi-firmware/rtl8821aufw.bin.licence.txt`: redistribution in binary form without modification, with the copyright
-notice and disclaimer). It is not in this repository; the build takes it from `local/wifi/`
-([docs/WIRELESS-LOCAL-WIFI.md](docs/WIRELESS-LOCAL-WIFI.md#firmware)). The same holds for the RTL8822B firmware
-`rtw8822b_fw.bin` (TP-Link Archer T3U) from linux-firmware, under the same licence text
-(`wifi-firmware/rtw8822b_fw.bin.licence.txt`), when the build has it.
-
 ## Installer
 
 The installer app bundles Python, Tcl/Tk and paramiko (LGPL-2.1, <https://www.paramiko.org/>) with its dependencies
@@ -179,8 +126,7 @@ exception). Their licenses ship inside the packaged app; the Python version uses
 
 ## Not included
 
-No BMW, Harman, NVIDIA, Cinemo or QNX software is included in this repository or its releases (Realtek's Wi-Fi
-firmware, above, only in the releases). The programs use the
+No BMW, Harman, NVIDIA, Cinemo or QNX software is included in this repository or its releases. The programs use the
 libraries that are already installed on the head unit at run time. Building requires the QNX Software Development
 Platform 6.5, which you have to obtain under its own license.
 
@@ -301,18 +247,10 @@ permission below. They contain no code from NBT-AAD or the rest of this project:
 - `src/idrive/reboot/nbt_reset.c`, `src/idrive/reboot/hsfz.h`
 - the car's position for CarPlay: `src/idrive/vehicle_feed.hpp`, `src/idrive/dr_page.hpp`, `src/android_auto/knob/motion_feed.hpp` and their tests
   (`cp_location.c`, `cp_dr.c`, `cp_loc_feed.c` as all of `src/carplay/`)
-- local wireless mode: `src/wifi/` (`nbt_wifi`, its tests and `wifi.conf.default`) except `src/wifi/rtwn/`,
-  `patches/freebsd-rtwn-headers.patch` (see [FreeBSD rtwn](#freebsd-rtwn)) and `src/wifi/rtw88/` (see
-  [Linux rtw88](#linux-rtw88)), `scripts/wifi_deps.py`, and
-  `src/carplay/nbt_iapgate.c`, `cp_wifi.c`, `cp_bt.c`, `cp_mdns.c`,
-  `cp_mdns_msg.c` with their tests (as all of `src/carplay/`)
-- `src/android_auto/nbt_btlink.c`
 - `scripts/nbt-gpu-watch.sh` (records iDrive's graphics hang)
 - the CarPlay work: everything in `src/carplay/` (`nbt_carplay`, its parts and host tests, `lwip_port/`, the probe),
-  `docs/CARPLAY.md`, `scripts/mbedtls_empty_name.py`, `scripts/carplay_deps.py`, `scripts/carplay_test.py`,
-  `scripts/carplay_wireless_test.py`
-- the wireless CarPlay bridge board: everything in `radxa/`, `docs/WIRELESS-BRIDGE.md`
-- `docs/DECODER.md`, `docs/FORK-CHANGES.md`, `docs/WORKFLOW.md`, `docs/SSH-ACCESS-SERIAL.md`, `docs/WIRELESS.md`
+  `docs/CARPLAY.md`, `scripts/mbedtls_empty_name.py`, `scripts/carplay_deps.py`, `scripts/carplay_test.py`
+- `docs/DECODER.md`, `docs/FORK-CHANGES.md`, `docs/WORKFLOW.md`, `docs/SSH-ACCESS-SERIAL.md`
 
 The other files in `src/android_auto/decoder/ffmpeg/` (`config.h`, `config.asm`, `avconfig.h`, `ffversion.h`) are
 generated by FFmpeg's configure and stay under FFmpeg's license (LGPL 2.1 or later); `vdpau/vdpau.h` and

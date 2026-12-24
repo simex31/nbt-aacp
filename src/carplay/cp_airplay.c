@@ -13,12 +13,7 @@
  *   RECORD, TEARDOWN, POST /command (modes, UI requests), POST /feedback (audio clocks)
  * The event connection (we listen, the iPhone connects) carries our commands: HID reports (knob, media keys), Siri,
  * key frame requests.
- * Wireless (docs/WIRELESS-BRIDGE.md): deviceID and bluetoothIDs are the bridge board's Wi-Fi and Bluetooth addresses,
- * and the iPhone moves iAP2 into stream 130 (clientTypeUUID E9459FD0-..., as xcertplay's IapTunnel): it connects to
- * the data port we give and sends ChaCha20-Poly1305 frames (key from "DataStream-Salt<seed>" /
- * "DataStream-Output-Encryption-Key") of packages {u32 BE size, ..., u32 BE type at 16, body at 32}; the bodies of type
- * "comm" are iAP2 bytes. Ours go back as the command iAPSendMessage {data} on the event connection. cp_iap2.c runs
- * the link (identification, authentication again) as long as the stream lasts.
+ * Wired only on this branch (CHANGELOG-wired.md): the iAP2 tunnel (stream 130) and the wireless audio formats are gone.
  */
 #include <errno.h>
 #include <math.h>
@@ -39,7 +34,6 @@
 #define MAIN_UUID "e5f7a68d-7b0f-4305-984b-974f677a150b"
 #define DEVICE_ID (g_opt.device_id[0] ? g_opt.device_id : "02:00:00:00:00:02")
 #define BT_ID (g_opt.bt_id[0] ? g_opt.bt_id : "02:00:00:00:00:01")
-#define IAP_STREAM_UUID "E9459FD0-BCAD-4C45-820F-1E72447EF2F2"
 #define FEATURES 0x615653aee2ULL
 #define PLIST "application/x-apple-binary-plist"
 /* The RTP payload type of our microphone packets: 100, as sent since the first CarPlay calls (car-tested). Nothing in
@@ -258,7 +252,6 @@ struct session {
     unsigned char mic_key[32];
     int mic_rate, mic_channels, mic_frames, mic_codec;
     int keepalive_s;
-    int tunnel;                                         /* the iAP2 stream (130) is ours */
     unsigned char raw[1 << 17], plain[1 << 18];         /* control connection: received, decrypted */
     unsigned char ev_raw[1 << 16], ev_plain[1 << 16];   /* event connection */
     volatile int closing;
@@ -285,7 +278,6 @@ static struct session* g_cur;
 static int g_sessions;
 static int g_open;
 static int g_alt;                                           /* /info declared the AltScreen (cp_alt.c) */
-static const struct iap2_carplay* g_wireless;              /* wireless: the iAP2 tunnel's CarPlay parameters */
 
 /* ---- encrypted frames: {u16 LE length, ciphertext, 16-byte tag}, AAD = the length, nonce = counter ---- */
 
@@ -514,10 +506,7 @@ static void format(struct bp* list, int type, const char* audio_type, unsigned l
 
 /* LPCM format bits (xcertplay CarPlayAudioFormats, wired): bit 2+2i mono / 3+2i stereo for 8, 16, 24, 32, 44.1 kHz,
  * 14 / 15 for 48 kHz. Assistant mono 24-48 kHz, navigation / alerts mono or stereo 44.1 / 48 kHz, telephony mono
- * 8-24 kHz, media stereo 44.1 / 48 kHz, microphone mono 8 / 16 kHz.
- * Wireless (xcertplay's wireless table, Opus on): media also as AAC-LC 44.1 / 48 kHz stereo on stream 102 (bits 22,
- * 23), the iPhone picks it over Wi-Fi; the rest Opus mono (bits 28 / 29 / 30 = 16 / 24 / 48 kHz): assistant 24 / 48,
- * navigation / alerts 48, telephony 16 / 24 / 48, microphone 16 kHz. Decoded / encoded in cp_codec.c. */
+ * 8-24 kHz, media stereo 44.1 / 48 kHz, microphone mono 8 / 16 kHz. */
 #define F_ASSISTANT 0x4540ULL
 #define F_NAVIGATION 0xcc00ULL
 #define F_PHONE 0x54ULL
@@ -526,11 +515,6 @@ static void format(struct bp* list, int type, const char* audio_type, unsigned l
 #define F_MIC 0x14ULL
 #define F_8K_MONO 0x04ULL    /* the CarPlay-only call mode: telephony at the NAD links' rate (cp_tel.c) */
 #define F_16K_MONO 0x10ULL
-#define F_W_ASSISTANT 0x60000000ULL
-#define F_W_NAVIGATION 0x40000000ULL
-#define F_W_PHONE 0x70000000ULL
-#define F_W_MIC 0x10000000ULL
-#define F_W_MEDIA_AAC 0xc00000ULL
 
 /* "Prefer rounded corners" (Advanced, carplay.rounded; user 2026-12-03): unticked (the default) square corners, ticked
  * CarPlay's own rounded ones. The keys are those ChairPlay (GPL-3.0, its display.corners, square by default; car-proven
@@ -800,15 +784,14 @@ static struct bp* info_plist(const struct session* s)
     struct bp* displays;
     struct bp* d = bp_dict();
     struct bp *modes, *list, *disp, *area, *safe;
-    const int w = g_opt.wireless;
-    const unsigned long long mic = !g_opt.mic ? 0 : w ? F_W_MIC : F_MIC;
-    const unsigned long long assistant = w ? F_W_ASSISTANT : F_ASSISTANT, navigation = w ? F_W_NAVIGATION : F_NAVIGATION;
-    /* "Maintain Bluetooth" unticked (wired): telephony and its microphone only at the car's NAD rate, 8 kHz mono (16 kHz
-     * with nad-16k), so the voice needs no resampling on its way to and from natp (2026-12-03, not car-tested; as the
-     * knowledge base shared with us). Ticked: 8 / 16 / 24 kHz as before. Wireless keeps its Opus formats. */
-    const int nad = !w && tel_mode();
+    const unsigned long long mic = !g_opt.mic ? 0 : F_MIC;
+    const unsigned long long assistant = F_ASSISTANT, navigation = F_NAVIGATION;
+    /* "Maintain Bluetooth" unticked: telephony and its microphone only at the car's NAD rate, 8 kHz mono (16 kHz with
+     * nad-16k), so the voice needs no resampling on its way to and from natp (2026-12-03, not car-tested; as the
+     * knowledge base shared with us). Ticked: 8 / 16 / 24 kHz as before. */
+    const int nad = tel_mode();
     const unsigned long long nad_fmt = tel_nad_rate() == 16000 ? F_16K_MONO : F_8K_MONO;
-    const unsigned long long phone = w ? F_W_PHONE : nad ? nad_fmt : F_PHONE;
+    const unsigned long long phone = nad ? nad_fmt : F_PHONE;
     const unsigned long long phone_mic = !g_opt.mic ? 0 : nad ? nad_fmt : mic;
     bp_set(d, "sourceVersion", bp_str(SOURCE_VERSION));
     bp_set(d, "features", bp_uint(FEATURES));
@@ -822,7 +805,7 @@ static struct bp* info_plist(const struct session* s)
          * /fs/ram3/nbt-bt-own-addr), after ours, so the iPhone takes the car's Bluetooth for this CarPlay car and
          * leaves it while CarPlay runs, as with a car that has CarPlay built in (car 2026-12-03: the iPhone stayed
          * connected to it; only the bridge board's address was listed). CAR-INPUT(bt-own-id): whether the iPhone then
-         * leaves it, and whether wireless CarPlay still finds the bridge board afterwards. The package file
+         * leaves it. The package file
          * carplay.no-car-btid leaves it out. 2026-12-03, not car-tested. */
         char own[24];
         const int use = tel_mode() && access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/carplay.no-car-btid", F_OK) != 0;
@@ -860,8 +843,6 @@ static struct bp* info_plist(const struct session* s)
         latency(list, 100, "alert");
         latency(list, 101, 0);
         latency(list, 101, "default");
-        if (w)
-            latency(list, 102, "default");
         list = bp_set(d, "audioFormats", bp_array());
         format(list, 100, "compatibility", assistant, mic);
         format(list, 101, "compatibility", navigation, 0);
@@ -873,8 +854,6 @@ static struct bp* info_plist(const struct session* s)
         format(list, 100, "telephony", phone, phone_mic);
         format(list, 100, "speechRecognition", assistant, mic);
         format(list, 101, "default", navigation, 0);
-        if (w)
-            format(list, 102, "media", F_W_MEDIA_AAC, 0);
     }
     list = bp_set(d, "extendedFeatures", bp_array());
     bp_add(list, bp_str("vocoderInfo"));
@@ -980,7 +959,7 @@ static void pair_setup(struct session* s, const struct request* q, struct respon
         }
         s->srp_ready = 1;
         say("airplay: pair-setup M1 -> M2 (SRP in %lld ms)", ms_now() - t0);
-        cp_step(STEP_AIRPLAY_PAIR, g_opt.wireless ? "CarPlay: AirPlay pairing" : "CarPlay: securing the connection");
+        cp_step(STEP_AIRPLAY_PAIR, "CarPlay: securing the connection");
         tlv_byte(out, &at, T_STATE, 2);
         {
             const unsigned char* bp = s->srp.B;
@@ -1097,7 +1076,7 @@ static void pair_verify(struct session* s, const struct request* q, struct respo
         tlv_put(out, &at, T_KEY, s->eph_public, 32);
         tlv_put(out, &at, T_DATA, data, sn + 16);
         say("airplay: pair-verify M1 -> M2");
-        cp_step(STEP_AIRPLAY_PAIR, g_opt.wireless ? "CarPlay: AirPlay pairing" : "CarPlay: securing the connection");
+        cp_step(STEP_AIRPLAY_PAIR, "CarPlay: securing the connection");
     } else if (st[0] == 3) {   /* M3 -> M4: the iPhone proves it is the paired one; control keys */
         char id[64];
         int idn;
@@ -1530,255 +1509,15 @@ int airplay_active(void)
     return r;
 }
 
-void airplay_wireless(const struct iap2_carplay* cp)
-{
-    g_wireless = cp;
-}
-
 /* ---- the car's Bluetooth off for the iPhone (disableBluetooth) ---- */
 
 #define BT_OFF_FLAG "/fs/ram3/nbt-aa-bt-off"   /* nbt_knob: the NBT's Bluetooth off for this address */
-static int g_cmd_link;   /* iAP2 over iAPSendMessage commands runs (below; g_tun.m) */
 
 static void bt_off(const char* id)
 {
     char text[40];
     snprintf(text, sizeof(text), "%s\n", id);
     flag_set(BT_OFF_FLAG, text);
-}
-
-/* cp_iap2.c: the tunnel's iAP2 is authenticated (local wireless: iAP2 now runs over Wi-Fi) */
-void airplay_tunnel_ready(void)
-{
-    say("airplay: iAP2 runs over AirPlay (%s)", g_cmd_link ? "iAPSendMessage commands" : "stream 130");
-}
-
-/* ---- wireless: the iAP2 tunnel (stream 130) ---- */
-
-static struct {
-    pthread_mutex_t m;
-    pthread_cond_t c;
-    int listen_s, s, on, ended;
-    struct cipher k;
-    unsigned char raw[1 << 16], plain[1 << 17], q[1 << 17];
-    unsigned rawn, plainn, qn;
-    pthread_t t;
-    int c_made;   /* c is made (on CLOCK_MONOTONIC) by the first tunnel_open, before anything waits on it */
-} g_tun = {.m = PTHREAD_MUTEX_INITIALIZER, .listen_s = -1, .s = -1};
-
-static int tunnel_write(void* ctx, const unsigned char* b, unsigned n)
-{
-    struct bp *c = bp_dict(), *p;
-    (void)ctx;
-    bp_set(c, "type", bp_str("iAPSendMessage"));
-    p = bp_set(c, "params", bp_dict());
-    bp_set(p, "data", bp_data(b, n));
-    return event_send(c) ? -1 : 0;
-}
-
-static int tunnel_read(void* ctx, unsigned char* b, unsigned n, unsigned ms)
-{
-    struct timespec t;
-    int r;
-    (void)ctx;
-    deadline_mono(&t, ms);   /* g_tun.c waits on CLOCK_MONOTONIC (tunnel_open) */
-    pthread_mutex_lock(&g_tun.m);
-    while (!g_tun.qn && !g_tun.ended && !g_stop)
-        if (pthread_cond_timedwait(&g_tun.c, &g_tun.m, &t))
-            break;
-    if (g_tun.qn) {
-        r = (int)(g_tun.qn < n ? g_tun.qn : n);
-        memcpy(b, g_tun.q, (unsigned)r);
-        memmove(g_tun.q, g_tun.q + r, g_tun.qn - (unsigned)r);
-        g_tun.qn -= (unsigned)r;
-    } else
-        r = g_tun.ended ? -1 : 0;
-    pthread_mutex_unlock(&g_tun.m);
-    return r;
-}
-
-static const struct iap2_io TUNNEL_IO = {tunnel_write, tunnel_read, 0};
-
-static void* tunnel_link(void* arg)
-{
-    (void)arg;
-    say("airplay: iAP2 over the tunnel starts");
-    iap2_run(&TUNNEL_IO, g_wireless, IAP2_TUNNEL);
-    return 0;
-}
-
-/* iAP2 over AirPlay commands, without stream 130 (local wireless). An iPhone that can carry iAP2 in stream 130 says
- * so with iAPChannel in its SETUP features (OpenXPlay-DiPlay PR #8); this one does not (car 2026-12-15, build 21H221:
- * no stream 130, with Bluetooth kept or not). Factory head units with an older AirPlay (Honda Display Audio 320.17.4,
- * harbour-sailplay PR #1; Audi MH2p 320.17.1, MHI2-wirelessCarPlay issue #2) carry iAP2 as iAPSendMessage in both
- * directions: ours on the event connection (tunnel_write, as for stream 130), the iPhone's as POST /command
- * iAPSendMessage {data}, which goes into the same queue tunnel_read takes from. Started on disableBluetooth when the
- * iPhone did not offer iAPChannel, or by the iPhone's first iAPSendMessage. Not car-tested. */
-static int g_iphone_iap_channel;  /* the iPhone offered iAPChannel in its first SETUP */
-
-static void command_link_start(const char* why)
-{
-    pthread_t t;
-    pthread_mutex_lock(&g_tun.m);
-    if (g_cmd_link || g_tun.on) {
-        pthread_mutex_unlock(&g_tun.m);
-        return;
-    }
-    if (!g_tun.c_made) {
-        cond_init_mono(&g_tun.c);
-        g_tun.c_made = 1;
-    }
-    g_tun.qn = 0;
-    g_tun.ended = 0;
-    g_cmd_link = 1;
-    pthread_mutex_unlock(&g_tun.m);
-    say("airplay: iAP2 over iAPSendMessage commands (no stream 130): %s", why);
-    if (pthread_create(&t, 0, tunnel_link, 0)) {
-        say("airplay: iAP2 over commands: no thread");
-        pthread_mutex_lock(&g_tun.m);
-        g_cmd_link = 0;
-        pthread_mutex_unlock(&g_tun.m);
-    } else
-        pthread_detach(t);
-}
-
-/* POST /command iAPSendMessage {data}: the iPhone's iAP2 bytes */
-static void command_link_input(const struct bp* params)
-{
-    static unsigned logged;
-    const struct bp* d = params ? bp_get(params, "data") : 0;
-    if (!d || d->type != BP_DATA || !d->n)
-        return;
-    if (logged < 3) {
-        ++logged;
-        say("airplay: iAPSendMessage from the iPhone (%u bytes)", d->n);
-    }
-    if (!g_cmd_link && !g_tun.on) {
-        if (!g_opt.wireless_local)
-            return;
-        command_link_start("the iPhone sent iAP2 first");
-    }
-    pthread_mutex_lock(&g_tun.m);
-    if (g_tun.qn + d->n <= sizeof(g_tun.q)) {
-        memcpy(g_tun.q + g_tun.qn, d->d, d->n);
-        g_tun.qn += d->n;
-    } else
-        say("airplay: iAP2 over commands: queue full, %u bytes dropped", d->n);
-    pthread_cond_signal(&g_tun.c);
-    pthread_mutex_unlock(&g_tun.m);
-}
-
-/* the packages' "comm" bodies into the queue for tunnel_read; -1 = broken */
-static int tunnel_packages(void)
-{
-    unsigned at = 0;
-    while (g_tun.plainn - at >= 32) {
-        const unsigned size = get32(g_tun.plain + at);
-        if (size < 32 || size > sizeof(g_tun.plain))
-            return -1;
-        if (g_tun.plainn - at < size)
-            break;
-        if (get32(g_tun.plain + at + 16) == 0x636f6d6du) {   /* "comm" */
-            pthread_mutex_lock(&g_tun.m);
-            if (g_tun.qn + size - 32 <= sizeof(g_tun.q)) {
-                memcpy(g_tun.q + g_tun.qn, g_tun.plain + at + 32, size - 32);
-                g_tun.qn += size - 32;
-            } else
-                say("airplay: iAP2 tunnel: queue full, %u bytes dropped", size - 32);
-            pthread_cond_signal(&g_tun.c);
-            pthread_mutex_unlock(&g_tun.m);
-        }
-        at += size;
-    }
-    memmove(g_tun.plain, g_tun.plain + at, g_tun.plainn - at);
-    g_tun.plainn -= at;
-    return 0;
-}
-
-static void* tunnel_thread(void* arg)
-{
-    struct net_addr peer;
-    pthread_t link;
-    int c = -1, link_on = 0;
-    long long until = ms_now() + 30000;
-    (void)arg;
-    while (!g_tun.ended && !g_stop && ms_now() < until) {
-        c = net_accept(g_tun.listen_s, &peer, 1000);
-        if (c >= 0 || c == -1)
-            break;
-    }
-    if (c < 0) {
-        say("airplay: the iPhone did not connect to the iAP2 tunnel");
-        goto out;
-    }
-    g_tun.s = c;
-    say("airplay: iAP2 tunnel connected");
-    link_on = !pthread_create(&link, 0, tunnel_link, 0);
-    while (!g_tun.ended && !g_stop) {
-        const int r = net_recv(c, g_tun.raw + g_tun.rawn, (int)(sizeof(g_tun.raw) - g_tun.rawn), 1000);
-        if (r == -2)
-            continue;
-        if (r <= 0) {
-            say("airplay: the iPhone closed the iAP2 tunnel");
-            break;
-        }
-        g_tun.rawn += (unsigned)r;
-        if (open_frames(&g_tun.k, g_tun.raw, &g_tun.rawn, g_tun.plain, &g_tun.plainn, sizeof(g_tun.plain)) ||
-            tunnel_packages()) {
-            say("airplay: iAP2 tunnel: unreadable data");
-            break;
-        }
-    }
-out:
-    pthread_mutex_lock(&g_tun.m);
-    g_tun.ended = 1;
-    pthread_cond_broadcast(&g_tun.c);
-    pthread_mutex_unlock(&g_tun.m);
-    if (link_on)
-        pthread_join(link, 0);
-    return 0;
-}
-
-static void tunnel_close(void)
-{
-    if (!g_tun.on)
-        return;
-    pthread_mutex_lock(&g_tun.m);
-    g_tun.ended = 1;
-    pthread_cond_broadcast(&g_tun.c);
-    pthread_mutex_unlock(&g_tun.m);
-    pthread_join(g_tun.t, 0);
-    net_close(g_tun.s);
-    net_close(g_tun.listen_s);
-    g_tun.s = g_tun.listen_s = -1;
-    g_tun.on = 0;
-}
-
-/* SETUP of stream 130: a port for the iPhone and the thread that reads it; 0 = the port in *port */
-static int tunnel_open(const struct session* s, unsigned long long seed, unsigned short* port)
-{
-    char salt[64];
-    tunnel_close();
-    if (!g_tun.c_made) {
-        cond_init_mono(&g_tun.c);
-        g_tun.c_made = 1;
-    }
-    g_tun.listen_s = net_tcp_listen(0, port);
-    if (g_tun.listen_s < 0)
-        return -1;
-    memset(&g_tun.k, 0, sizeof(g_tun.k));
-    snprintf(salt, sizeof(salt), "DataStream-Salt%llu", seed);
-    hkdf512(s->shared, 32, salt, "DataStream-Output-Encryption-Key", g_tun.k.key_read, 32);
-    g_tun.rawn = g_tun.plainn = g_tun.qn = 0;
-    g_tun.ended = 0;
-    g_tun.s = -1;
-    if (pthread_create(&g_tun.t, 0, tunnel_thread, 0)) {
-        net_close(g_tun.listen_s);
-        g_tun.listen_s = -1;
-        return -1;
-    }
-    g_tun.on = 1;
-    return 0;
 }
 
 /* ---- timing: 32-byte packets, 210 request / 211 answer, timestamps at 8 (origin), 16 (receive), 24 (transmit) ---- */
@@ -1962,11 +1701,6 @@ static void setup_session(struct session* s, const struct bp* d, struct response
         bp_set(answer, "keepAlivePort", bp_int(kp));
     }
     features = bp_set(answer, "enabledFeatures", bp_array());
-    /* local wireless: iAP2 moves into this session (stream 130) when we enable iAPChannel, which the iPhone does not
-     * propose itself (car 2026-12-15: without it no stream 130 came, and iAP2 stayed on the car's Bluetooth); as
-     * ChairPlay (GPL-3.0, read as the reference) does. The board keeps iAP2 on its own Bluetooth, as tested. */
-    if (g_opt.wireless_local)
-        bp_add(features, bp_str("iAPChannel"));
     {   /* the AltScreen: decided here, /info follows (ChairPlay enables it here too): with the Waze arrows on and the
          * iPhone offering it */
         int offered = 0;
@@ -1983,12 +1717,7 @@ static void setup_session(struct session* s, const struct bp* d, struct response
         for (i = 0; i < asked->n; ++i) {
             if (asked->items[i]->type == BP_STR && !strcmp(asked->items[i]->s, "viewAreas"))
                 bp_add(features, bp_str("viewAreas"));
-            if (asked->items[i]->type == BP_STR && !strcmp(asked->items[i]->s, "iAPChannel"))
-                g_iphone_iap_channel = 1;
         }
-    if (g_opt.wireless_local)
-        say("airplay: the iPhone %s iAPChannel (iAP2 in stream 130)%s", g_iphone_iap_channel ? "offers" : "does not offer",
-            g_iphone_iap_channel ? "" : ": iAP2 over iAPSendMessage commands after disableBluetooth");
     log_plist("SETUP answer", answer);
     plist_answer(a, answer);
 }
@@ -2025,9 +1754,7 @@ static void setup_streams(struct session* s, const struct bp* list, struct respo
                 bp_set(e, "type", bp_int(110));
                 bp_set(e, "dataPort", bp_int(port));
             }
-            say("airplay: screen stream on port %u", port);
-            if (g_opt.wireless)   /* wired: RECORD and its stage came first (cp.h) */
-                cp_step(STEP_SCREEN, "CarPlay: setting up the screen");
+            say("airplay: screen stream on port %u", port);   /* its stage: RECORD came first (cp.h) */
         } else if (type == 111 && g_alt) {   /* the AltScreen: its turn card for the cluster (cp_alt.c) */
             unsigned short port = 0;
             if (alt_open(key, &port))
@@ -2046,7 +1773,6 @@ static void setup_streams(struct session* s, const struct bp* list, struct respo
             if (!g_opt.audio ||
                 audio_stream_open((int)type, audio_type ? audio_type : "default", fmt, connection, key, &dp, &cport))
                 continue;
-            audio_stream_control((int)type, (unsigned short)bp_num_or(st, "controlPort", 0));
             s->audio[type - 100] = 1;
             {
                 struct bp* e = bp_add(streams, bp_dict());
@@ -2069,22 +1795,6 @@ static void setup_streams(struct session* s, const struct bp* list, struct respo
                 s->mic_call = audio_type && !strcmp(audio_type, "telephony");
                 s->mic_pending = 1;
             }
-        } else if (type == 130 && g_wireless && !g_cmd_link && bp_text(st, "clientTypeUUID") &&
-                   !strcasecmp(bp_text(st, "clientTypeUUID"), IAP_STREAM_UUID)) {
-            const struct bp* sv = bp_get(st, "seed");
-            unsigned short port = 0;
-            if (tunnel_open(s, sv && sv->type == BP_INT ? sv->u : 0, &port))
-                continue;
-            s->tunnel = 1;
-            {
-                struct bp* e = bp_add(streams, bp_dict());
-                bp_set(e, "type", bp_int(130));
-                bp_set(e, "streamID", bp_int(1));
-                bp_set(e, "dataPort", bp_int(port));
-                if (idv)
-                    bp_set(e, "streamConnectionID", bp_uint(connection));
-            }
-            say("airplay: iAP2 tunnel on port %u", port);
         } else
             say("airplay: stream type %lld not offered", type);
     }
@@ -2109,9 +1819,7 @@ static void teardown(struct session* s, const struct bp* d)
         s->alt = 0;
         audio_stream_close(-1);
         mic_stop();
-        if (s->tunnel)
-            tunnel_close();
-        s->screen = s->tunnel = 0;
+        s->screen = 0;
         memset(s->audio, 0, sizeof(s->audio));
         return;
     }
@@ -2124,9 +1832,6 @@ static void teardown(struct session* s, const struct bp* d)
         } else if (type == 111) {
             alt_close();
             s->alt = 0;
-        } else if (type == 130 && s->tunnel) {
-            tunnel_close();
-            s->tunnel = 0;
         } else if (type >= 100 && type <= 102) {
             if (type == 100)
                 mic_stop();
@@ -2144,14 +1849,17 @@ static void handle_command(struct session* s, const struct bp* body)
     (void)s;
     if (!type)
         return;
-    if (!strcmp(type, "iAPSendMessage")) {   /* iAP2 bytes, not logged one by one */
-        command_link_input(params);
+    if (!strcmp(type, "iAPSendMessage")) {   /* iAP2 over AirPlay: wireless only, not taken (wired iAP2 is on the cable) */
+        static unsigned logged;
+        if (logged < 3) {
+            ++logged;
+            say("airplay: iAPSendMessage from the iPhone: ignored (iAP2 runs on the cable)");
+        }
         return;
     }
     log_plist("command", body);
     if (!strcmp(type, "modesChanged") && params) {
         const struct bp* states = bp_get(params, "appStates");
-        const struct bp* resources = bp_get(params, "resources");
         unsigned i;
         if (states && states->type == BP_ARRAY)
             for (i = 0; i < states->n; ++i)
@@ -2162,28 +1870,12 @@ static void handle_command(struct session* s, const struct bp* body)
                     else
                         flag_clear("/fs/ram3/nbt-aa-voice");
                 }
-        if (resources && resources->type == BP_ARRAY)
-            for (i = 0; i < resources->n; ++i)
-                if (bp_num_or(resources->items[i], "resourceID", -1) == 2 &&
-                    bp_num_or(resources->items[i], "entity", -1) == 1)
-                    audio_main_audio_active();
     } else if (!strcmp(type, "disableBluetooth") && params) {
         /* the iPhone's own Bluetooth address: nbt_knob turns the NBT's Bluetooth audio off for it while the file
-         * exists (native_service removes it when the session ends), so after a call the music stays with CarPlay.
-         * Local wireless: this also ends iAP2 over the car's Bluetooth (/dev/IAP1, car 2026-12-15: closed 0.4 s
-         * after nbt_knob's selection 00), so iAP2 has to come back in the tunnel (iAPChannel in the SETUP answer).
-         * Car 2026-12-15: with iAPChannel and Bluetooth kept, this iPhone opened no tunnel; DiPlay #1178 saw the
-         * tunnel come after the Bluetooth link had closed, so Bluetooth goes at once here too. */
+         * exists (native_service removes it when the session ends), so after a call the music stays with CarPlay. */
         const char* id = bp_text(params, "deviceID");
-        if (id && strlen(id) == 17) {
+        if (id && strlen(id) == 17)
             bt_off(id);
-            if (g_opt.wireless_local) {
-                say("airplay: disableBluetooth for %s: the car's Bluetooth off now; iAP2 has to come back over "
-                    "AirPlay", id);
-                if (!g_iphone_iap_channel)
-                    command_link_start("the iPhone offered no iAPChannel");
-            }
-        }
     } else if (!strcmp(type, "requestUI")) {   /* the car's icon pressed (oem_icon): the car's action, nbt_knob */
         const char* url = params ? bp_text(params, "url") : 0;
         flag_set("/fs/ram3/nbt-aa-oem", "carplay\n");
@@ -2309,8 +2001,6 @@ static void session_end(struct session* s)
         alt_close();
         audio_stream_close(-1);
     }
-    if (s->tunnel)
-        tunnel_close();
     if (s->ev_thread_on)
         pthread_join(s->ev_thread, 0);
     net_close(s->ev_listen);
@@ -2412,9 +2102,7 @@ static void* listen_thread(void* arg)
             sleep_ms(200);
             continue;
         }
-        cp_reached(STOP_NET);   /* the network works: the iPhone reached us */
-        if (g_opt.wireless)   /* wired: 0.1 s before the next stage (cp.h) */
-            cp_step(STEP_NETWORK, "CarPlay: iPhone connected");
+        cp_reached(STOP_NET);   /* the network works: the iPhone reached us (its stage: 0.1 s before the next, cp.h) */
         s = (struct session*)calloc(1, sizeof(*s));
         if (!s) {
             net_close(c);

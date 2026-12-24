@@ -72,8 +72,7 @@ if test -e $R/service.lock; then
   esac
   if kill -0 $pid 2>/dev/null; then echo "service already running (lock, pid $pid)"; exit 0; fi
   echo "service.lock left by native_service pid $pid, which is gone: its programs stopped, the lock removed"
-  slay -f -Q oneplus_native nbt_carplay nbt_knob nbt_hwvideo decode_runner fifo_http accessory_window nbt_wifi \
-    nbt_iapgate nbt_btlink 2>/dev/null
+  slay -f -Q oneplus_native nbt_carplay nbt_knob nbt_hwvideo decode_runner fifo_http accessory_window 2>/dev/null
   sleep 1
   rm -f $R/service.lock
 fi
@@ -95,10 +94,10 @@ if test -e $P/res720; then touch $R/res720; echo 'res720 on'; fi
 rm -f $R/wal.args $R/shadow.path
 # No gate (user 2026-11-12): a phone that is ours is taken at once, the session runs in the background and the picture
 # stays hidden (/fs/ram3/nbt-aa-hidden) until the Android Auto page is opened. Which phones are ours: the ticks of
-# Settings > Connections (owner 2026-12-21; "Connect automatically", gate-on, is gone): $P/usb/<id>.on for USB,
-# $P/bt/<addr>.on for wireless; every other phone stays the car's (native_service learns it into $P/usb).
+# Settings > Connections (owner 2026-12-21; "Connect automatically", gate-on, is gone): $P/usb/<id>.on for USB;
+# every other phone stays the car's (native_service learns it into $P/usb). Wired only: no wireless ticks ($P/bt).
 rm -f $R/gate.mode
-mkdir -p $P/usb $P/bt
+mkdir -p $P/usb
 # Decoder mode (2026-11-18): nbt_decoder (FFmpeg decoder, the car's video path, src/android_auto/decoder), used whenever
 # it is installed, at 60 fps. touch $P/decoder.off = old picture path (Cinemo), touch $P/decoder.30fps = ask the phone for
 # 30 fps, $P/decoder.args = extra arguments, $P/decoder.stale = ms without a picture before its window hides (default
@@ -126,20 +125,7 @@ rm -f $R/nbt_carplay
 if test -f $S/nbt_carplay -a ! -e $P/carplay.off -a -e $R/decoder.mode; then
   cp $S/nbt_carplay $R/nbt_carplay && chmod 700 $R/nbt_carplay && echo "CarPlay: nbt_carplay"
 fi
-# Local wireless mode (2026-12-14, docs/WIRELESS-LOCAL-WIFI.md): with CarPlay on, a USB Wi-Fi stick 2357:011e makes the
-# access point (nbt_wifi; nbt_iapgate keeps iDrive's iPod handler off the iPhone's Bluetooth iAP channel; nbt_btlink
-# asks the car's phones over Bluetooth), without a
-# stick the head unit's own Wi-Fi module (nbt_wifi --onboard, 2026-12-17). native_service starts them only while a
-# phone is ticked for wireless ($P/bt/<addr>.on, looked at live, so both are always copied; wifi.off and
-# wifi-onboard.on are gone since 2026-12-21). An nbt_wifi or nbt_iapgate left by a native_service that was killed
-# (restart.sh) is ended first: one of each, the new service starts them again.
-slay -f -Q nbt_wifi nbt_iapgate nbt_btlink 2>/dev/null
-rm -f $R/nbt_wifi $R/nbt_iapgate $R/nbt_btlink $R/wifi.sock
-if test -f $R/nbt_carplay -a -f $S/nbt_wifi -a -f $S/nbt_iapgate -a -f $S/nbt_btlink; then
-  cp $S/nbt_wifi $R/nbt_wifi && chmod 700 $R/nbt_wifi && cp $S/nbt_iapgate $R/nbt_iapgate && chmod 700 $R/nbt_iapgate &&
-    cp $S/nbt_btlink $R/nbt_btlink && chmod 700 $R/nbt_btlink &&
-    echo "local wireless: nbt_wifi (a USB Wi-Fi stick or the own module)"
-fi
+# Wired only: CarPlay and Android Auto over USB; no wireless programs are installed or started.
 DPI=140
 if test -f $P/vid.dpi; then DPI=`sed 1q $P/vid.dpi`; fi
 # picture mode (car-tested 2026-11-08), one flag file in $P, none = classic 800x300 stretched to the whole display:

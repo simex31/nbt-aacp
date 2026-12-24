@@ -62,7 +62,6 @@
       <hmiAction id="4459" target="58"/>
       <hmiAction id="715" target="42"/>
       <hmiAction id="4463" target="70"/>
-      <hmiAction id="4465" target="71"/>
       <raAction id="4002"/>
       <raAction id="4009"/>
       <combinedAction id="4004"><actions><raAction id="4005"/><hmiAction id="4006" target="46"/></actions></combinedAction>
@@ -74,8 +73,6 @@
       <hmiAction id="4424" target="73"/>
       <raAction id="4427"/>
       <raAction id="4429"/>
-      <raAction id="4432"/>
-      <raAction id="4434"/>
       <raAction id="4102"/>
       <raAction id="4109"/>
       <combinedAction id="4104"><actions><raAction id="4105"/><hmiAction id="4106" target="69"/></actions></combinedAction>
@@ -206,10 +203,6 @@
       <raDataModel id="3125"/>
       <textIdModel id="3132" textId="205" preinst="false"/>
       <textIdModel id="3134" textId="206" preinst="false"/>
-      <!-- "Manage Bluetooth devices": iDrive's own page Settings > Connections > Bluetooth is native state 3274 in this
-           HmiMain3D (CSettingsActivity_CID_STL6_CT_Bluetooth); a focus event whose target model has modelType
-           NativeStateID opens it (emulator 2026-12-21) -->
-      <raIntModel id="4435" modelType="NativeStateID" value="3274"/>
       <textIdModel id="6000" textId="230" preinst="false"/>
       <textIdModel id="6001" textId="231" preinst="false"/>
       <textIdModel id="6002" textId="232" preinst="false"/>
@@ -217,7 +210,6 @@
       <textIdModel id="6004" textId="234" preinst="false"/>
       <textIdModel id="6005" textId="235" preinst="false"/>
       <textIdModel id="6006" textId="236" preinst="false"/>
-      <textIdModel id="6007" textId="237" preinst="false"/>
       <raListModel id="4001" modelType="Language"/>
       <raListModel id="4008" modelType="Choice"/>
       <raListModel id="4121" modelType="Language"/>
@@ -229,9 +221,6 @@
       <textIdModel id="6011" textId="241" preinst="false"/>
       <raListModel id="4426" modelType="Tick"/>
       <textIdModel id="6012" textId="242" preinst="false"/>
-      <textIdModel id="6013" textId="243" preinst="false"/>
-      <raListModel id="4431" modelType="Tick"/>
-      <textIdModel id="6015" textId="245" preinst="false"/>
       <textIdModel id="6021" textId="251" preinst="false"/>
       <textIdModel id="6022" textId="252" preinst="false"/>
       <textIdModel id="6027" textId="257" preinst="false"/>
@@ -279,7 +268,6 @@
       <textIdModel id="6071" textId="301" preinst="false"/>
       <textIdModel id="6072" textId="303" preinst="false"/>
       <textIdModel id="6073" textId="303" preinst="false"/>
-      <textIdModel id="6074" textId="303" preinst="false"/>
       <raBoolModel id="3302"/>
       <raBoolModel id="3305"/>
       <raBoolModel id="789"/>
@@ -301,17 +289,6 @@
       <actionEvent id="4083" action="4084"/>
       <actionEvent id="4063" action="4064"/>
       <actionEvent id="4163" action="4164"/>
-      <!-- "Manage Bluetooth devices": ten of them, used in turn (a focus event is refused from its 11th use on) -->
-      <focusEvent id="4440" targetModel="4435"/>
-      <focusEvent id="4441" targetModel="4435"/>
-      <focusEvent id="4442" targetModel="4435"/>
-      <focusEvent id="4443" targetModel="4435"/>
-      <focusEvent id="4444" targetModel="4435"/>
-      <focusEvent id="4445" targetModel="4435"/>
-      <focusEvent id="4446" targetModel="4435"/>
-      <focusEvent id="4447" targetModel="4435"/>
-      <focusEvent id="4448" targetModel="4435"/>
-      <focusEvent id="4449" targetModel="4435"/>
     </events>
     <hmiStates>
       <!-- the main page, first (the entry's and start at boot's page; iDrive's return after the parking screen opened the
@@ -349,11 +326,10 @@
           <button id="825" action="715" model="6005" text="System"/>
         </components>
       </hmiState>
-      <!-- Connections: which devices are used, per USB device and per Bluetooth phone (src/idrive/devices.hpp) -->
+      <!-- Connections: which USB devices are used (src/idrive/devices.hpp); this build is wired only -->
       <hmiState id="65" parentId="40" textModel="6000" text="Connections">
         <components>
           <button id="4462" action="4463" model="6006" text="Wired (uses USB)"/>
-          <button id="4464" action="4465" model="6007" text="Wireless (uses Bluetooth and Wi-Fi)"/>
           <!-- open-on-connect: never / (none) / always, nbt_knob -->
           <list id="4000" model="4001" action="4002"/>
           <!-- maintain-bt-on present: Always; absent: the CarPlay-only call mode; boot.sh, from the next boot -->
@@ -379,15 +355,6 @@
           <list id="4425" model="4426" action="4427"><properties><property id="6" value="41,*"/></properties></list>
           <label id="5011" model="6073" text="(no entries)"><properties><property id="1" value="false"/><property id="3" value="false"/></properties></label>
           <button id="4428" action="4429" model="6012" text="OK"/>
-        </components>
-      </hmiState>
-      <!-- Wireless: the car's paired phones (nbt_knob's list), a row's push switches bt/<address>.on; the last row opens iDrive's own Bluetooth page (the focus events below) -->
-      <hmiState id="71" parentId="65" textModel="6007" text="Wireless (uses Bluetooth and Wi-Fi)">
-        <components>
-          <label id="5003" model="6013" text="Use CarPlay / Android Auto wirelessly with:"><properties><property id="1" value="false"/><property id="2" value="false"/></properties></label>
-          <list id="4430" model="4431" action="4432"><properties><property id="6" value="41,*"/></properties></list>
-          <label id="5012" model="6074" text="(no entries)"><properties><property id="1" value="false"/><property id="3" value="false"/></properties></label>
-          <button id="4433" action="4434" model="6015" text="Manage Bluetooth devices"/>
         </components>
       </hmiState>
       <!-- the selection pages: a list of the options (settings.hpp kChoices), a check mark at the chosen one -->

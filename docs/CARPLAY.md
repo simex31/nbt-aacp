@@ -7,8 +7,10 @@ in the developer's car since 2026-11-23 (BMW F30, iPhone 15 Pro Max, iOS 17.7.2)
 controller, Siri, the car microphone, calls and the parking assistant. The program is `nbt_carplay` (`src/carplay/`,
 GPLv3); the picture is shown by `nbt_decoder` as for Android Auto ([DECODER.md](DECODER.md)).
 
-Wireless CarPlay: not with wired-to-wireless adapters (they need a USB role switch); see [WIRELESS.md](WIRELESS.md).
-Through a bridge board (`nbt_carplay --wireless`): [WIRELESS-BRIDGE.md](WIRELESS-BRIDGE.md).
+This branch is wired only ([CHANGELOG-wired.md](../CHANGELOG-wired.md)): the wireless modes (bridge board, USB Wi-Fi
+stick, the head unit's own Wi-Fi module), their iAP2 over Bluetooth, the AirPlay iAP2 tunnel, mDNS and the AAC / Opus
+decoding are gone. Wired-to-wireless adapters do not work either (they need a USB role switch). Where the text below
+still mentions a wireless mode, it describes valinet's `next`, not this branch.
 
 ## Use
 
@@ -185,8 +187,6 @@ collect in the car: [CAR_INPUTS.md](CAR_INPUTS.md). In detail:
   Maintain Bluetooth ticked: 8, 16 or 24 kHz), the rate of the car's NAD links the call runs through, so the voice is
   not resampled. `NBT_NAD_16K=1` or the package file `nad-16k` tries 16 kHz on the NAD links and offers 16 kHz instead
   ([CAR_INPUTS.md](CAR_INPUTS.md#nad-16k)). The CarPlay log's first line of the mode: `tel: Maintain Bluetooth off`.
-  Wireless CarPlay keeps its Opus formats: the voice comes decoded at 48 kHz and is brought down to the NAD rate with
-  averaging (a simple low-pass), the uplink goes up to the microphone's Opus rate.
 - The call plan (`cp_callplan.c`, pure logic, host test `test_callplan_host.c`): from the iPhone's call state and its
   telephony stream, when the ring and the call paths go up and down. Phases idle, ring prep, ringing, answered, up
   prep, active. Ringing (incoming): our microphone and its scenario released first (at most 1.5 s), CarPlay on screen,
@@ -318,8 +318,6 @@ accepted on iOS 27.0.1). So it is offered on the link that stays:
 | Mode | Link |
 | --- | --- |
 | cable | the only one (`iap2`) |
-| local wireless (USB Wi-Fi stick) | the AirPlay tunnel (`iap2-tunnel`); the Bluetooth identification is as without the feature. No tunnel in a session: no position in it |
-| bridge board | Bluetooth (`iap2-bt`), where the iPhone kept iAP2 in every session so far; a tunnel, should one come, does not offer it |
 
 **Sentences**, one `fffb` each, on the link the iPhone asked on (`fffa`) and on no other, once a second until `fffc`:
 
@@ -402,7 +400,6 @@ the keys come from nbt_knob's `input.fifo`, as for Android Auto. One run = one i
 | `cp_lockdown.c` | Multiplexor, lockdown, pairing (the record is kept; an iPhone that forgot it is paired again), TLS session (its contexts freed after a failed handshake, before a session is started again and at the end), `com.apple.carkit.service` |
 | `cp_iap2.c`, `cp_acp.c` | iAP2 link, identification, authentication with the chip, power, subscriptions, HID media remote, CarPlayStartSession for each CarPlayAvailability; NowPlaying -> `/fs/ram3/nbt-aa-media`; CallStateUpdate -> the call state (an update with an empty or unknown status is ignored, the state stays: 2026-12-03, not car-tested) |
 | `cp_location.c`, `cp_dr.c`, `cp_loc_feed.c` | The car's position for the iPhone ([above](#the-cars-gps)): the sentences and the state, dead reckoning, the files and the log. Host tests `test_location_host.c`, `test_iap2_location_host.c` |
-| `cp_wifi.c`, `cp_bt.c`, `cp_mdns.c`, `cp_mdns_msg.c` | Local wireless mode (`--wireless-local`, [WIRELESS-LOCAL-WIFI.md](WIRELESS-LOCAL-WIFI.md)): the lwIP interface over nbt_wifi's socket (192.168.105.1/24), iAP2 over the car's Bluetooth (`/dev/IAP1`), mDNS and the connect request. Host tests `test_mdns_host.c`, `test_wifi_link_host.c`; car-tested 2026-12-15 (needs `BTAS_IAP` coded) |
 | `cp_ncm.c`, `cp_net_lwip.c`, `lwip_port/` | NTB16 blocks <-> Ethernet frames <-> lwIP 2.2.1 inside the process (the car's network is not touched), IPv6 link-local address from the MAC. Frames out go through a queue of 128 and a sender thread of their own, so a slow USB write never holds lwIP's thread (a full queue drops the frame, TCP sends it again; 2026-12-03, host-tested with `test_ncm_host.c`, not car-tested) |
 | `cp_airplay.c`, `cp_bplist.c`, `cp_crypto.c` | AirPlay: /info (1280x480, knob, no touch), pair-setup (SRP, PIN 3939, Ed25519 with Monocypher; the iPhone's proof compared in constant time, the SRP secrets and the session's keys wiped after use), pair-verify (X25519), encrypted control connection, auth-setup (the chip), SETUP, event connection, timing, feedback. The screen, sound and microphone belong to the last connection that finished pair-verify: an older one's SETUP of streams is refused (403), its TEARDOWN and its end leave them alone (2026-12-03, not car-tested). The event connection (the knob's and keys' HID reports, Siri, requestUI, the wireless iAP2 link) is sent on outside the session lock, under a lock of its own, and a message the iPhone has not taken in 20 s shuts the connection down (3 s until 2026-12-19 cut a stall a throttled iPhone, at 19 pictures a second, would have come out of); while it has more than 8 messages unanswered the car's position is held back (`cp_iap2.c` location_send, logged once each time) (`airplay: event connection: a message not taken in N ms ... shut down`) instead of waiting for ever; from 20 messages not answered the backlog is logged (`airplay: event connection: N messages not answered yet`, at most once in 5 s). Until 2026-12-19 a send waited for ever holding the session lock: with the knob turned fast the iPhone stopped its picture and the session ended, its end hanging (car 2026-12-19) |
 | `cp_screen.c` | Screen stream (type 110) decrypted, AVCC -> Annex B with an access unit delimiter after each frame. On a still screen the iPhone sends no frames, only an empty message every second: each goes on to nbt_decoder as a keep-alive (`CP_ALIVE`, a header-only filler NAL unit, `nbt_sn_readback.h`) and keeps its last picture shown (it hides its window after 5 s without a picture or a keep-alive). Until 2026-12-19 a key frame was asked for instead, and the picture blinked off whenever it took over 5 s |

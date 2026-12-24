@@ -27,7 +27,7 @@ static void timeout(int s, int ms)
 }
 
 /* an IPv6 address, or an IPv4 one as IPv4-mapped IPv6 (::ffff:a.b.c.d): lwip_accept() gives IPv4 peers of a dual-stack
- * socket as AF_INET (local wireless mode, 2026-12-14); sending to the mapped address reaches them (lwip_sendto unmaps) */
+ * socket as AF_INET (the removed local wireless mode, 2026-12-14; kept as it is); sending to the mapped address reaches them (lwip_sendto unmaps) */
 static void from_sockaddr(const struct sockaddr_in6* a, struct net_addr* out)
 {
     memset(out, 0, sizeof(*out));

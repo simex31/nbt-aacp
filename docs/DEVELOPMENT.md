@@ -28,11 +28,6 @@ check: there, red cross: missing) and stops. CI takes the same files from `local
 | `pem\cert.pem`, `pem\key.pem`, `pem\ca.pem` | the Android Auto TLS identity, for the installer payload |
 | `password.txt` | the car's SSH password, for `--install` |
 
-Realtek's Wi-Fi firmwares and their licences (`wifi\rtl8821aufw.bin` and `wifi\rtw8822b_fw.bin`) are fetched
-automatically into `local\wifi\` by `scripts\local_setup.py` from pinned FreeBSD / `linux-firmware` commits and
-verified by size and SHA-256 ([WIRELESS-LOCAL-WIFI.md](WIRELESS-LOCAL-WIFI.md#firmware)); nothing needs to be placed
-there by hand.
-
 Set the SSH shortcut of [WORKFLOW.md](WORKFLOW.md#ssh-shortcut) (`%CAR%`) for the commands below, and run them in
 `cmd` in the repository folder.
 
@@ -112,9 +107,8 @@ nbt_cluster draws the arrows with the navigation's own guidance shapes: first fr
 
 Once, into `local\`: NBT-AAD at commit 41975f2 (`reference-nbt-aad\`; keep it unmodified, the build applies our
 changes to a copy), Mbed TLS, FFmpeg (its compiled libraries are kept in `ffmpeg-lib-<key>\` and reused), yasm, the
-CarPlay libraries, FreeBSD's `sys/dev/rtwn` at commit c87fbaa73f68 for `nbt_wifi`'s headers
-(`freebsd-src-c87fbaa73f68\`: only that folder; `scripts/wifi_deps.py` applies `patches/freebsd-rtwn-headers.patch` to a
-copy), and MinGit 2.56.1 (`mingit-2.56.1\`: Git for Windows' portable build, used for every git call of
+CarPlay libraries (lwIP and Monocypher; this wired-only branch needs no libopus, FAAD2, rtwn or Wi-Fi firmware), and
+MinGit 2.56.1 (`mingit-2.56.1\`: Git for Windows' portable build, used for every git call of
 the build). All are pinned and checked (commit, SHA-256); nothing is installed. yasm (`yasm-1.3.0-win64.exe`) needs the
 Visual C++ 2010 x64 runtime (`MSVCR100.dll`); without it the build stops with that message instead of building
 `nbt_decoder` (the GitHub workflow installs it with `choco install vcredist2010`).
@@ -146,8 +140,7 @@ of that build as another, `NBT-AndroidAuto-Installer-<run>-<commit>` (GitHub pac
 `local/` from one encrypted archive, `local.7z`, and runs `scripts/build_all.py`, as on a PC.
 
 `local.7z` holds the files of [The local folder](#the-local-folder) (not in the repository; at the top of the
-archive or in one folder): `QNX650\`, `qnxconfig\`, `hmi-libs\`, `pem\` and `password.txt` (Wi-Fi firmwares are fetched
-automatically by the build). An installed toolchain and license are copied into `local\` first (the `robocopy` lines
+archive or in one folder): `QNX650\`, `qnxconfig\`, `hmi-libs\`, `pem\` and `password.txt`. An installed toolchain and license are copied into `local\` first (the `robocopy` lines
 above). Packed in `local\` with 7-Zip into `local.7z` next to it (ignored by git), AES-encrypted, file names hidden too
 (`-mhe=on`; `-p` asks for the password):
 
@@ -343,7 +336,7 @@ set NBT_EMULATOR_SETUP=/boot/bin/cp -r /var/opt/hmi/data/rw/NbtAndroidAutoRT/slo
 - The session's stages on the main page (`/fs/ram3/nbt-aa-step`, written by native_service, nbt_carplay and
   oneplus_native) are played by the emulator too, as those programs write them (`EMULATED_STEPS` in
   `scripts/emulator.py`, one every 2 s from 36 s after the HMI start, then `ready`): the emulated phone's list by default,
-  `set NBT_EMULATOR_STEPS=all` for wired CarPlay, wireless CarPlay and Android Auto one after the other (`none`: no
+  `set NBT_EMULATOR_STEPS=all` for CarPlay and Android Auto one after the other (`none`: no
   stages, "Device connected" at once). Emulator 2026-12-07 with `all`: every stage on one or two lines in place of the
   status line, then "Device connected"; a line of 34 characters lost its start (iDrive shows the end of a label too
   long for it), so the plugin wraps at 30.
@@ -358,8 +351,6 @@ What `build_all.py` puts together and `scripts/build_qnx.py` compiles:
 | `native_service`, `decode_runner` | C, `-O2` |
 | `fifo_http`, `accessory_window` | C, no optimisation (as shipped) |
 | `nbt_knob`, `nbt_hwvideo`, `nbt_cluster` | C++ `-O1`, with the MOST/DSI client from `knob/ref/` |
-| `nbt_wifi` | `src/wifi/` (`-Wall -Wextra`) and the FreeBSD port `src/wifi/rtwn/rtwn_r21au.c` (`-Wall`) + Mbed TLS's crypto, `-lusbdi -lsocket` |
-| `nbt_iapgate`, `nbt_btlink` | C, `-O2` |
 | `nbt_keygen` | C, `-O2` + Mbed TLS's crypto, with its own copies of `bignum.c` and `bignum_core.c` (`scripts/mbedtls_fast_primes.py`); every other program has the unchanged ones |
 | `libNbtAndroidAutoMain.so` | the iDrive plugin (in a slot): C++ shared library without exceptions/RTTI, linked against the two HMI libraries |
 | `libNbtAndroidAuto.so` | the loader iDrive loads (`src/idrive/aa_loader.c`): C, `-nostdlib`, no library named; `build_qnx.py` stops if it names one or imports more than `LOADER_IMPORTS` from the libc iDrive runs on |

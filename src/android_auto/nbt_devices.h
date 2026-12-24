@@ -1,17 +1,17 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Valentin Radu
  *
- * nbt_devices.h - the devices of Settings > Connections (owner 2026-12-21): which USB devices and which of the car's
- * Bluetooth phones CarPlay / Android Auto may use. For native_service, nbt_carplay, the Android Auto capture and
+ * nbt_devices.h - the devices of Settings > Connections (owner 2026-12-21): which USB devices CarPlay / Android Auto
+ * may use (this build is wired only). For native_service, nbt_carplay, the Android Auto capture and
  * nbt_knob: plain C that is also C++, static inline, no state. Host test: test_nbt_devices_host.c.
  *
  * In the package (NBT_DEV_DIR):
  *   usb/<id>        a USB device seen once. Line 1: its name (UTF-8, may be empty); line 2: "iphone", "android" or
  *                   empty. Written by native_service only (tmp file + rename).
  *   usb/<id>.on     ticked in the menu: CarPlay / Android Auto over USB with it. Without it the device is the car's.
- *   bt/<addr>.on    ticked in the menu: wireless CarPlay / Android Auto with that phone (12 lowercase hex digits).
- *   bt-list         the car's paired phones as its Bluetooth unit sent them last (nbt_knob), one line each:
- *                   "<addr>\t<FunctionalSupport, 4 hex>\t<name>"; the same in RAM (NBT_BT_LIST_RAM).
+ *   bt/<addr>.on    an older install's wireless tick (12 lowercase hex digits); no menu writes it in this build, and
+ *                   "Reset" removes the folder. nbt_knob still reads it (btTicked), so a leftover tick keeps that
+ *                   dormant path as it was.
  * The ticks are the menu's (plugin, web page); nothing here writes them. */
 #ifndef NBT_DEVICES_H
 #define NBT_DEVICES_H
@@ -26,11 +26,6 @@
 #define NBT_DEV_DIR "/var/opt/hmi/data/rw/NbtAndroidAutoRT"
 #define NBT_USB_DIR NBT_DEV_DIR "/usb"
 #define NBT_BT_DIR NBT_DEV_DIR "/bt"
-#define NBT_BT_LIST NBT_DEV_DIR "/bt-list"
-#define NBT_BT_LIST_RAM "/fs/ram3/nbt-aa-bt-list"
-/* there while a ticked phone that asked for Android Auto over Bluetooth (nbt_btlink, made anew each time it asks) is on
- * its way to our Wi-Fi: native_service runs Android Auto instead of CarPlay; oneplus_native removes it when it came */
-#define NBT_AA_PHONE "/fs/ram3/nbt-aa-wireless-phone"
 #define NBT_USB_ID_MAX 64
 #define NBT_NAME_MAX 64
 
@@ -223,180 +218,6 @@ static inline int nbt_xml_text(const char* xml, const char* tag, char* out, size
     }
     out[n] = 0;
     return 0;
-}
-
-/* ---- the car's phone list (FBlock 54 inst 00 fkt C10, as its Bluetooth unit sends it) ----
- * Car 2026-12-15, one phone, 24 bytes: 00 00 | 01 <name> 00 | <address, 6> | <class of device, 3> | 01 |
- * <FunctionalSupport, 2> | <2: what is connected> | 01. Only that one-phone list has been seen, so byte 2 is either
- * each name's encoding (MOST: 00 UTF-16, 01 ISO 8859-15, 02 UTF-8) or the number of phones; both are tried, the first
- * that uses up the whole message counts. */
-struct nbt_bt_phone {
-    char addr[13];      /* 12 lowercase hex digits */
-    unsigned support;   /* FunctionalSupport: 01 telephone, 02 audio, 04 data services, 10 additional telephone */
-    char name[NBT_NAME_MAX * 3 + 4];   /* UTF-8, cleaned */
-};
-
-static inline size_t nbt_utf8_put(char* out, size_t n, size_t cap, unsigned c)
-{
-    if (c < 0x80) {
-        if (n + 1 < cap)
-            out[n++] = (char)c;
-    } else if (c < 0x800) {
-        if (n + 2 < cap) {
-            out[n++] = (char)(0xc0 | c >> 6);
-            out[n++] = (char)(0x80 | (c & 0x3f));
-        }
-    } else if (n + 3 < cap) {
-        out[n++] = (char)(0xe0 | c >> 12);
-        out[n++] = (char)(0x80 | (c >> 6 & 0x3f));
-        out[n++] = (char)(0x80 | (c & 0x3f));
-    }
-    return n;
-}
-
-/* 1 = valid UTF-8 with at least one character beyond ASCII */
-static inline int nbt_utf8_beyond_ascii(const unsigned char* s, size_t n)
-{
-    size_t i = 0;
-    int multi = 0;
-    while (i < n) {
-        const unsigned c = s[i];
-        size_t k = c < 0x80 ? 0 : (c & 0xe0) == 0xc0 ? 1 : (c & 0xf0) == 0xe0 ? 2 : (c & 0xf8) == 0xf0 ? 3 : 9;
-        if (k == 9 || i + k >= n)
-            return 0;
-        for (++i; k; --k, ++i)
-            if ((s[i] & 0xc0) != 0x80)
-                return 0;
-            else
-                multi = 1;
-    }
-    return multi;
-}
-
-/* one name's bytes (enc as MOST's; 8-bit text that is valid UTF-8 beyond ASCII is taken as UTF-8) into p->name */
-static inline void nbt_bt_name(struct nbt_bt_phone* p, const unsigned char* s, size_t n, int enc)
-{
-    size_t i, o = 0;
-    if (enc == 0)
-        for (i = 0; i + 1 < n; i += 2)
-            o = nbt_utf8_put(p->name, o, sizeof(p->name), (unsigned)s[i] << 8 | s[i + 1]);
-    else if (enc == 2 || nbt_utf8_beyond_ascii(s, n))
-        for (i = 0; i < n && o + 1 < sizeof(p->name); ++i)
-            p->name[o++] = (char)s[i];
-    else
-        for (i = 0; i < n; ++i)
-            o = nbt_utf8_put(p->name, o, sizeof(p->name), s[i] == 0xa4 ? 0x20acu : s[i]);   /* 8859-15: the euro sign */
-    p->name[o] = 0;
-    nbt_name_clean(p->name);
-}
-
-/* the records from d[at] on: with_enc 1 = each name starts with its encoding byte. The number of phones when the
- * records end exactly at n, else -1 */
-static inline int nbt_bt_records(const unsigned char* d, size_t n, size_t at, int with_enc, struct nbt_bt_phone* out,
-                                 int max)
-{
-    int count = 0;
-    while (at < n) {
-        int enc = 1;
-        size_t s, e;
-        if (with_enc) {
-            enc = d[at++];
-            if (enc > 2)
-                return -1;
-        }
-        s = at;
-        if (enc == 0) {
-            while (at + 1 < n && (d[at] || d[at + 1]))
-                at += 2;
-            e = at;
-            at += 2;
-        } else {
-            while (at < n && d[at])
-                ++at;
-            e = at;
-            at += 1;
-        }
-        if (at + 15 > n)
-            return -1;
-        if (count < max) {
-            struct nbt_bt_phone* p = &out[count];
-            nbt_bt_hex6(d + at, p->addr);
-            p->support = (unsigned)d[at + 10] << 8 | d[at + 11];
-            nbt_bt_name(p, d + s, e - s, enc);
-        }
-        ++count;
-        at += 15;
-    }
-    return at == n ? count : -1;
-}
-
-/* the phones of one C10 message: their number (0: an empty list; more than max: only max are in out), -1 = not
- * understood. *layout (may be 0): 1 = names with their encoding byte, 2 = a count byte, then plain names */
-static inline int nbt_bt_list_parse(const unsigned char* d, size_t n, struct nbt_bt_phone* out, int max, int* layout)
-{
-    int c;
-    if (layout)
-        *layout = 0;
-    if (n < 2)
-        return -1;
-    if (n == 2 || (n == 3 && !d[2]))
-        return 0;
-    c = nbt_bt_records(d, n, 2, 1, out, max);
-    if (c > 0) {
-        if (layout)
-            *layout = 1;
-        return c;
-    }
-    c = nbt_bt_records(d, n, 3, 0, out, max);
-    if (c > 0 && c == d[2]) {
-        if (layout)
-            *layout = 2;
-        return c;
-    }
-    return -1;
-}
-
-/* the list file's text for these phones; the number of bytes (without the 0), 0 for no phone */
-static inline size_t nbt_bt_list_text(const struct nbt_bt_phone* p, int count, char* out, size_t size)
-{
-    size_t n = 0;
-    int i;
-    if (size)
-        out[0] = 0;
-    for (i = 0; i < count; ++i) {
-        const int k = snprintf(out + n, size - n, "%s\t%04x\t%s\n", p[i].addr, p[i].support & 0xffffu, p[i].name);
-        if (k < 0 || (size_t)k >= size - n) {
-            out[n] = 0;
-            break;
-        }
-        n += (size_t)k;
-    }
-    return n;
-}
-
-/* the same text without the FunctionalSupport column ("<addr>\t<name>" lines): who the car's phones are. For the flash
- * copy of the list, which is rewritten only when that changes (the column changes with every CarPlay session). */
-static inline size_t nbt_bt_list_who(const char* text, char* out, size_t size)
-{
-    size_t n = 0;
-    if (size)
-        out[0] = 0;
-    while (*text) {
-        const char* end = strchr(text, '\n');
-        const char* t1 = strchr(text, '\t');
-        const char* t2 = t1 ? strchr(t1 + 1, '\t') : 0;
-        const char* stop = end ? end : text + strlen(text);
-        if (t2 && t2 < stop) {
-            const int k = snprintf(out + n, size - n, "%.*s%.*s\n", (int)(t1 - text), text, (int)(stop - t2), t2);
-            if (k < 0 || (size_t)k >= size - n) {
-                out[n] = 0;
-                break;
-            }
-            n += (size_t)k;
-        }
-        text = end ? end + 1 : stop;
-    }
-    return n;
 }
 
 #endif

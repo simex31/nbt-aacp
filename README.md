@@ -5,8 +5,11 @@
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%20%2B%20GPL--3.0-blue)](#credits-and-license)
 
 CarPlay and Android Auto on the original BMW NBT, iDrive 4 (F-series, 2013–2016). Plug the phone into the car's USB port and it
-shows up on the iDrive screen, with sound through the car's speakers and the iDrive controller to drive it. Wireless
-works too, with a small adapter or bridge board.
+shows up on the iDrive screen, with sound through the car's speakers and the iDrive controller to drive it.
+
+> **Wired-only branch.** This branch (`wired-only`) is valinet's `next` with every wireless part taken out, for the most
+> stable USB-only build: no Wi-Fi stick or Wi-Fi module support, no bridge board, no wireless CarPlay or Android Auto,
+> no Connections > Wireless page. What changed is in [CHANGELOG-wired.md](CHANGELOG-wired.md).
 
 <img src="docs/images/carplay-on-nbt.jpg" width="700" alt="CarPlay on the BMW NBT screen">
 
@@ -33,7 +36,6 @@ A fork of [JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-androi
 | **Night mode** | Dark maps with the headlights on |
 | **Parking sensors** | Steps aside for the parking view and comes back after |
 | **Reconnecting** | Comes back by itself after unplugging the phone or restarting the car |
-| **Wireless** | CarPlay and Android Auto without a cable, with a USB Wi-Fi stick (TP-Link Archer T3U, T3U Nano, T2U Nano or Mercusys MA30N) or the head unit's own Wi-Fi: [what to buy and how to set it up](docs/WIRELESS.md) |
 
 ## Compatibility
 
@@ -115,9 +117,6 @@ What owners reported, as of 2026-12-12. Add yours in [Compatibility Reports](../
   FeatureInstaller and a feature code (FC), or through the debug serial port
   ([docs/SSH-ACCESS-SERIAL.md](docs/SSH-ACCESS-SERIAL.md)).
 - [ ] **A good quality USB cable that carries data**, plugged into the NBT's own USB port.
-- [ ] **For wireless (optional):** a USB Wi-Fi stick, one of exactly these: TP-Link Archer T3U, Archer T3U Nano, Archer T2U
-  Nano or Mercusys MA30N. Others aren't recognised. A car with a Wi-Fi antenna can do without one. The guide:
-  [docs/WIRELESS.md](docs/WIRELESS.md).
 
 ### Steps
 
@@ -145,8 +144,7 @@ What owners reported, as of 2026-12-12. Add yours in [Compatibility Reports](../
      version won't be started again until you install it once more.
 6. **Plug in your phone and tick it once.** Hold <kbd>BACK</kbd> to open the CarPlay / Android Auto screen, press
    <kbd>OPTION</kbd>, then **Settings** > **Connections** > **Wired (uses USB)**, and tick your phone in the list. Without
-   the tick the phone stays with iDrive, as before. For wireless tick it under **Wireless** instead
-   ([docs/WIRELESS.md](docs/WIRELESS.md)).
+   the tick the phone stays with iDrive, as before.
 7. **Wait.** The screen shows on two lines what it's doing, for example *waiting for the iPhone on USB* or *Tap Trust on
    the iPhone*. It's done when the phone's screen shows up.
    - The **first** connection can take up to **3 minutes**: the NBT makes its security keys once, and an iPhone asks
@@ -192,7 +190,6 @@ The menu has one page per topic. Options marked **\*** only take effect after th
 | Option | What it does | Default |
 |---|---|---|
 | Wired (uses USB) | The phones that were plugged in, a tick for each one to use. **Limit supplied power for connected device**: tick it when the iPhone keeps dropping CarPlay right after connecting, as on some cars it leaves USB the moment it is offered 1000 mA; it then charges more slowly. **Manage USB devices** forgets phones. | |
-| Wireless (uses Bluetooth and Wi-Fi) | The phones paired with the car, a tick for each one to use without a cable ([docs/WIRELESS.md](docs/WIRELESS.md)). **Manage Bluetooth devices** opens iDrive's own page. | |
 | Bring session to front | When CarPlay / Android Auto opens by itself: Never, Only at startup (the first phone after the car starts) or Always. | Only at startup |
 | Keep phone connected \* | Automatic: CarPlay calls go through CarPlay, without the car's Bluetooth. Always: calls go over Bluetooth as before. Android Auto always keeps Bluetooth. | Automatic |
 
@@ -273,8 +270,7 @@ If none of that helps, or it stopped working after a crash or a coding change, r
 **CarPlay / Android Auto is in Multimedia, but holding <kbd>BACK</kbd> does nothing.** Check that **Hold BACK button to
 open CarPlay / Android Auto** is ticked in [Settings](#settings) > Interaction.
 
-**The phone is plugged in or paired, but nothing starts.** Tick it in [Settings](#settings) > Connections, under Wired or
-Wireless. For wireless see [docs/WIRELESS.md](docs/WIRELESS.md#if-it-doesnt-connect).
+**The phone is plugged in, but nothing starts.** Tick it in [Settings](#settings) > Connections > Wired (uses USB).
 
 **CarPlay keeps going connected / disconnected, or the Trust prompt disappears.** Most of the time it's the cable, a
 dirty port on the phone or not enough power. Use a good data cable straight into the NBT's USB port, without adapters.
@@ -341,8 +337,8 @@ If the same error keeps coming back, click **Save diagnostic logs** and attach t
 
 ## Known limitations
 
-- Off-the-shelf wired-to-wireless CarPlay adapters do not work: they need a USB role switch the NBT cannot do. Use a USB
-  Wi-Fi stick instead ([docs/WIRELESS.md](docs/WIRELESS.md)); only the four listed there are recognised.
+- No wireless on this branch: it is USB only. Off-the-shelf wired-to-wireless CarPlay adapters do not work either: they
+  need a USB role switch the NBT cannot do.
 - CarPlay calls go through the car's own call audio without Bluetooth by default, and the <kbd>PHONE</kbd> key shows the
   iPhone's recent calls in the instrument cluster ([docs/CARPLAY.md](docs/CARPLAY.md),
   [docs/CLUSTER-LISTS.md](docs/CLUSTER-LISTS.md)). If calls don't work for you, set Connections > **Keep phone
@@ -363,10 +359,7 @@ head unit kept of the restart on its own storage (its watchdog's report, the gra
 | | |
 |---|---|
 | [docs/CARPLAY.md](docs/CARPLAY.md) | Wired CarPlay on the NBT: USB, the Apple chip, iAP2, AirPlay |
-| [docs/WIRELESS.md](docs/WIRELESS.md) | **Wireless CarPlay and Android Auto: what to buy, setting it up, when it doesn't connect** |
-| [docs/WIRELESS-BRIDGE.md](docs/WIRELESS-BRIDGE.md) | Wireless CarPlay through the Radxa ZERO 3W bridge board |
-| [docs/WIRELESS-LOCAL-WIFI.md](docs/WIRELESS-LOCAL-WIFI.md) | How wireless works inside: the sticks' drivers, the own Wi-Fi module, Bluetooth, `wifi.conf` |
-| [docs/WIRELESS-ANDROID-AUTO.md](docs/WIRELESS-ANDROID-AUTO.md) | How wireless Android Auto works inside |
+| [CHANGELOG-wired.md](CHANGELOG-wired.md) | **What this wired-only branch changed against valinet's next** |
 | [docs/SSH-ACCESS-SERIAL.md](docs/SSH-ACCESS-SERIAL.md) | Unlocking SSH through the debug serial port |
 | [docs/DECODER.md](docs/DECODER.md) | Picture, settings files, hardware decoding, trip computer box |
 | [docs/CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md) | Turn-by-turn in the instrument cluster and the head-up display: what each one shows, options |

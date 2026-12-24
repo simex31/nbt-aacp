@@ -32,7 +32,7 @@
 #include "oe_audio_probe.hpp"
 #include "lum_probe.hpp"
 #include "../carplay/nbt_keygen.h"
-#include "../wifi/vin7.h"
+#include "../carplay/vin7.h"
 #include "settings.hpp"
 #include "devices.hpp"
 #include "rules_patch.hpp"
@@ -194,9 +194,8 @@ unsigned holdText(unsigned text) {
 //   texts are the owner's): one page per topic, the rows as NbtAndroidAuto.xml lists them, what each writes in
 //   settings.hpp (kBoxes, kChoices) and devices.hpp:
 //     Connections (65): USB (70: the learned USB devices, a tick each = use it over USB; "Limit supplied power for
-//       connected device", carplay.500ma; Manage USB devices, 73: the marked ones are forgotten with OK), Wireless (71:
-//       the car's paired phones, a tick each = wireless allowed; Manage Bluetooth devices opens iDrive's own Bluetooth
-//       page), Bring session to front (46, open-on-connect), Keep phone connected (72,
+//       connected device", carplay.500ma; Manage USB devices, 73: the marked ones are forgotten with OK; this build is
+//       wired only, so there is no Wireless page), Bring session to front (46, open-on-connect), Keep phone connected (72,
 //       maintain-bt-on, from the next boot)
 //     Display (66): Layout (69), Driver side (48), Suggested Appearance (49), Overlay (74: what
 //       nbt_decoder's box shows, 78, its side, the frame rate)
@@ -265,9 +264,9 @@ const unsigned kSettingsState=40, kSystemState=42, kResetState=44;
 const unsigned kPageBit=1024;
 const struct { unsigned state; const char* name; } kPages[]={{65,"connections focus"},{66,"display focus"},{67,"sound focus"},
     {68,"interaction focus"},{58,"navigation focus"},{77,"developer options focus"},{74,"overlay focus"},{70,"usb devices focus"},
-    {73,"manage usb devices focus"},{71,"wireless devices focus"},{50,"forward buttons focus"},{78,"overlay info focus"}};
+    {73,"manage usb devices focus"},{50,"forward buttons focus"},{78,"overlay info focus"}};
 const int kPageCount=sizeof(kPages)/sizeof(kPages[0]);
-const unsigned kUsbPageBit=kPageBit<<7, kForgetPageBit=kPageBit<<8, kBtPageBit=kPageBit<<9, kForwardPageBit=kPageBit<<10, kOverlayPageBit=kPageBit<<6;
+const unsigned kUsbPageBit=kPageBit<<7, kForgetPageBit=kPageBit<<8, kForwardPageBit=kPageBit<<9, kOverlayPageBit=kPageBit<<6;
 // The ticks of the lists: iDrive's own checkbox pictures (PreinstImageID), and the check mark of a selection page's
 // chosen option with its empty picture. rulesLink() reads them from the car's widget file by the widgets' names
 // (rulespatch::tickPictures: checkablebutton2d, selectionlist2d); no number of ours (owner 2026-12-23). 0: none.
@@ -595,7 +594,7 @@ bool onGear(void*,const bmw::BasicString<unsigned short>& v){
 // so the phone always got day. NBT-AAD's vehicle.dayNightChangeOver answers '{"error":400}' on this NBT: HmiMain3D's CDS
 // table has no day/night property (car 2026-11-17). controls.headlights ('{"headlights":%d}') is used instead and goes
 // to /fs/ram3/nbt-aa-headlights, read by the session: headlights on = night.
-// CDS vehicle.VIN: its last 7 characters for nbt_wifi's access point, named "BMW " and the last 5 of them (vin7.h); the VIN itself is neither kept
+// CDS vehicle.VIN: its last 7 characters for the car's name in CarPlay, "BMW " and the last 5 of them (vin7.h); the VIN itself is neither kept
 // nor logged
 bool onVin(void*,const bmw::BasicString<unsigned short>& v){
     static char last[8]="";
@@ -606,7 +605,7 @@ bool onVin(void*,const bmw::BasicString<unsigned short>& v){
     if(fd<0)return true;
     const bool ok=write(fd,vin7,7)==7;
     close(fd);
-    if(ok&&rename(VIN7_FILE ".tmp",VIN7_FILE)==0){strcpy(last,vin7);plog("vehicle.VIN: its last 7 characters given to nbt_wifi",0);}
+    if(ok&&rename(VIN7_FILE ".tmp",VIN7_FILE)==0){strcpy(last,vin7);plog("vehicle.VIN: its last 7 characters given to nbt_carplay",0);}
     return true;
 }
 bool onHeadlights(void*,const bmw::BasicString<unsigned short>& v){cdsLog("controls.headlights","/fs/ram3/nbt-aa-headlights",v);return true;}
@@ -1005,8 +1004,7 @@ public:
     int shownChoice[kChoiceCount];
     int shownOverlayRow, shownForwards;        // page 74's first row (its value), page 50's ticks (-1: not sent yet)
     int shownRow[kChoiceCount];                // the value each row's list shows (-1: not sent yet)
-    unsigned shownUsb, shownForget, shownBt;   // the device lists as last sent: a sum over their rows (0: not yet)
-    unsigned manageBtUses;                     // "Manage Bluetooth devices": its focus events used so far
+    unsigned shownUsb, shownForget;            // the device lists as last sent: a sum over their rows (0: not yet)
     int shownGain;   // the Audio gain gauge's step as last set (-1: not yet)
     int shownDpi;    // the Android Auto DPI gauge's step as last set (-1: not yet)
     int shownGreyed[kGreyedCount];
@@ -1037,7 +1035,7 @@ public:
         for(int c=0;c<kChoiceCount;++c){shownChoice[c]=shownRow[c]=-1;rowSlots[c].e=this;rowSlots[c].c=c;}
         for(int i=0;i<kPageCount;++i){pageSlots[i].e=this;pageSlots[i].i=i;}
         shownOverlayRow=shownForwards=-1;
-        shownUsb=shownForget=shownBt=0;manageBtUses=0;
+        shownUsb=shownForget=0;
         shownGain=-1;shownDpi=-1;
         for(int i=0;i<kGreyedCount;++i)shownGreyed[i]=-1;
     }
@@ -1139,7 +1137,6 @@ public:
         if(menuMask&512)drModels(force);
         if(menuMask&kUsbPageBit)usbRows(false,force);
         if(menuMask&kForgetPageBit)usbRows(true,force);
-        if(menuMask&kBtPageBit)btRows(force);
     }
     // a row with a value: its list of one row, the name and what is chosen, as two plain columns
     void rowTable(const char* name,const char* value,unsigned model) {
@@ -1227,26 +1224,6 @@ public:
         emptyLine(forget?kForgetList:kUsbList,forget?kForgetEmpty:kUsbEmpty,n==0);
         shown=h;
         plog(forget?"manage usb devices: rows":"usb devices: rows",n);
-    }
-    // Connections > Wireless: the car's paired phones
-    void btRows(bool force) {
-        devices::Bt b[devices::kMaxBt];
-        static char text[devices::kMaxBt][96];
-        bool on[devices::kMaxBt];
-        const int n=devices::btList(b,devices::kMaxBt);
-        unsigned h=2166136261u+(unsigned)n;
-        for(int i=0;i<n;++i){
-            char label[160];
-            devices::btLabel(b,n,i,label,sizeof(label));
-            devices::latin1(label,text[i],sizeof(text[i]));
-            on[i]=b[i].on;
-            h=rowSum(h,text[i],on[i]);
-        }
-        if(!force&&h==shownBt)return;
-        tickTable(kBtListModel,on,text,n);
-        emptyLine(kBtList,kBtEmpty,n==0);
-        shownBt=h;
-        plog("wireless devices: rows",n);
     }
     // a small text file whole, "" without one
     static void smallText(const char* path,char* out,size_t size) {
@@ -1561,24 +1538,6 @@ public:
         Entry* e=static_cast<Entry*>(self);
         plog("manage usb devices: forgotten",devices::usbForgetMarked());
         e->backAdvanced.go(300);
-        return true;
-    }
-    // Connections > Wireless: wireless is allowed for the phone of that row, or not any more
-    static bool btListAction(void* self,const bmw::Parcel& p) {
-        Entry* e=static_cast<Entry*>(self);
-        int row;
-        if(listRow(p,"wireless devices: row pushed",&row)&&!devices::btRowPush(row))plog("wireless devices: no such row",row);
-        e->btRows(false);
-        return true;
-    }
-    // "Manage Bluetooth devices": iDrive's own Bluetooth page (native state 3274 in this HmiMain3D, see the XML), by a
-    // focus event; iDrive takes each focus event ten times (CFocusEvent::perform), so kManageBtEvents of them in turn
-    static bool manageBtAction(void* self,const bmw::Parcel&) {
-        Entry* e=static_cast<Entry*>(self);
-        if(e->manageBtUses>=kManageBtEvents*10){plog("manage bluetooth devices: every focus event is used up until iDrive starts again",(int)e->manageBtUses);return true;}
-        const unsigned ev=kManageBtEvent+e->manageBtUses++%kManageBtEvents;
-        plog("manage bluetooth devices: iDrive's Bluetooth page, focus event",(int)ev);
-        e->app->triggerEvent(ev);
         return true;
     }
     // The gauges (Audio gain, kGain; Android Auto DPI, kDpi). iDrive's gauge (emulator 2026-12-08): a press starts the
@@ -4250,12 +4209,10 @@ static bmw::IPluginApp* createImpl(bmw::IDispatcher& d,const char* name,const bm
     app->addHandler(kOverlayRow+5,onOverlayOpened);
     app->addHandler(kForwardListAction,onForward);
     bmw::ActionDelegate onUsbList={&entry,&Entry::usbListAction},onForgetList={&entry,&Entry::forgetListAction},
-                        onForgetOk={&entry,&Entry::forgetOk},onBtList={&entry,&Entry::btListAction},onManageBt={&entry,&Entry::manageBtAction};
+                        onForgetOk={&entry,&Entry::forgetOk};
     app->addHandler(kUsbListAction,onUsbList);
     app->addHandler(kForgetListAction,onForgetList);
     app->addHandler(kForgetOk,onForgetOk);
-    app->addHandler(kBtListAction,onBtList);
-    app->addHandler(kManageBtAction,onManageBt);
     bmw::ActionDelegate onRebootNo={&entry,&Entry::rebootNo};
     app->addHandler(kRebootNo,onRebootNo);
     bmw::ActionDelegate onGain={&entry,&Entry::gainAction};

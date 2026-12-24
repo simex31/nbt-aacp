@@ -57,12 +57,8 @@ only this one ticked the port answers SSH and closes a browser's connection.
 
 ## Over the car's Wi-Fi
 
-While wireless CarPlay's Wi-Fi is on (the head unit's own module or a USB stick), a phone or a laptop on it opens
-`http://192.168.105.1:8000/` (https too), also while CarPlay runs on that phone. The Wi-Fi's password is in
-`NbtAndroidAutoRT/wifi.psk`; an iPhone with CarPlay is on it already. `nbt_carplay` passes the connections on
-(`src/carplay/cp_web.c`), because the phones' network ends in it. **The login is needed there as everywhere: change `admin` /
-`admin` first**, whoever is on the Wi-Fi and knows it has a terminal as root. The picture goes over the same Wi-Fi as CarPlay.
-Not with wireless Android Auto.
+Not on this wired-only branch: it has no Wi-Fi of its own, so the page is reached over the car's ENET (Ethernet)
+connection only.
 
 ## By hand: build, copy, start
 

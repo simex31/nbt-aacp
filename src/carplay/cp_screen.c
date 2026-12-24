@@ -11,14 +11,14 @@
  * A still screen gets no frames (car 2026-11-23: gaps of several seconds; only opcode 2, an empty message, every
  * second), and nbt_decoder hides its window after decoder.stale ms (5000) without a picture: each of those messages
  * goes on to it as CP_ALIVE (nbt_sn_readback.h), which keeps the last picture. Until 2026-12-19 a key frame was asked
- * for after 2 s without a frame (wireless; 3 s wired) and again each 0.9 s until it came, and the window blinked off
+ * for after 3 s without a frame (2 s over Wi-Fi, gone with the wireless modes) and again each 0.9 s until it came, and the window blinked off
  * whenever the answer took over 5 s (car 2026-12-19: 6 times in 7 minutes, up to 11 s). For
  * nbt_decoder's speed sign reader (decoder.screennav, the Waze arrows, and decoder.speedlimit) with the car's hardware
  * decoder, one every 2 s (SN_SIGN_KEY_MS), only while Waze guides (its AltScreen card in nav.state, cp_alt.c) and only
  * when the reader cannot read the car's surface directly (decoder.snreadback-off, or decoder.snreadfail exists; then
  * the reader CPU-decodes those key frames). Until 2026-12-19, one a second whenever the Waze arrows were on: the turn
  * card was read off this screen too; it comes off the AltScreen now.
- * screen_last_message(): when the last message came; wireless, nothing for 10 s means the iPhone left (nbt_carplay.c).
+ * screen_last_message(): when the last message came (the wireless modes' end of a session used it; kept, unused).
  * Page not on screen (/fs/ram3/nbt-aa-hidden for 0.5 s, with NBT_AA_BG_FOCUS=1 from native_service, user 2026-11-25):
  * the frames are not decrypted and not written, so nbt_decoder decodes nothing. Back on screen a key frame is asked for
  * (every second until it comes) and the frames go to the FIFO again from it. Except for the speed sign reader (its

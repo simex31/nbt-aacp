@@ -23,12 +23,6 @@ inline int envFlag(const char* name) {
     return -1;
 }
 
-// HU-hosted wireless (Bluetooth RFCOMM -> Wi-Fi credentials -> TCP accept) is the default since
-// v1.4.2 (car-verified). NBT_WIRELESS=0 / off / no restores the legacy outbound phone scanner.
-inline bool wirelessEnabled() {
-    return envFlag("NBT_WIRELESS") != 0;   // unset stays on
-}
-
 // iDrive knob / tilt / hard keys -> phone is the default since v1.4.3 (car-verified nbt-25).
 // NBT_KNOB=0 / off / no disables it.
 inline bool knobEnabled() {

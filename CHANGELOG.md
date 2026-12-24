@@ -4,6 +4,9 @@ Versions are named after the build date of the installer payload. Since 2026-12-
 GitHub build's name (`2026.12.07.17-b345a1ff`: UTC date, run number, commit) with `+CLEAN` or `+DIRTY`; iDrive's
 Settings > About shows it for each slot.
 
+On the `wired-only` branch see [CHANGELOG-wired.md](CHANGELOG-wired.md): the wireless entries below describe valinet's
+`next`, and the docs they link to are not on that branch.
+
 ## Unreleased (fork valinet/nbt-android-auto)
 
 - Android Auto with the phone also on the car's Bluetooth telephone: iDrive's call screen no longer shows for a few

@@ -17,11 +17,10 @@ int main() {
     const std::string at=mkdtemp(base), pkg=at+"/var/opt/hmi/data/rw/NbtAndroidAutoRT", ram=at+"/fs/ram3";
     if(system(("mkdir -p "+pkg+"/usb "+ram).c_str())!=0)return 2;
     settings::g_top=at.c_str();
-    Usb u[kMaxUsb];Bt b[kMaxBt];char label[128];
+    Usb u[kMaxUsb];char label[128];
 
     check("ids",goodId("0123456789ab")&&goodId("R58M-12_x.y")&&!goodId("")&&!goodId(".x")&&!goodId("a/b")&&!goodId("a b")&&
                 !goodId("0123.on")&&!goodId("0123.tmp")&&!goodId(std::string(65,'a').c_str())&&goodId(std::string(64,'a').c_str()));
-    check("addresses",goodAddr("0123456789ab")&&!goodAddr("0123456789AB")&&!goodAddr("0123456789a")&&!goodAddr("01:23:45:67:8"));
     check("no devices",usbList(u,kMaxUsb)==0);
     put(pkg+"/usb/00008101000A1B2C3D4E5F60","Phone A\niphone\n");
     put(pkg+"/usb/R58M123","Model B\nandroid\n");
@@ -59,26 +58,12 @@ int main() {
     check("forget: the marked device, its tick and its mark go",usbForgetMarked()==1&&!has(pkg+"/usb/00008101000A1B2C3D4E5F60")&&
           !has(pkg+"/usb/00008101000A1B2C3D4E5F60.on")&&!has(ram+"/nbt-aa-usb-forget.00008101000A1B2C3D4E5F60")&&usbList(u,kMaxUsb)==2);
 
-    check("no phone list",btList(b,kMaxBt)==0);
-    put(pkg+"/bt-list","0123456789ab\t0003\tPhone A\nbad line\n0123456789ac\t0013\t\n0123456789AD\t0003\tUpper\n0123456789ae\t0003\tPhone A\n");
-    n=btList(b,kMaxBt);
-    check("the list on flash",n==3&&!strcmp(b[0].addr,"0123456789ab")&&b[0].support==3&&!strcmp(b[0].name,"Phone A")&&b[1].support==0x13&&!b[1].name[0]);
-    btLabel(b,n,0,label,sizeof(label));const bool twice=!strcmp(label,"Phone A (89:ab)");
-    btLabel(b,n,1,label,sizeof(label));
-    check("labels: a name twice gets the address's end, no name is the address",twice&&!strcmp(label,"01:23:45:67:89:ac"));
-    put(ram+"/nbt-aa-bt-list","0123456789ab\t0003\tPhone C\n");
-    n=btList(b,kMaxBt);
-    btLabel(b,n,0,label,sizeof(label));
-    check("the list in RAM comes first",n==1&&!strcmp(label,"Phone C"));
-    btSet("0123456789ab",true);btSet("0123456789zz",true);
-    n=btList(b,kMaxBt);
-    check("a phone's tick",n==1&&b[0].on&&has(pkg+"/bt/0123456789ab.on")&&!has(pkg+"/bt/0123456789zz.on"));
-    btSet("0123456789ab",false);
-    check("and off",!has(pkg+"/bt/0123456789ab.on"));
 
-    usbSet("R58M123",true);btSet("0123456789ab",true);usbMark("R58M123",true);
+    usbSet("R58M123",true);usbMark("R58M123",true);
+    if(system(("mkdir -p "+pkg+"/bt").c_str())!=0)return 2;
+    put(pkg+"/bt/0123456789ab.on","");   // what an older install with the wireless page left
     untickAll();
-    check("reset: no tick, no mark, the learned devices stay",!has(pkg+"/usb/R58M123.on")&&!has(pkg+"/bt")&&!has(ram+"/nbt-aa-usb-forget.R58M123")&&has(pkg+"/usb/R58M123"));
+    check("reset: no tick, no mark, an older install's bt/ gone, the learned devices stay",!has(pkg+"/usb/R58M123.on")&&!has(pkg+"/bt")&&!has(ram+"/nbt-aa-usb-forget.R58M123")&&has(pkg+"/usb/R58M123"));
 
     char l1[32];
     latin1("Z\xC3\xBCrich \xE2\x82\xAC \xF0\x9F\x98\x80!",l1,sizeof(l1));

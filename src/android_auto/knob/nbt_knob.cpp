@@ -1019,51 +1019,6 @@ unsigned btListSel(const uint8_t a[6]) {
     return 0;
 }
 
-// The car's phones for Settings > Connections > Wireless (owner 2026-12-21, nbt_devices.h): each list 204C sends, as
-// text, into NBT_BT_LIST_RAM, and into the package (NBT_BT_LIST) so the menu has it before the first list of a boot.
-// The flash copy is written only when the phones or their names changed: FunctionalSupport changes with every CarPlay
-// session (the selections above), so there it may be one session behind. A list that is not understood (only a
-// one-phone list has been seen, nbt_devices.h) leaves both files as they are.
-bool writeWhole(const char* path, const std::string& text) {
-    const std::string tmp = std::string(path) + ".tmp";
-    FILE* f = fopen(tmp.c_str(), "w");
-    if (!f) return false;
-    const bool ok = fwrite(text.data(), 1, text.size(), f) == text.size();
-    return (fclose(f) == 0 && ok && rename(tmp.c_str(), path) == 0) || (unlink(tmp.c_str()), false);
-}
-void btListFiles(const uint8_t* d, size_t n) {   // MOST thread, with g_btMx held
-    static nbt_bt_phone phones[16];
-    static std::string kept;
-    static bool keptRead = false;
-    int layout = 0;
-    const int count = nbt_bt_list_parse(d, n, phones, 16, &layout);
-    if (count < 0) {
-        printf("[BT] device list: %u bytes not understood, the menu's list stays as it is\n", (unsigned)n);
-        return;
-    }
-    char text[16 * 220];
-    nbt_bt_list_text(phones, count < 16 ? count : 16, text, sizeof(text));
-    if (!writeWhole(NBT_BT_LIST_RAM, text)) printf("[BT] device list: %s could not be written\n", NBT_BT_LIST_RAM);
-    if (!keptRead) {
-        keptRead = true;
-        if (FILE* f = fopen(NBT_BT_LIST, "r")) {
-            char b[sizeof(text)];
-            const size_t k = fread(b, 1, sizeof(b), f);
-            fclose(f);
-            b[k < sizeof(b) ? k : sizeof(b) - 1] = 0;
-            char w[sizeof(text)];
-            nbt_bt_list_who(b, w, sizeof(w));
-            kept = w;
-        } else kept = "\x01";   // none yet: written also when the car has no phone
-    }
-    char who[sizeof(text)];
-    nbt_bt_list_who(text, who, sizeof(who));
-    if (kept == who) return;
-    kept = who;
-    printf("[BT] the car's phones for Settings > Connections > Wireless: %d (%s): %s\n", count,
-           layout == 2 ? "a count, then names" : "names with their encoding", writeWhole(NBT_BT_LIST, text) ? "kept" : "NOT written");
-}
-
 // main thread: the car sends its list by itself whenever a phone connects; when none came (no phone in range at this
 // start) it is asked for, so the menu's list is the car's: Get 54/00 C10, 20 s after the start with the list's position
 // 00 00 (its status starts with it), 15 s later once more without; an answer is the list (onBtUnit), a refusal is logged
@@ -1146,7 +1101,6 @@ void onBtUnit(const nbt::most::View& m, void*) {
             printf("[BT] device list (C10 op %X): %u bytes:", m.op, (unsigned)m.len);
             for (size_t i = 0; i < m.len && i < 160; ++i) printf(" %02x", m.data[i]);
             printf("%s\n", m.len > 160 ? " ..." : "");
-            btListFiles(m.data, m.len);
         }
     }
     if (m.fkt == 0xC10 && (m.op == 0x9 || m.op == 0xF) && g_selfDev && m.dst == g_selfDev)

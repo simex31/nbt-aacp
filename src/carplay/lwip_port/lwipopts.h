@@ -1,6 +1,6 @@
-/* lwIP options for nbt_carplay: one Ethernet interface (the iPhone's NCM link: IPv6 link-local; or, in local wireless
- * mode, the USB Wi-Fi stick's network through nbt_wifi: IPv4 192.168.105.1/24 and IPv6 link-local), sockets from
- * several threads. IPv4 since 2026-12-14 (local wireless mode): the NCM link gets no IPv4 address and stays as it was;
+/* lwIP options for nbt_carplay: one Ethernet interface (the iPhone's NCM link: IPv6 link-local), sockets from several
+ * threads. IPv4 since 2026-12-14 (for the local wireless mode, removed on the wired-only branch; the options are kept as
+ * they were, so the wired build is the one that was car-tested): the NCM link gets no IPv4 address and stays as it was;
  * IPv6 sockets take IPv4 peers too (dual stack, IPv4-mapped addresses). Multicast in (mDNS) needs no IGMP: lwIP takes
  * multicast on an interface that has an IPv4 address.
  * SPDX-License-Identifier: GPL-3.0-only

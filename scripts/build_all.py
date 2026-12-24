@@ -6,9 +6,8 @@ What it does:
   2. downloads Mbed TLS 3.6.7 once (SHA-256 checked, cached in local/), applies the legacy-UTCTime patch and the
      QNX configuration; clones FFmpeg n2.8.22 once into local/ for nbt_decoder (files SHA-256 checked, see
      scripts/ffmpeg_qnx.py) and assembles its assembly with yasm 1.3.0 (downloaded once on Windows); clones lwIP
-     2.2.1, Monocypher 4.0.2, libopus 1.5.2 and FAAD2 2.11.2 once into local/ for nbt_carplay (commits checked,
-     see scripts/carplay_deps.py); clones FreeBSD's sys/dev/rtwn once into local/ for nbt_wifi (commit checked,
-     headers + patches/freebsd-rtwn-headers.patch, see scripts/wifi_deps.py)
+     2.2.1 and Monocypher 4.0.2 once into local/ for nbt_carplay (commits checked, see scripts/carplay_deps.py;
+     this wired-only build has no wireless programs, so no libopus, FAAD2, rtwn or Wi-Fi firmware)
   3. prepares the NBT-AAD core: upstream milestone-7 + scripts/aa_session_overlay.py + patches/nbt-aad-*.patch + our
      Mbed TLS crypto backend (src/android_auto/aa_cryptor_mbedtls.cpp)
   4. puts all of it with src/ into build/qnx-build-<time>/work/ and compiles it there (scripts/build_qnx.py)
@@ -48,7 +47,6 @@ import local_setup
 from aa_session_overlay import harden_session
 from carplay_deps import add_carplay_deps
 from ssh_deps import add_ssh_deps
-from wifi_deps import add_wifi_deps
 from ffmpeg_qnx import add_ffmpeg
 from mbedtls_legacy_time import patch_x509
 from mbedtls_empty_name import patch_x509_empty_name
@@ -70,7 +68,7 @@ PROGRAMS = {"oneplus_native": "slot", "native_service": "slot", "decode_runner":
             "libNbtAndroidAuto.so": "plugin", "libNbtAndroidAutoMain.so": "slot", "nbt_reset": "slot", "nbt_key": "test",
             "nbt_remote": "slot",
             "nbt_a2i_beep": "test", "nbt_decoder": "slot", "nbt_carplay_probe": "test",
-            "nbt_carplay": "slot", "libnbt_a2i_shim.so": "slot", "nbt_wifi": "slot", "nbt_iapgate": "slot", "nbt_btlink": "slot",
+            "nbt_carplay": "slot", "libnbt_a2i_shim.so": "slot",
             "nbt_keygen": "slot", "libnbt_aa_hook.so": "slot", "libnbt_aa_guard.so": "srm",
             "dropbear": "slot", "sftp-server": "slot"}
 
@@ -175,7 +173,7 @@ def add_nbt_aad(archive, checkout):
 
 
 def add_repo_sources(archive):
-    for folder in ("src/android_auto", "src/idrive", "src/carplay", "src/wifi", "src/remote", "src/srm", "src/ssh"):
+    for folder in ("src/android_auto", "src/idrive", "src/carplay", "src/remote", "src/srm", "src/ssh"):
         for path in sorted((ROOT / folder).rglob("*")):
             if path.is_file() and path.suffix in (".c", ".cpp", ".h", ".hpp"):
                 archive.add(path.relative_to(ROOT).as_posix(), text(path))
@@ -237,7 +235,6 @@ def main():
         emulator.check(args.emulator.resolve())
     car = car_login(args.car, args.port) if args.install else None
     local_setup.use_mingit()
-    local_setup.fetch_wifi_firmware()
     # before the build: +CLEAN / +DIRTY describe the sources it starts from
     sys.path.insert(0, str(ROOT / "installer"))
     from make_payload import build_version
@@ -313,13 +310,9 @@ def build(compare, jobs=None):
     except (OSError, subprocess.CalledProcessError, SystemExit) as error:
         print("FFmpeg not available, nbt_decoder is skipped:", error)
     try:
-        add_carplay_deps(stage)   # lwIP, Monocypher, libopus, FAAD2 for nbt_carplay; without them it is skipped
+        add_carplay_deps(stage)   # lwIP and Monocypher for nbt_carplay; without them it is skipped
     except (OSError, subprocess.CalledProcessError, SystemExit) as error:
         print("lwIP / Monocypher not available, nbt_carplay is skipped:", error)
-    try:
-        add_wifi_deps(stage)   # FreeBSD's rtwn headers for nbt_wifi; without them it is skipped
-    except (OSError, subprocess.CalledProcessError, SystemExit) as error:
-        print("FreeBSD rtwn headers not available, nbt_wifi is skipped:", error)
     try:
         add_ssh_deps(stage)   # Dropbear and OpenSSH's sftp-server; without them SSH and SFTP are left out
     except (OSError, subprocess.CalledProcessError, SystemExit) as error:

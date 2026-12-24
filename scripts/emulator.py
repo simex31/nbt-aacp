@@ -42,12 +42,12 @@ The emulator plays the car's parts our programs talk to (user 2026-12-06: emulat
     every 2 s as native_service does (the plugin takes the file only while it is fresh);
   - the session's stages: /fs/ram3/nbt-aa-step as native_service, nbt_carplay and oneplus_native write it while the
     session is set up (EMULATED_STEPS, one every STEP_PACE seconds from 36 s after the HMI start, then "ready"), so the
-    page shows them before "Device connected"; NBT_EMULATOR_STEPS=carplay|wireless|android|all|none chooses the list
+    page shows them before "Device connected"; NBT_EMULATOR_STEPS=carplay|android|all|none chooses the list
     (default: the emulated phone's);
   - iDrive's own trace (HmiMain3D's OTF output, filtered by the emulator's libnbt_otf_quiet.so) unfiltered
     (libnbt_otf_platform_debug.so, also in its image), copied into serial_com1.log again 260 s after the HMI start.
-  - made-up devices for the Connections pages (devices_script: NbtAndroidAutoRT/usb/<id>, bt-list, the ticked ones'
-    .on files), listed in serial_com1.log after NBT_EMULATOR_DEVICES; NBT_EMULATOR_DEVICES=none: none;
+  - made-up devices for the Connections pages (devices_script: NbtAndroidAutoRT/usb/<id> and the ticked ones'
+    .on files; wired only, no Bluetooth phone list), listed in serial_com1.log after NBT_EMULATOR_DEVICES; NBT_EMULATOR_DEVICES=none: none;
   - NBT_EMULATOR_FEED=<script>: scripted guidance for nbt_cluster (scripts/emulator/nav_feed.c: nav.state and the
     speed sign's files step by step, the cluster's drawing after each step in serial_com1.log), instead of nav_emu;
     NBT_EMULATOR_CLUSTER=6wb | 6wa-f15: nbt_cluster as on a 6WB, or a 6WA with the other layout (default: a 6WA).
@@ -156,13 +156,6 @@ EMULATED_STEPS = {
                 "CarPlay: connecting to the iPhone", "Tap Trust on the iPhone", "CarPlay: connecting to the iPhone",
                 "CarPlay: the iPhone is checking the car", "CarPlay: waiting for the iPhone to connect",
                 "CarPlay: securing the connection", "CarPlay: waiting for the picture", "ready"],
-    "wireless": ["Wireless: starting the picture decoder", "Wireless: starting CarPlay",
-                 "CarPlay: checking the authentication chip", "Wireless: connecting to the bridge board",
-                 "Wireless: waiting for the bridge board", 'Wireless: bridge board ready (Wi-Fi "NBT-CarPlay-4F2A")',
-                 "Wireless: waiting for the iPhone over Bluetooth", "Wireless: iPhone on Bluetooth",
-                 "CarPlay: iAP2 link", "CarPlay: identification and authentication",
-                 "Wireless: iPhone joining the Wi-Fi", "CarPlay: iPhone connected", "CarPlay: AirPlay pairing",
-                 "CarPlay: setting up the screen", "CarPlay: waiting for the picture", "ready"],
     "android": ["Android phone found: switching to Android Auto", "Android Auto: starting the picture decoder",
                 "Android Auto: connecting", "Android Auto: version exchange", "Android Auto: TLS handshake",
                 "Android Auto: service discovery", "Android Auto: opening the channels",
@@ -176,7 +169,7 @@ def emulated_steps():
     which = os.environ.get("NBT_EMULATOR_STEPS", "").strip() or ("none" if EMULATED_PHONE == "none" else
                                                                  EMULATED_PHONE)
     if which == "all":
-        return EMULATED_STEPS["carplay"] + EMULATED_STEPS["wireless"] + EMULATED_STEPS["android"]
+        return EMULATED_STEPS["carplay"] + EMULATED_STEPS["android"]
     return EMULATED_STEPS.get(which, [])
 HMI_TRACE = (b"/boot/lib/libnbt_otf_quiet.so", b"/boot/lib/libnbt_otf_platform_debug.so")   # preload swapped
 # deploy(hook=...): libnbt_aa_guard.so (src/srm) first in HmiMain3D's preload list, libnbt_aa_hook.so where the guard
@@ -354,14 +347,12 @@ NET_PROGRAMS = ("route_emu", "nav_emu", "nav_feed")
 # ("[feed] scene ..."), with any emulated phone, and no nav_emu then
 FEED = os.environ.get("NBT_EMULATOR_FEED", "").strip()
 FEED_FILE = "nav-feed.txt"                # in TFTP_DIR
-# made-up devices for the Connections pages (wave 1 contract: NbtAndroidAutoRT/usb/<id>, usb/<id>.on, bt-list,
-# bt/<addr>.on, and nbt_knob's list in RAM), created at every boot: a ticked and an unticked one of each kind, a long
-# serial, a device without name or serial, a phone that is only a telephone. NBT_EMULATOR_DEVICES=none: no devices
+# made-up devices for the Connections pages (wave 1 contract: NbtAndroidAutoRT/usb/<id>, usb/<id>.on; wired only, so
+# no Bluetooth list), created at every boot: a ticked and an unticked one of each kind, a long serial, a device without
+# name or serial. NBT_EMULATOR_DEVICES=none: no devices
 DEVICES_SCRIPT = "/boot/aa/emu-devices.sh"
 FAKE_USB = (("0123456789ab", "Phone A", "iphone", True), ("0123456789cd", "Phone B", "android", False),
             ("00008030-0123456789ABCDEF", "Phone C", "iphone", False), ("v0781p5567", "", "", False))
-FAKE_BT = (("0123456789ab", "0007", "Phone A", True), ("0123456789cd", "0003", "Phone B", False),
-           ("0123456789ef", "0001", "Phone D", False))
 
 
 def devices_script():
@@ -370,15 +361,12 @@ def devices_script():
         return ""
     rt = RT_DIR
     lines = ["# scripts/emulator.py devices_script: made-up devices for the Connections pages",
-             "/boot/bin/mkdir -p %s/usb %s/bt" % (rt, rt)]
+             "/boot/bin/mkdir -p %s/usb" % rt]
     for ident, name, kind, on in FAKE_USB:
         lines.append("{ echo '%s'; echo '%s'; } > %s/usb/%s" % (name, kind, rt, ident))
         if on:
             lines.append("echo > %s/usb/%s.on" % (rt, ident))
-    lines.append("{ %s } > %s/bt-list" % (" ".join("echo '%s\t%s\t%s';" % (a, f, n) for a, f, n, _ in FAKE_BT), rt))
-    lines.append("/boot/bin/cp %s/bt-list /fs/ram3/nbt-aa-bt-list" % rt)
-    lines += ["echo > %s/bt/%s.on" % (rt, a) for a, _, _, on in FAKE_BT if on]
-    lines.append("echo NBT_EMULATOR_DEVICES; /boot/bin/ls %s/usb %s/bt; /boot/bin/cat %s/bt-list" % (rt, rt, rt))
+    lines.append("echo NBT_EMULATOR_DEVICES; /boot/bin/ls %s/usb" % rt)
     return "\n".join(lines).replace("\\t", "\t") + "\n"
 
 

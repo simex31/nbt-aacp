@@ -50,7 +50,6 @@
 #define CARPLAY_HOLD RUNTIME_DIR "/carplay.go"   /* nbt_carplay --hold: iDrive is up */
 #define HMI_STATE_FILE "/fs/ram3/nbt-aa-state"
 #define HMI_STEP_FILE "/fs/ram3/nbt-aa-step"
-#define NBT_CP_BT_WAIT "/fs/ram3/nbt-cp-bt-wait"   /* BT_WAIT_FLAG (cp.h): there while nbt_carplay waits for a phone */
 #define HMI_REQUEST_FILE "/fs/ram3/nbt-aa-request"
 #define CINEMO_LIBRARY_PATH "/opt/mm/lib/cinemo:/opt/mm/lib:/lib:/usr/lib"
 #define SYSTEM_LIBRARY_PATH "/opt/sys/lib:/lib:/usr/lib"
@@ -251,7 +250,7 @@ static Child spawn(char* const args[], const char* input, const char* log)
  * States: waiting_for_phone, several_devices, waiting_for_hmi, connecting, unsupported_device, replug_required,
  *         starting_decoder, running, draining, stopped. */
 static int g_phone_present;
-static int g_phone_kind; /* the found phone: 0 none / several, 1 Android, 2 iPhone (or the CarPlay bridge board) */
+static int g_phone_kind; /* the found phone: 0 none / several, 1 Android, 2 iPhone */
 static int g_reboot; /* reboot.required: the picture comes back only after a reboot (decoder_ready) */
 static long long g_last_report;
 static char g_last_state[32];
@@ -318,7 +317,7 @@ static void keep_reported(unsigned session)
  * is a candidate. Accessory mode is 18d1:2d00, or 18d1:2d01 with USB debugging on. Exactly one candidate is required.
  * Since 2026-12-21 (owner, Settings > Connections > USB, nbt_devices.h) a phone is a candidate only when it is ticked
  * there (usb/<id>.on, <id> from its USB serial string); every other one is learned (usb/<id>: its name and kind, so
- * the menu can list it) and left to the car, as if it were not plugged in. The bridge board needs no tick. */
+ * the menu can list it) and left to the car, as if it were not plugged in. */
 #define USB_VENDOR_PEIKER 0x2239
 #define USB_VENDOR_APPLE 0x05ac
 #define USB_VENDOR_GOOGLE 0x18d1
@@ -328,33 +327,9 @@ static void keep_reported(unsigned session)
 #define PHONE_NORMAL 1    /* a candidate phone in its normal USB mode: has to be switched to accessory mode */
 #define PHONE_ACCESSORY 2 /* already in Android Open Accessory mode: ready for the session */
 #define PHONE_CARPLAY 3   /* an iPhone, CarPlay mode on: nbt_carplay takes it */
-#define PHONE_BRIDGE 4    /* the wireless CarPlay bridge board (docs/WIRELESS-BRIDGE.md): nbt_carplay --wireless */
-#define USB_VENDOR_LINUX 0x1d6b /* the board's USB gadget 1d6b:0104 */
-#define BRIDGE_PRODUCT 0x0104
-/* Local wireless mode (2026-12-14, docs/WIRELESS-LOCAL-WIFI.md): a USB Wi-Fi stick, TP-Link 2357:011e (RTL8821AU)
- * or 2357:012d / 2357:012e (RTL8812BU), nbt_wifi's WUSB_IDS.
- * Never a phone candidate (no AOA switch tried on it); with nbt_wifi in the runtime directory it makes the access
- * point for wireless CarPlay when no phone and no board are plugged in. Precedence: an iPhone or Android phone on USB,
- * then the bridge board, then the stick. */
-#define USB_VENDOR_TPLINK 0x2357
-#define WIFI_STICK_PRODUCT 0x011e  /* Archer T2U Nano */
-#define WIFI_STICK_PRODUCT2 0x012d /* Archer T3U */
-#define WIFI_STICK_T3U_NANO 0x012e
-#define USB_VENDOR_MERCUSYS 0x2c4e
-#define WIFI_STICK_PRODUCT3 0x010a /* Mercusys MA30N (RTL8812BU) */
-static int g_stick_present; /* find_phone saw the stick */
-/* when find_phone first saw it, 0 = not there, -1 = already told to an nbt_wifi (wifi_spawn) */
-static long long g_stick_since;
-/* No phone of the car's is ticked for wireless (Settings > Connections > Wireless, bt/<addr>.on; owner 2026-12-21, in
- * place of wifi.off and wifi-onboard.on): no stick, no own module, at once (the bridge board is not meant) */
-static int wireless_off(void) { return !nbt_bt_any(NBT_BT_DIR); }
-/* The head unit's own Wi-Fi module (2026-12-17, nbt_wifi --onboard): the access point when nothing usable is plugged in, i.e.
- * no phone of ours, no board, no stick (it needs the car's Wi-Fi antenna: with it a phone saw -43 dBm, without it -80 to
- * -87 at the head unit on one car and no phone ever joined on another; a phone ticked for wireless is the driver's say) */
-/* seconds without anything usable on USB at the start before it is used (0 to 60; without the file 0) */
-#define WIFI_ONBOARD_WAIT "/var/opt/hmi/data/rw/NbtAndroidAutoRT/wifi-onboard.wait"
-static int g_onboard;       /* it is the local wireless mode's access point now (else the stick) */
-static int g_local_wifi;    /* nbt_wifi and nbt_iapgate are there and CarPlay mode is on */
+/* Wired only (CHANGELOG-wired.md): no wireless CarPlay bridge board, no USB Wi-Fi stick, no head unit Wi-Fi module.
+ * A Wi-Fi stick or a bridge board plugged in is now an unknown USB device like any other (asked once whether it is an
+ * Android phone, then left alone). */
 
 /* CarPlay mode (2026-11-23, docs/CARPLAY.md): with nbt_carplay in the runtime directory, decoder mode and no
  * carplay.off, an Apple device is a candidate too; otherwise Apple devices are left alone as before */
@@ -388,7 +363,7 @@ static void ignore_dev(int bus, int addr, unsigned v, unsigned p)
 
 static unsigned found_v, found_p; /* vendor/product of the last normal-mode candidate (for NBT_PHONE_ID) */
 static unsigned found_aoa;        /* product id of the last accessory-mode device (0x2d00 or 0x2d01) */
-static char found_id[NBT_USB_ID_MAX + 1];   /* the <id> of the last candidate (nbt_devices.h; "" for the board) */
+static char found_id[NBT_USB_ID_MAX + 1];   /* the <id> of the last candidate (nbt_devices.h) */
 
 /* ---- per-device use (nbt_devices.h) ---- */
 static int g_usb_verbose;   /* the usb tool is asked with -v: its plain output named no serial number */
@@ -616,7 +591,6 @@ again:
         goto again;
     }
     g_phone_present = 0;
-    g_stick_present = 0;
     g_scan_n = 0;
     g_car_iphone_n = 0;
     for (i = 0; i < n; ++i) {
@@ -624,23 +598,12 @@ again:
         int type = PHONE_NONE;
         unsigned c = cls[i];
         char id[NBT_USB_ID_MAX + 1] = "";
-        if ((u->v == USB_VENDOR_TPLINK && (u->p == WIFI_STICK_PRODUCT || u->p == WIFI_STICK_PRODUCT2 ||
-                                         u->p == WIFI_STICK_T3U_NANO)) ||
-            (u->v == USB_VENDOR_MERCUSYS && u->p == WIFI_STICK_PRODUCT3)) {
-            g_stick_present = 1;
-            continue;
-        }
         if (!u->v || !u->p || u->v == USB_VENDOR_PEIKER || (u->v == USB_VENDOR_APPLE && !g_carplay))
             continue;
-        /* audio, communication, HID, mass storage, hub, video (not the bridge board, whatever its class) */
-        if ((c == 0x01 || c == 0x02 || c == 0x03 || c == 0x08 || c == 0x09 || c == 0x0e) &&
-            !(u->v == USB_VENDOR_LINUX && u->p == BRIDGE_PRODUCT))
+        /* audio, communication, HID, mass storage, hub, video */
+        if (c == 0x01 || c == 0x02 || c == 0x03 || c == 0x08 || c == 0x09 || c == 0x0e)
             continue;
-        if (u->v == USB_VENDOR_LINUX && u->p == BRIDGE_PRODUCT) {
-            if (!g_carplay)
-                continue;
-            type = PHONE_BRIDGE;
-        } else {
+        {
             const int accessory =
                 u->v == USB_VENDOR_GOOGLE && (u->p == AOA_PRODUCT_ACCESSORY || u->p == AOA_PRODUCT_ACCESSORY_ADB);
             const char* kind = u->v == USB_VENDOR_APPLE ? "iphone" : accessory ? "android" : "";
@@ -663,7 +626,7 @@ again:
                 snprintf(g_scan[g_scan_n].id, sizeof(g_scan[g_scan_n].id), "%s", id);
                 ++g_scan_n;
             }
-            if (!ticked) {   /* the car's: not a phone of ours, also for the wireless mode */
+            if (!ticked) {   /* the car's: not a phone of ours */
                 if (u->v == USB_VENDOR_APPLE && g_car_iphone_n < 4)
                     snprintf(g_car_iphone[g_car_iphone_n++], sizeof(g_car_iphone[0]), "%s", id);
                 continue;
@@ -686,22 +649,19 @@ again:
         snprintf(found_id, sizeof(found_id), "%s", id);
         if (type == PHONE_NORMAL)
             snprintf(g_switched_id, sizeof(g_switched_id), "%s", id);
-        if (type == PHONE_NORMAL || type == PHONE_CARPLAY || type == PHONE_BRIDGE) {
+        if (type == PHONE_NORMAL || type == PHONE_CARPLAY) {
             found_v = u->v;
             found_p = u->p;
         } else
             found_aoa = u->p;
     }
-    g_stick_since = !g_stick_present ? 0 : g_stick_since ? g_stick_since : ms();
     if (phones && !serials) {
         static int said;
         if (!said++)
             printf("[native] usb -v names no serial numbers either: USB devices are told apart by vendor and product\n");
     }
     car_iphone_names();
-    g_phone_kind = matches != 1                                            ? 0
-                   : result == PHONE_CARPLAY || result == PHONE_BRIDGE ? 2
-                                                                       : 1;
+    g_phone_kind = matches != 1 ? 0 : result == PHONE_CARPLAY ? 2 : 1;
     return matches == 1 ? result : 0;
 }
 
@@ -1062,7 +1022,7 @@ static void layout_session(void)
 
 /* nbt_carplay for one session; hold: its --hold file (an iPhone plugged in while iDrive boots), or 0. sharp: the
  * caller's g_dmode_sharp, as layout_session (here first) leaves it */
-static Child carplay_spawn(int wireless, int sharp, int want60, unsigned session, const char* hold)
+static Child carplay_spawn(int sharp, int want60, unsigned session, const char* hold)
 {
     char* args[10];
     int na = 0;
@@ -1072,8 +1032,6 @@ static Child carplay_spawn(int wireless, int sharp, int want60, unsigned session
     sharp = g_dmode ? g_dmode_sharp : sharp;
     snprintf(cpname, sizeof(cpname), "carplay-%u.log", session % LOG_SESSIONS);
     args[na++] = "./nbt_carplay";
-    if (wireless)   /* waits for iPhones over the board, one session per run */
-        args[na++] = "--wireless";
     if (!sharp) {   /* split800 / decoder.800: match Android Auto's 800x480 stream */
         args[na++] = "--size";
         args[na++] = "800x480";
@@ -1091,7 +1049,7 @@ static Child carplay_spawn(int wireless, int sharp, int want60, unsigned session
     unlink("/fs/ram3/nbt-aa-nowplaying");   /* an Android Auto session's title (nbt_knob's track list) */
     drive_side();
     setenv("LD_LIBRARY_PATH", SYSTEM_LIBRARY_PATH, 1);
-    step(wireless ? "Wireless: starting CarPlay" : "CarPlay: starting");   /* nbt_carplay goes on */
+    step("CarPlay: starting");   /* nbt_carplay goes on */
     c = spawn(args, 0, cpname);
     setenv("LD_LIBRARY_PATH", CINEMO_LIBRARY_PATH, 1);
     return c;
@@ -1161,200 +1119,6 @@ static void interface_dpi(void)
     }
 }
 
-/* ---- local wireless mode: nbt_iapgate and nbt_wifi (docs/WIRELESS-LOCAL-WIFI.md) ---------------------------------- */
-
-#define WIFI_SOCKET "/fs/ram3/nbt-aa-native/wifi.sock"
-
-/* nbt_wifi's log of the run before stays as wifi.log.1: it says why that one ended. Its 5 s wait for a new stick
- * (LAUNCHER_MS) counts from when we first saw the stick: at the head unit's start that is long over. Only its first
- * start is told: it also ends when the stick is pulled, and one back within 2 s is not noticed here */
-static Child wifi_spawn(char* const args[])
-{
-    char since[24];
-    snprintf(since, sizeof(since), "%lld", g_stick_since);
-    setenv("NBT_STICK_SINCE", since, 1);
-    if (g_stick_since)   /* 0: for the own module, no stick */
-        g_stick_since = -1;
-    rename("wifi.log", "wifi.log.1");
-    return spawn(args, 0, "wifi.log");
-}
-
-static Child g_btlink;   /* nbt_btlink: asks the car's phones, for as long as nbt_iapgate runs */
-
-/* seconds since a phone last asked for Android Auto over Bluetooth and has not come yet; -1 = none */
-#define AA_PHONE_S 90
-static int aa_phone_age(void)
-{
-    struct stat st;
-    const time_t now = time(0);
-    if (stat(NBT_AA_PHONE, &st))
-        return -1;
-    if (st.st_mtime > now || now - st.st_mtime > 3600) {   /* the car's clock was set meanwhile: from now on */
-        FILE* f = fopen(NBT_AA_PHONE, "w");
-        if (f) {
-            fputs("1\n", f);
-            fclose(f);
-        }
-        return 0;
-    }
-    return (int)(now - st.st_mtime);
-}
-
-static long long g_wifi_next;   /* nbt_wifi may be started (again) from then on; 0 = not started yet */
-
-static void nbt_wifi_up(Child* wifi)
-{
-    static int said_off;
-    char* args[] = {"./nbt_wifi", g_onboard ? "--onboard" : 0, 0};
-    if (alive(wifi) || ms() < g_wifi_next)
-        return;
-    if (g_wifi_next && WIFEXITED(wifi->status) && WEXITSTATUS(wifi->status) == 3) {
-        if (!said_off++)
-            printf("[native] local wireless: nbt_wifi is switched off (NBT_WIFI=0)\n");
-        return;
-    }
-    if (g_wifi_next)
-        printf("[native] local wireless: nbt_wifi ended (status %d): again\n", wifi->status);
-    unlink(WIFI_SOCKET);   /* a stale one of a run that crashed */
-    setenv("LD_LIBRARY_PATH", SYSTEM_LIBRARY_PATH, 1);
-    *wifi = wifi_spawn(args);
-    setenv("LD_LIBRARY_PATH", CINEMO_LIBRARY_PATH, 1);
-    logt("local wireless: nbt_wifi started\n");
-    g_wifi_next = ms() + 10000;
-}
-
-/* both running while the stick is the mode: the gate first (iDrive's iPod handler must not get /dev/IAP1 before it),
- * nbt_wifi for as long as the stick stays (its access point outlives the sessions). A program that ended is started
- * again after 10 s (nbt_wifi waits for the stick itself; exit 3 = switched off by NBT_WIFI=0: not again). */
-static void local_wifi_up(Child* wifi, Child* gate)
-{
-    static long long link_next;
-    static long long gate_next;
-    static int source;
-    if (source != g_onboard) {   /* the stick came or went: nbt_wifi again, for the other one */
-        source = g_onboard;
-        if (alive(wifi))
-            end(wifi);
-        g_wifi_next = 0;
-        printf("[native] local wireless: with %s\n", g_onboard ? "the head unit's own Wi-Fi module" : "the USB Wi-Fi stick");
-    }
-    if (!alive(gate) && ms() >= gate_next) {
-        char* args[] = {"./nbt_iapgate", 0};
-        if (gate_next)
-            printf("[native] local wireless: nbt_iapgate ended (status %d): again\n", gate->status);
-        *gate = spawn(args, 0, "iapgate.log");
-        gate_next = ms() + 10000;
-    }
-    if (!alive(&g_btlink) && ms() >= link_next) {
-        char* args[] = {"./nbt_btlink", 0};
-        if (link_next)
-            printf("[native] local wireless: nbt_btlink ended (status %d): again\n", g_btlink.status);
-        g_btlink = spawn(args, 0, "btlink.log");
-        link_next = ms() + 10000;
-    }
-    nbt_wifi_up(wifi);
-}
-
-/* a wired iPhone with the stick plugged in: nbt_wifi stays (or is started) so the wired session can offer its network
- * ("set up over the cable", docs/WIRELESS-LOCAL-WIFI.md); the gate is not needed */
-static void local_wifi_wired(Child* wifi, Child* gate)
-{
-    static long long wifi_next;
-    end(&g_btlink);   /* before the gate: it closes the phone's channel, and until then BMW's iPod driver stays out */
-    unlink(NBT_AA_PHONE);
-    if (alive(gate)) {
-        printf("[native] local wireless: nbt_iapgate stopped (a wired iPhone)\n");
-        end(gate);
-    }
-    if (!alive(wifi) && ms() >= wifi_next) {
-        char* args[] = {"./nbt_wifi", 0};
-        unlink(WIFI_SOCKET);
-        setenv("LD_LIBRARY_PATH", SYSTEM_LIBRARY_PATH, 1);
-        *wifi = wifi_spawn(args);
-        setenv("LD_LIBRARY_PATH", CINEMO_LIBRARY_PATH, 1);
-        printf("[native] local wireless: nbt_wifi started for the wired session's offer\n");
-        wifi_next = ms() + 10000;
-    }
-}
-
-static void local_wifi_down(Child* wifi, Child* gate, const char* why)
-{
-    if (!alive(wifi) && !alive(gate) && !alive(&g_btlink))
-        return;
-    printf("[native] local wireless: stopping nbt_wifi, nbt_iapgate and nbt_btlink (%s)\n", why);
-    end(&g_btlink);   /* closes the phone's channel first; the gate last, it keeps BMW's iPod driver out until then */
-    unlink(NBT_AA_PHONE);
-    end(wifi);
-    end(gate);
-    unlink(WIFI_SOCKET);
-}
-
-/* the head unit has a Wi-Fi module of its own: nbt_wifi looks (uaputl, uap0). Not found: again every 2 s in the first 5
- * minutes (its driver may come up later than we do), then no more */
-static int onboard_there(void)
-{
-    static int there;
-    static long long next;
-    if (!there && ms() >= next && (!next || ms() < 300000)) {
-        char* args[] = {"./nbt_wifi", "--onboard-probe", 0};
-        const long long until = ms() + 5000;
-        Child c;
-        setenv("LD_LIBRARY_PATH", SYSTEM_LIBRARY_PATH, 1);
-        c = spawn(args, 0, 0);
-        setenv("LD_LIBRARY_PATH", CINEMO_LIBRARY_PATH, 1);
-        while (!stopping && alive(&c) && ms() < until)
-            usleep(20000);
-        there = !alive(&c) && WIFEXITED(c.status) && WEXITSTATUS(c.status) == 0;
-        end(&c);
-        if (there || !next)
-            printf("[native] local wireless: the head unit's own Wi-Fi module: %s\n", there ? "found" : "not there (yet)");
-        next = ms() + 2000;
-    }
-    return there;
-}
-
-static long long onboard_wait(void)
-{
-    static long long w = -1;
-    if (w < 0) {
-        int s = 0;
-        FILE* f = fopen(WIFI_ONBOARD_WAIT, "r");
-        if (f) {
-            if (fscanf(f, "%d", &s) != 1 || s < 0 || s > 60)
-                s = 0;
-            fclose(f);
-        }
-        printf("[native] local wireless: the own Wi-Fi module after %d s without a phone of ours, board or stick\n", s);
-        w = s * 1000LL;
-    }
-    return w;
-}
-
-/* after find_phone: 1 = there is an access point for the local wireless mode, g_onboard says which: the stick when one is
- * plugged in, else the head unit's own module, and only while a phone is ticked for wireless (wireless_off). The own
- * module only when nothing of ours has been plugged in for 10 s (a phone is away for a moment after our USB reset); at
- * the start, as long as nothing was on USB yet, at once (WIFI_ONBOARD_WAIT: later). A phone the car has (not ticked for
- * USB) is not plugged in for this: its cable only charges it, wireless starts all the same (owner 2026-12-21). */
-static int local_source(int type)
-{
-    static long long quiet;
-    static int seen;   /* something was on USB: always 10 s from then on (it may only be away for a moment) */
-    if (type || g_phone_present || g_stick_present) {
-        quiet = 0;
-        seen = 1;
-        if (type || !g_stick_present || wireless_off())
-            return 0;
-        g_onboard = 0;
-        return 1;
-    }
-    if (!quiet)
-        quiet = ms();
-    if (wireless_off() || ms() - quiet < (seen ? 10000 : onboard_wait()) || !onboard_there())
-        return 0;
-    g_onboard = 1;
-    return 1;
-}
-
 /* ---- main ------------------------------------------------------------------------------------------------------------ */
 
 int main(int argc, char** argv)
@@ -1368,13 +1132,10 @@ int main(int argc, char** argv)
     Child hwv = {0, 0, 0};     /* nbt_hwvideo: shows the video window in front of iDrive */
     Child ndec = {0, 0, 0};    /* decoder mode: nbt_decoder, started once and kept across sessions */
     Child carplay = {0, 0, 0}; /* CarPlay mode: nbt_carplay, one per iPhone session */
-    Child wifi = {0, 0, 0};    /* local wireless mode: nbt_wifi, while the USB Wi-Fi stick is the mode */
-    Child iapgate = {0, 0, 0}; /* local wireless mode: nbt_iapgate, with nbt_wifi */
     int carplay_failures = 0;
     int kept = 0; /* nbt_decoder left running for the next service run */
     int sess_bus = -1, sess_device = -1; /* the accessory-mode device of the last Android Auto session */
     char sess_usb[NBT_USB_ID_MAX + 1] = ""; /* the session's phone on USB (its <id>): unticked in the menu ends it */
-    char sess_bt[16] = "";                  /* the wireless Android Auto session's phone (NBT_AA_PHONE's second line) */
     int unticked = 0;
     int reconnect = 0; /* the session ended for a new DPI (RECONNECT_FILE): the phone again, not a failed attempt */
     (void)argv;
@@ -1663,14 +1424,7 @@ int main(int argc, char** argv)
     g_carplay = dmode && access("nbt_carplay", X_OK) == 0 && access("carplay.off", F_OK) != 0;
     if (g_carplay)
         printf("[native] CarPlay mode: an iPhone starts nbt_carplay\n");
-    g_local_wifi = g_carplay && access("nbt_wifi", X_OK) == 0 && access("nbt_iapgate", X_OK) == 0 &&
-                   access("nbt_btlink", X_OK) == 0;
-    if (g_local_wifi)
-        printf("[native] local wireless mode: while a phone is ticked for wireless, a USB Wi-Fi stick %04x:%04x, %04x or %04x, "
-               "else the head unit's own Wi-Fi module, starts nbt_wifi (when no phone of ours and no board are plugged in)\n",
-               USB_VENDOR_TPLINK, WIFI_STICK_PRODUCT, WIFI_STICK_PRODUCT2, WIFI_STICK_T3U_NANO);
-    unlink(WIFI_SOCKET);
-    unlink(NBT_AA_PHONE);
+    printf("[native] wired only: CarPlay and Android Auto over USB, no wireless modes\n");
 
     /* ---- processes that run for the whole service life ---- */
     if (live) {
@@ -1698,7 +1452,8 @@ int main(int argc, char** argv)
      * nbt_knob needs /opt/sys/lib (libsys_dsi_colibry.so.3 and its dependencies; car 2026-11-07: "Library cannot be found"
      * with the Cinemo library path), so it gets its own library path for the fork. */
     unlink("/fs/ram3/nbt-aa-bt-off");   /* no CarPlay session yet (see nbt_knob's Bluetooth audio) */
-    unlink("/fs/ram3/nbt-cp-bt-wait");   /* nbt_carplay waits for no iPhone yet (nbt_knob connects it) */
+    unlink("/fs/ram3/nbt-cp-bt-wait");   /* nothing writes it on this branch: a leftover would have nbt_knob ask the car for
+                                          * the last CarPlay phone (the wireless modes' wait) */
     unlink("/fs/ram3/nbt-aa-phonecall");   /* no call on the iPhone yet (cp_iap2.c, nbt_knob) */
     if (!access("nbt_knob", X_OK) && (!mkfifo("input.fifo", 0600) || errno == EEXIST)) {
         char* args[] = {"./nbt_knob", 0};
@@ -1718,8 +1473,7 @@ int main(int argc, char** argv)
      * after boot the phone is not touched until "MARKER HMIReady" is in the system log, plus decoder.delay seconds
      * (default 2). Later starts (mode change, service restart) do not wait: after 90 s of uptime the check is
      * skipped, and the wait ends at 60 s of uptime at the latest. An iPhone is the exception (2026-12-14): the
-     * USB part of its start, which shows no picture, runs during this wait (nbt_carplay --hold). So does the Wi-Fi
-     * stick's (2026-12-22): it takes 8 s to its access point, and gives a phone that joins its address by itself. */
+     * USB part of its start, which shows no picture, runs during this wait (nbt_carplay --hold). */
     if (dmode && ms() < 90000) {
         long grace = 2;
         unsigned polls = 0;
@@ -1739,9 +1493,8 @@ int main(int argc, char** argv)
                 type = find_phone(&bus, &device);
                 if (type == PHONE_CARPLAY) {
                     unlink(CARPLAY_HOLD);
-                    carplay = carplay_spawn(0, g_dmode_sharp, dmode_want60, ++session, CARPLAY_HOLD);
-                } else if (g_local_wifi && g_stick_present && local_source(type))
-                    nbt_wifi_up(&wifi);
+                    carplay = carplay_spawn(g_dmode_sharp, dmode_want60, ++session, CARPLAY_HOLD);
+                }
             }
             usleep(500000);
         }
@@ -1779,164 +1532,6 @@ int main(int argc, char** argv)
             continue;
         }
         type = held ? PHONE_CARPLAY : find_phone(&bus, &device);
-        /* Local wireless mode: the stick or the own module, and no phone or board (which come first) */
-        if (g_local_wifi && local_source(type)) {
-            const int onboard = g_onboard;
-            const int wifi_aa = access(NBT_AA_PHONE, F_OK) == 0;   /* else nbt_carplay, which waits */
-            int aa_came = 0, waited = 0;   /* waited: nbt_carplay has said that it waits */
-            sess_bt[0] = '\0';
-            if (wifi_aa) {   /* whose phone (nbt_btlink): before oneplus_native removes the file */
-                FILE* pf = fopen(NBT_AA_PHONE, "r");
-                char first[8];
-                if (pf) {
-                    if (!fgets(first, sizeof(first), pf) || !fgets(sess_bt, sizeof(sess_bt), pf))
-                        sess_bt[0] = '\0';
-                    fclose(pf);
-                    sess_bt[strcspn(sess_bt, "\r\n")] = '\0';
-                    if (strlen(sess_bt) != 12)
-                        sess_bt[0] = '\0';
-                }
-            }
-            char* args[8];
-            int na = 0;
-            char logname[40];
-            long long next_poll;
-            absent_since = 0;
-            attempts = 0;
-            g_phone_present = 1;   /* the page shows the session as for the board */
-            g_phone_kind = wifi_aa ? 1 : 0;   /* no phone yet: the loop below says when it is an iPhone */
-            local_wifi_up(&wifi, &iapgate);
-            ++session;
-            report("starting_decoder", session);
-            step("Wireless: starting the picture decoder");
-            if (!decoder_ready(&ndec, ndargv, session)) {
-                report("connecting", session);
-                sleep(2);
-                continue;
-            }
-            unlink("/fs/ram3/nbt-aa-media");
-            unlink("/fs/ram3/nbt-aa-nowplaying");
-            drive_side();
-            if (wifi_aa) {
-                interface_dpi();
-                if (dmode && g_dmode_sharp)
-                    setenv("NBT_VID_INSETS", access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/mini-screen", F_OK) == 0
-                                                 ? "0,240,40,40" : "0,240,0,0", 1);
-                snprintf(logname, sizeof(logname), "capture-%u.log", session % LOG_SESSIONS);
-                args[na++] = "./oneplus_native";
-                args[na++] = "--wireless-local";
-                args[na] = 0;
-                step("Wireless: Android phone found, starting Android Auto");
-                capture = spawn(args, 0, logname);
-                report("running", session);
-                next_poll = ms() + 2000;
-                while (!stopping && alive(&capture) && alive(&ndec)) {
-                    usleep(200000);
-                    if (sess_bt[0] && !nbt_bt_on(NBT_BT_DIR, sess_bt)) {
-                        printf("[native] the phone was unticked for wireless: session %u ended\n", session);
-                        break;
-                    }
-                    if (aa_phone_age() > AA_PHONE_S) {   /* gone once it came */
-                        printf("[native] local wireless AA: the phone did not come within %d s: session %u ended\n",
-                               AA_PHONE_S, session);
-                        break;
-                    }
-                    if (ms() >= next_poll) {
-                        int b2 = -1, d2 = -1;
-                        const int t2 = find_phone(&b2, &d2);
-                        next_poll = ms() + 2000;
-                        if (!local_source(t2) || g_onboard != onboard) {
-                            printf("[native] local wireless AA: session %u ended\n", session);
-                            break;
-                        }
-                        g_phone_present = 1;
-                        g_phone_kind = 1;
-                        local_wifi_up(&wifi, &iapgate);
-                    }
-                    keep_reported(session);
-                }
-                report("draining", session);
-                end(&capture);
-                unlink(NBT_AA_PHONE);
-                if (!stopping)
-                    sleep(2);
-                continue;
-            }
-            snprintf(logname, sizeof(logname), "carplay-%u.log", session % LOG_SESSIONS);
-            args[na++] = "./nbt_carplay";
-            args[na++] = "--wireless-local";   /* waits for nbt_wifi's access point and the iPhone, one session per run */
-            if (!g_dmode_sharp) {
-                args[na++] = "--size";
-                args[na++] = "800x480";
-            }
-            if (!dmode_want60) {
-                args[na++] = "--fps";
-                args[na++] = "30";
-            }
-            args[na] = 0;
-            setenv("LD_LIBRARY_PATH", SYSTEM_LIBRARY_PATH, 1);
-            step("Wireless: starting CarPlay");
-            carplay = spawn(args, 0, logname);
-            setenv("LD_LIBRARY_PATH", CINEMO_LIBRARY_PATH, 1);
-            report("running", session);
-            next_poll = ms() + 2000;
-            while (!stopping && alive(&carplay) && alive(&ndec)) {
-                usleep(200000);
-                if (access(NBT_AA_PHONE, F_OK) == 0) {   /* nbt_btlink makes it only while nbt_carplay waits */
-                    printf("[native] local wireless: a phone asked for Android Auto: it instead of CarPlay\n");
-                    aa_came = 1;
-                    break;
-                }
-                if (ms() >= next_poll) {   /* the stick still there, nothing that comes first plugged in */
-                    int b2 = -1, d2 = -1;
-                    const int t2 = find_phone(&b2, &d2);
-                    next_poll = ms() + 2000;
-                    if (!local_source(t2) || g_onboard != onboard) {
-                        printf("[native] local wireless: %s: session %u ended\n",
-                               wireless_off()         ? "no phone is ticked for wireless any more"
-                               : t2 || g_phone_present ? "a phone or the bridge board was plugged in"
-                               : g_onboard != onboard ? "a Wi-Fi stick was plugged in"
-                               : onboard              ? "the own Wi-Fi module was switched off"
-                                                      : "the Wi-Fi stick was unplugged",
-                               session);
-                        break;
-                    }
-                    g_phone_present = 1;
-                    local_wifi_up(&wifi, &iapgate);   /* one that ended: again */
-                }
-                {   /* nbt_carplay waits for whichever phone comes: "CarPlay / Android Auto" until an iPhone is there */
-                    const int waits = access(NBT_CP_BT_WAIT, F_OK) == 0;
-                    const int kind = !waits && waited ? 2 : 0;
-                    waited |= waits;
-                    if (kind != g_phone_kind) {
-                        g_phone_kind = kind;
-                        report(g_last_state, session);
-                    }
-                }
-                keep_reported(session);
-            }
-            report("draining", session);
-            end(&carplay);
-            unlink("/fs/ram3/nbt-aa-bt-off");
-            unlink("/fs/ram3/nbt-cp-bt-wait");
-            unlink("/fs/ram3/nbt-aa-phonecall");
-            if (!stopping && !aa_came)   /* the phone is already on its way to our Wi-Fi */
-                sleep(2);
-            continue;
-        }
-        /* any other mode (or none): the local wireless programs go (the stick unplugged, or something that comes
-         * first is there) */
-        if (g_local_wifi && g_stick_present && type == PHONE_CARPLAY && !wireless_off()) {
-            local_wifi_wired(&wifi, &iapgate);
-            if (alive(&wifi)) {   /* its access point up before nbt_carplay reads it (it takes about 3 s) */
-                long long until = ms() + 6000;
-                while (!stopping && access("/fs/ram3/nbt-wifi-ap", F_OK) && ms() < until)
-                    usleep(200000);
-            }
-        } else
-            local_wifi_down(&wifi, &iapgate, wireless_off()            ? "no phone is ticked for wireless"
-                                                 : type || g_phone_present ? "a phone or the bridge board comes first"
-                                                                           : "no Wi-Fi stick");
         if (!type) {
             attempts = 0;
             /* gone for more than 10 s: really unplugged (a USB reset of ours only makes it vanish for a moment) */
@@ -1957,13 +1552,12 @@ int main(int argc, char** argv)
         /* An iPhone (CarPlay mode): nbt_carplay does everything itself (USB configuration, pairing, iAP2, AirPlay)
          * and writes the picture into annexb.fifo for nbt_decoder, as oneplus_native does; it ends when the iPhone is
          * unplugged or the session fails. A short run: USB reset and again, later each time (see CARPLAY_TRIES). */
-        if (type == PHONE_CARPLAY || type == PHONE_BRIDGE) {
+        if (type == PHONE_CARPLAY) {
             long long began;
             if (!held)
                 ++session;
             report("starting_decoder", session);
-            step(type == PHONE_BRIDGE ? "Wireless: starting the picture decoder"
-                                      : "iPhone found: starting the picture decoder");
+            step("iPhone found: starting the picture decoder");
             if (!decoder_ready(&ndec, ndargv, session)) {
                 end(&carplay);
                 report("connecting", session);
@@ -1976,10 +1570,10 @@ int main(int argc, char** argv)
                     close(fd);
                 logt("the held CarPlay start goes on\n");
             } else
-                carplay = carplay_spawn(type == PHONE_BRIDGE, g_dmode_sharp, dmode_want60, session, 0);
+                carplay = carplay_spawn(g_dmode_sharp, dmode_want60, session, 0);
             report("running", session);
             began = ms();
-            snprintf(sess_usb, sizeof(sess_usb), "%s", type == PHONE_CARPLAY ? found_id : "");
+            snprintf(sess_usb, sizeof(sess_usb), "%s", found_id);
             unticked = 0;
             while (!stopping && alive(&carplay) && alive(&ndec)) {
                 usleep(200000);
@@ -1992,13 +1586,7 @@ int main(int argc, char** argv)
             report("draining", session);
             end(&carplay);
             unlink("/fs/ram3/nbt-aa-bt-off");   /* nbt_knob: the NBT's Bluetooth audio for this iPhone back on */
-            unlink("/fs/ram3/nbt-cp-bt-wait");
             unlink("/fs/ram3/nbt-aa-phonecall");
-            if (type == PHONE_BRIDGE) {
-                if (!stopping)
-                    sleep(2);
-                continue;
-            }
             /* unticked in Settings > Connections > USB during its session: the session is over and the iPhone gets
              * the USB reset, so it comes back as the car's (its CarPlay configuration was ours) */
             if (unticked) {
@@ -2281,7 +1869,6 @@ int main(int argc, char** argv)
 
 done:
     end(&carplay);
-    local_wifi_down(&wifi, &iapgate, "the service stops");
     /* nbt_decoder stays for the next service run (keep_decoder) */
     if (dmode && alive(&ndec))
         kept = 1;
