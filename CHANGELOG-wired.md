@@ -267,3 +267,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - The cluster's arrow is drawn again 3 s after the car's network comes back (ignition off for a moment with a route
   on); before, it stayed away until the route ended (valinet's a3f12f5 and 143d5af by ghreyy59). Host test: cluster
   stream 56 checks, 0 failed.
+- Save diagnostic logs takes every session's CarPlay, decoder and capture log from this start, not only the newest two
+  of each, so the session that went wrong is in the zip (the installer part of valinet's c00a408 by ghreyy59; its Wi-
+  Fi log part is wireless-only and left out).
