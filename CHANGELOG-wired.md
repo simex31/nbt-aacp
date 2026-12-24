@@ -461,3 +461,10 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   so neither sender can divide by 0 (before, 512 was fixed). Host tests: the new test_mux_host passes (31 of the 64-byte
   and 3 of the 512-byte frames had no end on the old code), test_ncm_host (now on a 64-byte link) passes, built
   against lwIP 2.2.1 and Mbed TLS 3.6.7; all others as before. Not built with qcc or tried on a car.
+- CarPlay sound: Siri and the navigation voice each get their own queue, from valinet/nbt-aacp cd7326c (ghreyy59).
+  Stream 100's non-media sound (Siri, alerts) and stream 101 (the navigation's prompts) went into one queue, packet by
+  packet, so Siri stuttered over an open navigation stream and stayed about 1.3 s late (valinet's discussion 235); both
+  streams come over the cable too. Now "voice" is a queue of its own, added to the prompts in the mix and counted for
+  the prompt output. Adapted: only the file's header comment conflicted (it describes the wired-only streams). Costs a
+  second 3 s queue, about 576 KB more RAM in nbt_carplay. Host tests: test_audio_rate_host 38 of 38 (the Siri check
+  failed on the old code), all others as before. Not built with qcc or tried on a car.

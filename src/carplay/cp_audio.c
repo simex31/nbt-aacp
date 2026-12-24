@@ -6,7 +6,8 @@
  * prompts); 102 (main buffered) only came over Wi-Fi, which this wired-only branch does not offer. Each is RTP over UDP: a
  * 12-byte header, the payload sealed with ChaCha20-Poly1305 (AAD = header bytes 4..11, nonce = 4 zero bytes + the
  * packet's last 8 bytes): big-endian LPCM. Here: decrypted, converted to the mix rate (g_rate, below) in stereo and
- * queued as "media" (100 media) or "prompt" (the rest). The wireless parts (the AAC-LC / Opus decoding, the reorder
+ * queued as "media" (100 media), "prompts" (101) or "voice" (the rest of 100: Siri, alerts), one queue each, as both
+ * can play at once. The wireless parts (the AAC-LC / Opus decoding, the reorder
  * buffer, lost packets asked for again or covered, the quiet after pause / next / previous) are gone (CHANGELOG-wired.md).
  * Outputs, as Android Auto's (aa_media_out): media and, while the car's source is ours (f6), the prompts on the main
  * output (input_stereo_1, music ducked under them); while another source plays, the prompts go to the prompt output
@@ -84,7 +85,7 @@ struct queue {
     long long last_in;
 };
 
-enum { Q_MEDIA, Q_PROMPT, Q_N };
+enum { Q_MEDIA, Q_PROMPT, Q_VOICE, Q_N };
 static struct queue g_q[Q_N];
 static pthread_mutex_t g_m = PTHREAD_MUTEX_INITIALIZER;
 static int g_media_cut;
@@ -151,6 +152,15 @@ static int q_take(struct queue* q, int* l, int* r)
     --q->count;
     ++q->out;
     return 1;
+}
+
+static int q_take_prompts(int* l, int* r)   /* the navigation's and Siri's, added (*l, *r: 0 before) */
+{
+    int vl = 0, vr = 0;
+    const int p = q_take(&g_q[Q_PROMPT], l, r), v = q_take(&g_q[Q_VOICE], &vl, &vr);
+    *l += vl;
+    *r += vr;
+    return p || v;
 }
 
 /* ---- streams ---- */
@@ -414,7 +424,7 @@ int audio_stream_open(int type, const char* audio_type, unsigned long long forma
     }
     if (s->rate != RATE && !hqrs_table((unsigned)s->rate, (unsigned)RATE))
         say("audio %d (%s): %d Hz to %d Hz by linear interpolation (no filter table)", type, audio_type, s->rate, RATE);
-    s->queue = (type == 100 || type == 102) && !strcmp(audio_type, "media") ? Q_MEDIA : Q_PROMPT;
+    s->queue = (type == 100 || type == 102) && !strcmp(audio_type, "media") ? Q_MEDIA : type == 101 ? Q_PROMPT : Q_VOICE;
     memcpy(s->key, key, 32);
     s->data = net_udp(0, &s->data_port);
     s->control = net_udp(0, &s->control_port);
@@ -457,7 +467,7 @@ int audio_stream_open(int type, const char* audio_type, unsigned long long forma
     *data_port = s->data_port;
     *control_port = s->control_port;
     say("audio %d (%s): %s %u Hz, %u channel(s) -> %s, ports %u / %u", type, audio_type, codec_name(s->codec),
-        s->rate, s->channels, s->queue == Q_MEDIA ? "media" : "prompts", s->data_port, s->control_port);
+        s->rate, s->channels, g_q[s->queue].name, s->data_port, s->control_port);
     return 0;
 }
 
@@ -903,7 +913,7 @@ static void mix_main(short* o, unsigned frames)
     for (i = 0; i < frames; ++i) {
         int ml = 0, mr = 0, pl = 0, pr = 0, l, r;
         const int m = q_take(&g_q[Q_MEDIA], &ml, &mr);
-        const int p = !g_elsewhere && q_take(&g_q[Q_PROMPT], &pl, &pr);
+        const int p = !g_elsewhere && q_take_prompts(&pl, &pr);
         if (p && g_duck > 0.25)
             g_duck -= 1.0 / 2400;
         else if (!p && g_duck < 1.0) {
@@ -960,7 +970,7 @@ static void mix_prompt(short* o, unsigned frames)
     for (i = 0; i < frames; ++i) {
         int l = 0, r = 0;
         if (g_elsewhere && g_ready)
-            q_take(&g_q[Q_PROMPT], &l, &r);
+            q_take_prompts(&l, &r);
         lim_process(&g_prompt_lim, &l, &r, gain);
         clamp(&l);
         clamp(&r);
@@ -1211,7 +1221,8 @@ static void* prompt_thread(void* arg)
             src = car_source();
             ours = !mute_on_prompt && (src == -1 || src == (int)g_opt.aux_source);
             pthread_mutex_lock(&g_m);
-            pending = g_q[Q_PROMPT].count || now - g_q[Q_PROMPT].last_in < 300;
+            pending = g_q[Q_PROMPT].count || now - g_q[Q_PROMPT].last_in < 300 || g_q[Q_VOICE].count ||
+                      now - g_q[Q_VOICE].last_in < 300;
             if (pending)
                 last_prompt = now;
             if (!pending && !requested && now - last_prompt >= 800) {
@@ -1284,6 +1295,7 @@ int audio_start(void)
     g_q[Q_MEDIA].max_q = RATE * 6 / 5;
     g_q[Q_MEDIA].cut_to = RATE * 9 / 20;
     q_init(&g_q[Q_PROMPT], "prompts", RATE * 3, RATE / 20);
+    q_init(&g_q[Q_VOICE], "voice", RATE * 3, RATE / 20);
     callshm_open();
     if (a2i_load(&g_a2i)) {
         say("audio: no liba2i_client.so: the streams are taken but not played");
