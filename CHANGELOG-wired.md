@@ -134,3 +134,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Script tidies: the strip step reads only the first 4 bytes of each program to see whether it is an ELF file (it read
   whole files); restart.sh no longer looks for the logs and process of `nbt_hwvideo`, which this branch doesn't have;
   an unused import (`build_all.py`) and an unneeded `nonlocal` (installer) are gone, so pyflakes is clean.
+- The iDrive page's texts no longer carry three left from the wireless modes (237 "Wireless", 243 "use wirelessly
+  with", 245 "Manage Bluetooth devices", in both languages): no page and no plugin code uses them.
