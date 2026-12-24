@@ -484,13 +484,11 @@ def compile_all(b, work, out, hmi_libs):
                  (w / "libnbt_aa_core.a").as_posix(), *tlslibs, "-lsocket", "-lm", "-lusbdi",
                  "-o", o("oneplus_native")), a)
 
-    b.section("native_service, decode_runner, fifo_http, accessory_window")
+    b.section("native_service, accessory_window")
     b.must_all([(b.cc("-O2", "-Wall", "-Wextra", "nbt_native_service.c", "-o", o("native_service")), a),
-                (b.cc("-O2", "-Wall", "-Wextra", "nbt_decode_runner.c", "-o", o("decode_runner")), a),
-                (b.cc("-Wall", "-Wextra", "nbt_fifo_http.c", "-lsocket", "-o", o("fifo_http")), a),  # no -O
                 (b.cc("-Wall", "-Wextra", "accessory_window.c", "-o", o("accessory_window")), a)])
 
-    b.section("nbt_knob, nbt_hwvideo, nbt_cluster (MOST/DSI)")
+    b.section("nbt_knob, nbt_cluster (MOST/DSI)")
     knob = a / "knob"
     # the shared clients compiled once: the Linux qcc puts a source's .o next to it (ref/dsi_client.o), so four
     # parallel links of ref/*.cpp delete each other's objects
@@ -501,7 +499,6 @@ def compile_all(b, work, out, hmi_libs):
                 for source, obj in zip(("ref/dsi_client.cpp", "ref/most/client.cpp"), ref)])
     gv_builtin(knob / "gv_builtin.h")
     b.must_all([(b.cxx("-Iref", "nbt_knob.cpp", *ref, "ref/car/ccs_input.cpp", "-o", o("nbt_knob")), knob),
-                (b.cxx("-Iref", "nbt_hwvideo.cpp", *ref, "-o", o("nbt_hwvideo")), knob),
                 (b.cxx("-Iref", "-DGV_BUILTIN", "nbt_cluster.cpp", *ref, "-o", o("nbt_cluster"), "-lm"), knob),
                 (b.cxx("-Iref", "nbt_key.cpp", *ref, "-o", o("nbt_key")), knob)])
 

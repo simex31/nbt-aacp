@@ -13,9 +13,7 @@ boot.sh (scripts/nbt-aa-boot.sh, started by the HMI plugin 15 s after the HMI)
  │   ├─ nbt_knob .............. iDrive controller (MOST, observe-only) ──▶ input.fifo
  │   └─ per session:
  │       ├─ oneplus_native --switch-aa      phone ▶ Android Open Accessory mode
- │       ├─ fifo_http                       annexb.fifo ▶ http://127.0.0.1:18765
- │       ├─ decode_runner ▶ NmeCmdLine      stock Cinemo player draws into the stock video window
- │       ├─ nbt_hwvideo                     VideoApp (MOST) shows that window in front of iDrive
+ │       ├─ nbt_decoder (kept)              annexb.fifo ▶ the car's video interface (the only picture path)
  │       └─ oneplus_native --capture-video  the Android Auto session:
  │             USB ▶ TLS/protocol (NBT-AAD core) ▶ H.264 ▶ annexb.fifo
  │             input.fifo ▶ key events ▶ phone
@@ -34,11 +32,8 @@ settings, and the slots `slot-a/` and `slot-b/`, each a complete version) and `/
 |---|---|---|
 | `native_service` | `android_auto/nbt_native_service.c` | Start here: the file header explains the whole session flow and the mode files. |
 | `oneplus_native` | `android_auto/oneplus_aoa.c` (main, USB/AOA), `android_auto/tls_usb_probe.cpp` (TLS over USB), `android_auto/aa_video_capture.cpp` (session glue: video queue, controller input, navigation), `android_auto/aa_cryptor_mbedtls.cpp` + the NBT-AAD core | Built with `-DNBT_AA_TLS_HANDSHAKE -DNBT_AA_CAPTURE`. |
-| `fifo_http` | `android_auto/nbt_fifo_http.c` | |
-| `decode_runner` | `android_auto/nbt_decode_runner.c` | Explains the NmeCmdLine options and why decoding stays in software. |
 | `accessory_window` | `android_auto/accessory_window.c` | Adapted from NBT-AAD. |
 | `nbt_knob` | `android_auto/knob/nbt_knob.cpp` + `knob/ref/` | |
-| `nbt_hwvideo` | `android_auto/knob/nbt_hwvideo.cpp` + `knob/ref/` | Background: [docs/HW-VIDEO-PATH.md](../docs/HW-VIDEO-PATH.md). |
 | `nbt_decoder` | `android_auto/decoder/nbt_decoder.c` + FFmpeg 2.8.22 (`decoder/ffmpeg/`, `scripts/ffmpeg_qnx.py`, `scripts/build_qnx.py`) | Decoder mode (default, `decoder.off` = the old path). Background: [docs/DECODER.md](../docs/DECODER.md). |
 | `nbt_cluster` | `android_auto/knob/nbt_cluster.cpp` + `knob/ref/` | Background: [docs/CLUSTER-HUDTERMINAL.md](../docs/CLUSTER-HUDTERMINAL.md). |
 | `libNbtAndroidAutoMain.so` | `idrive/aa_entry_plugin.cpp`, `idrive/nbt_image_abi.hpp`, `idrive/NbtAndroidAuto.xml`, `idrive/make_aa_entry_resources.py` | The plugin, in a slot. Links against two libraries from the head unit (see DEVELOPMENT.md). |

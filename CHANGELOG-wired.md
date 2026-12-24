@@ -33,3 +33,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Removed native_service's old experimental video modes: `shadow.path` (nbt_live_file), `wal.args` (nbt_wal_present,
   which crashed the car once), `gate.mode` and the PNG frames (native_frames). None of those programs is built or
   installed any more; a leftover file can no longer start one.
+- Removed the old Cinemo picture path: `fifo_http`, `decode_runner` and `nbt_hwvideo` are no longer built, shipped or
+  copied at boot, boot.sh no longer copies BMW's NmeCmdLine and its Cinemo files into RAM or writes `hw.mode` and
+  `res720`, and `decoder.off` is gone. nbt_decoder is the only picture path (CarPlay already needed it); without it
+  native_service now says so in its log and starts no sessions. The installer no longer requires Cinemo's player.

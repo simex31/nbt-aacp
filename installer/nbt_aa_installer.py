@@ -775,8 +775,6 @@ def preflight(nbt, log, root):
         raise InstallError('This is not a QNX head unit (uname: %s).' % ' '.join(info))
     checks = [
         ("test -d '%s/var/opt/hmi/data/rw'" % root, 'HMI data directory /var/opt/hmi/data/rw', True),
-        ("test -x '%s/opt/mm/bin/NmeCmdLine'" % root, 'Cinemo NmeCmdLine (video decoder)', True),
-        ("test -f '%s/opt/mm/lib/cinemo/cinemo_classes.xml'" % root, 'Cinemo configuration', True),
         ("test -f '%s/opt/sys/lib/libsys_dsi_colibry.so.3'" % root, 'DSI library (iDrive controller)', False),
         ("test -e '%s/dev/DisplayManager:0'" % root, 'DisplayManager', False),
     ]
@@ -1028,7 +1026,7 @@ def save_logs(nbt, log, target_zip, root=''):
             if staged_ver:
                 pending = staged_ver
         _, data, _ = nbt.run('uname -a; ls -l %s %s/slot-a %s/slot-b %s /var/dump /var/dump/save; pidin 2>&1 | '
-                             'grep -e native_service -e nbt_ -e NmeCmdLine'
+                             'grep -e native_service -e nbt_'
                              % (root + RT_DIR, root + RT_DIR, root + RT_DIR, root + PLUGIN_DIR),
                              check=False)
         if pending:

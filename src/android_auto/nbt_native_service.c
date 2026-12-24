@@ -6,21 +6,17 @@
  * What it does, in a loop for as long as it runs:
  *   1. find exactly one phone on USB that is ticked in Settings > Connections > USB (find_phone, nbt_devices.h)
  *   2. switch it to Android Open Accessory mode   (oneplus_native --switch-aa <bus> <device>)
- *   3. start the video chain for one session:
- *        fifo_http      serves annexb.fifo (H.264 from the phone) on http://127.0.0.1:18765
- *        decode_runner  plays that URL with the stock Cinemo player into the stock video window
- *        nbt_hwvideo    asks VideoApp (MOST) to show that window in front of iDrive
+ *   3. make sure nbt_decoder runs (started once, kept across sessions): it reads annexb.fifo (H.264 from the phone)
+ *      and shows the picture through the car's video interface
  *   4. run the Android Auto session                (oneplus_native --capture-video <bus> <device>)
- *   5. when the session ends, stop the chain and start over.
+ *   5. when the session ends, start over.
  * nbt_knob (iDrive controller) and accessory_window (keeps the stock USB stack away from the phone) run for the whole
  * service life.
  *
  * Behaviour switches are files in the runtime directory (written by boot.sh / the HMI plugin):
- *   hw.mode     hardware video path (the normal mode today)
- *   center800   phone canvas 800x480 1:1 in the middle of the display      split800  same, at the left edge
- *   anamorph    phone canvas 800x480 stretched 1.6x horizontally ("wide")  res720    1280x720 canvas, cropped
- *   decoder.mode  with nbt_decoder present (boot.sh: always, unless decoder.off in the package): it decodes and shows
- *               the picture instead of fifo_http + decode_runner + nbt_hwvideo; decoder.60fps = ask the phone for 60 fps
+ *   split800    phone canvas 800x480 1:1 at the left edge (iDrive's split screen stays visible on the right)
+ *   decoder.mode  nbt_decoder is installed (boot.sh): required; the wired-only branch has no Cinemo picture path
+ *               (fifo_http, decode_runner, nbt_hwvideo) to fall back to. decoder.60fps = ask the phone for 60 fps
  *               (boot.sh: unless decoder.30fps)
  *   peer.pin    pin the phone's TLS certificate instead of checking the chain
  *
@@ -751,14 +747,6 @@ static int split(char* s, char** v, int max)
     return n;
 }
 
-/* center800: nbt_hwvideo hides the iDrive HMI window while Android Auto is in front; make sure it is visible again after
- * nbt_hwvideo ended (also after a crash or SIGKILL of it) */
-static void hmi_visible(void)
-{
-    int r = system("LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib ./nbt_hwvideo --hmi-visible >/dev/null 2>&1");
-    (void)r;
-}
-
 /* nbt_decoder outlives the service (2026-11-24): its car stream can be set up once per boot only. A second
  * nbt_decoder after a service restart got no picture: the window server kept the first stream's window (slog
  * "window 1024 ... already allocated", "buffer increment mismatch"), the car's decoder ran out of surfaces after 41
@@ -1121,11 +1109,8 @@ static void interface_dpi(void)
 int main(int argc, char** argv)
 {
     Child lease = {0, 0, 0};   /* accessory_window: keeps the stock USB stack from claiming the phone */
-    Child http = {0, 0, 0};    /* fifo_http */
-    Child decoder = {0, 0, 0}; /* decode_runner -> NmeCmdLine */
     Child capture = {0, 0, 0}; /* oneplus_native --capture-video: the Android Auto session */
     Child knob = {0, 0, 0};    /* nbt_knob: iDrive controller -> input.fifo */
-    Child hwv = {0, 0, 0};     /* nbt_hwvideo: shows the video window in front of iDrive */
     Child ndec = {0, 0, 0};    /* decoder mode: nbt_decoder, started once and kept across sessions */
     Child carplay = {0, 0, 0}; /* CarPlay mode: nbt_carplay, one per iPhone session */
     int carplay_failures = 0;
@@ -1135,9 +1120,9 @@ int main(int argc, char** argv)
     int unticked = 0;
     int reconnect = 0; /* the session ended for a new DPI (RECONNECT_FILE): the phone again, not a failed attempt */
     (void)argv;
-    int guard = -1, lock = -1, bus, device, type, attempts = 0, resets = 0;
+    int lock = -1, bus, device, type, attempts = 0, resets = 0;
     long long absent_since = 0;
-    int hw = 0, res720 = 0, center = 0, ana = 0, right = 0, dmode = 0; /* mode switches */
+    int split800 = 0, dmode = 0; /* mode switches */
     int dmode_want60 = 1; /* decoder mode frame rate (its display shape: g_dmode_sharp, layout_session) */
     unsigned session = 0;
     char bus_text[16], device_text[16], ndecargs[160], *ndargv[24];
@@ -1174,13 +1159,9 @@ int main(int argc, char** argv)
     }
     close(lock);
     /* annexb.fifo stays while a kept nbt_decoder waits on it */
-    if ((mkfifo("annexb.fifo", 0600) && errno != EEXIST) || (mkfifo("raw.fifo", 0600) && errno != EEXIST))
+    if (mkfifo("annexb.fifo", 0600) && errno != EEXIST)
         goto done;
-    /* keep a reader on raw.fifo open so a writer (shared Cinemo service in the old PNG mode) never gets SIGPIPE */
-    guard = open("raw.fifo", O_RDONLY | O_NONBLOCK);
-    if (guard < 0)
-        goto done;
-    fcntl(guard, F_SETFD, FD_CLOEXEC);
+    unlink("raw.fifo");   /* the old Cinemo modes' FIFO, left by an older version */
 
     /* ---- environment for oneplus_native and the NBT-AAD core (read by the children) ---- */
     setenv("LD_LIBRARY_PATH", CINEMO_LIBRARY_PATH, 1);
@@ -1262,50 +1243,16 @@ int main(int argc, char** argv)
     setenv("NBT_RX_TIMEOUT_S", "15", 1);
 
     /* ---- mode switches (files in the runtime directory) ---- */
-    /* Hardware video mode (hw.mode, car-proven path 2026-11-07): the decoder renders into the stock video window
-     * (decode_runner "screen"), nbt_hwvideo asks VideoApp for the video connection and shows it in front of iDrive.
-     * No YUV FIFO, no RGBA conversion, no WAL sprites. */
-    hw = access("hw.mode", F_OK) == 0 && access("nbt_hwvideo", X_OK) == 0;
-    /* res720 (hardware mode only): the phone sends 1280x720 and draws into rows 0..479 (1280x480, the display shape);
-     * the decoder crops these rows. Sharper vertically than 800x300; the capture stays 800x480. */
-    res720 = hw && access("res720", F_OK) == 0;
-    if (res720) {
-        setenv("NBT_VID_RES", "2", 1);
-        setenv("NBT_VID_INSETS", "0,240,0,0", 1);
-    }
-    /* center800 (hardware mode only, wins over res720; user request 2026-11-08): the phone draws the whole 800x480 canvas,
-     * shown 1:1 in the middle of the 1280x480 display (black bars of 240 px left and right). No scaling at all: as sharp as
-     * the video path allows (the capture is 800x480 anyway), instead of 800x300 stretched 1.6x both ways. */
-    center = hw && access("center800", F_OK) == 0;
-    /* split800 (user idea 2026-11-08): same 1:1 picture at the LEFT edge (0..799); iDrive stays visible on the right
-     * 480 px, exactly where its own split screen (480x480 windows) sits. This is the "16:9" mode of the HMI page. */
-    right = hw && !center && access("split800", F_OK) == 0;
-    if (right)
-        center = 1;
-    if (center) {
-        res720 = 0;
-        setenv("NBT_VID_RES", "1", 1);
-        setenv("NBT_VID_INSETS", "0,0,0,0", 1);
-    }
-    /* anamorph (hardware mode only, user idea 2026-11-08): the phone is told that the pixels are 1.6x wider than tall
-     * (VideoConfig pixel_aspect_ratio_e4 = 16000) and draws its whole 800x480 canvas squeezed horizontally; the GPU
-     * stretches 800 -> 1280 only horizontally, so the picture fills the display with 480 instead of 300 rows.
-     * This is the "wide" mode of the HMI page. */
-    ana = hw && !center && access("anamorph", F_OK) == 0;
-    if (ana) {
-        res720 = 0;
-        setenv("NBT_VID_RES", "1", 1);
-        setenv("NBT_VID_INSETS", "0,0,0,0", 1);
-        setenv("NBT_VID_PAR", "16000", 0);
-    }
+    /* split800 (user idea 2026-11-08): the picture 1:1 at the LEFT edge (0..799); iDrive stays visible on the right
+     * 480 px, exactly where its own split screen (480x480 windows) sits */
+    split800 = access("split800", F_OK) == 0;
     /* decoder mode (optional, 2026-11-18): the picture is decoded and shown by nbt_decoder (src/android_auto/decoder:
-     * FFmpeg H.264 on the CPU, shown through the car's INvVideo in iDrive's EARLYVIDEO window). Replaces fifo_http +
-     * Cinemo (decode_runner) + nbt_hwvideo for each session; the window hides itself while /fs/ram3/nbt-aa-hidden
-     * exists. Whole 800x480 canvas: full width (anamorph, stretched to 1280x480) or, with split800, 1:1 in an 800x480
+     * FFmpeg H.264 on the CPU, shown through the car's INvVideo in iDrive's EARLYVIDEO window). The only picture
+     * path on the wired-only branch; the window hides itself while /fs/ram3/nbt-aa-hidden exists. Whole 800x480 canvas: full width (anamorph, stretched to 1280x480) or, with split800, 1:1 in an 800x480
      * window (--size 800x480) so iDrive's split screen stays visible on the right. center800 is not offered here.
      * decoder.60fps: ask the phone for 60 fps (NBT_VID_FPS) and configure the car's stream for 60 (--fps 60). decoder.args: extra
      * arguments for nbt_decoder (one line, after ours). */
-    dmode = hw && access("decoder.mode", F_OK) == 0 && access("nbt_decoder", X_OK) == 0;
+    dmode = access("decoder.mode", F_OK) == 0 && access("nbt_decoder", X_OK) == 0;
     /* NBT_AA_BG_FOCUS=1 (decoder mode, user 2026-11-25): while the page is not on screen no video is decoded. Android
      * Auto: the phone gets video focus NATIVE and pauses its video (aa_video_capture.cpp); CarPlay: nbt_carplay drops
      * the frames (cp_screen.c). Back on screen both send a fresh key frame. decoder.bgvideo = keep decoding, as before. */
@@ -1315,7 +1262,7 @@ int main(int argc, char** argv)
         unsetenv("NBT_AA_BG_FOCUS");
     if (dmode) {
         int n = 0;
-        const int gsplit = right;
+        const int gsplit = split800;
         const int want60 = access("decoder.60fps", F_OK) == 0;
         /* decoder.720 (full screen, default since 2026-11-23: nbt-aa-boot.sh writes it unless $P/decoder.800): the phone draws a 1280x720 canvas with its interface in the top
          * 480 rows (inset 0,240,0,0, as NBT-AAD's own default for this panel) and nbt_decoder shows those rows 1:1:
@@ -1326,8 +1273,6 @@ int main(int argc, char** argv)
         g_dmode = 1;
         /* the layout follows each session only with the car's hardware decoder (layout_session) */
         g_layout_hw = access("decoder.hw", F_OK) == 0 && access("decoder.hwfail", F_OK) != 0;
-        center = right = res720 = 0;
-        ana = !gsplit && !sharp;
         setenv("NBT_VID_RES", sharp ? "2" : "1", 1);
         setenv("NBT_VID_INSETS", sharp ? "0,240,0,0" : "0,0,0,0", 1);
         if (gsplit || sharp)
@@ -1377,6 +1322,10 @@ int main(int argc, char** argv)
     }
 
     keep_decoder(&ndec, ndargv, dmode);
+    if (!dmode) {
+        printf("[native] no nbt_decoder (or no decoder.mode from boot.sh): no picture path, no sessions\n");
+        goto done;
+    }
     g_reboot = access("reboot.required", F_OK) == 0;   /* RAM: until the next boot */
 
     g_carplay = dmode && access("nbt_carplay", X_OK) == 0 && access("carplay.off", F_OK) != 0;
@@ -1619,64 +1568,18 @@ int main(int argc, char** argv)
         unticked = 0;
         report("starting_decoder", session);
         step("Android Auto: starting the picture decoder");
-        drain(guard);
-        /* no leftover client of the shared io-nme from an earlier, abruptly ended session (only our own NmeCmdLine copy
-         * exists: the stock player works through mme/io-media-cinemo, never NmeCmdLine). Not in decoder mode: nothing
-         * starts NmeCmdLine there (decode_runner, below, is not run) and nbt_decoder does not use io-nme (0.5 s) */
-        if (hw && !dmode) {
-            int r = system("slay -f -Q -s TERM NmeCmdLine >/dev/null 2>&1");
-            (void)r;
-            usleep(500000);
-            r = system("slay -f -Q -s KILL NmeCmdLine >/dev/null 2>&1");
-            (void)r;
-        }
         if (found_aoa == AOA_PRODUCT_ACCESSORY_ADB)
             setenv("NBT_AOA_PRODUCT", "2d01", 1);
         else
             unsetenv("NBT_AOA_PRODUCT");
-        if (dmode) {
-            /* nbt_decoder reads the FIFO itself and creates http.ready when it waits for a writer. It is started once
-             * and kept for the following sessions (a closed FIFO only ends that session's stream): car
-             * 2026-11-18/19, starting and killing it for every session froze the whole iDrive display when the phone
-             * was plugged in again (once "NO SIGNAL" and an iDrive restart). Started again only if it ended. */
-            decoder_ready(&ndec, ndargv, session);
-        } else {
-            unlink("http.ready");
-            {
-                char* args[] = {"./fifo_http", "annexb.fifo", "http.ready", 0};
-                http = spawn(args, 0, 0);
-            }
-            {
-                char* args[] = {"./decode_runner", "0", RUNTIME_DIR "/NmeCmdLine", "http://127.0.0.1:18765/live.h264",
-                                hw ? ((center || ana) ? "screencenter" : res720 ? "screen720" : "screen")
-                                   : RUNTIME_DIR "/raw.fifo",
-                                0};
-                char decname[40];
-                snprintf(decname, sizeof(decname), "decoder-%u.log", session % LOG_SESSIONS);
-                decoder = spawn(args, 0, decname);
-            }
-            /* wait up to 10 s until the player is connected to fifo_http */
-            {
-                long long limit = ms() + 10000;
-                while (!stopping && access("http.ready", F_OK) && alive(&http) && alive(&decoder) && ms() < limit)
-                    usleep(100000);
-            }
-            /* the decoder already crops to the content rows (-vr), so the window is the plain 800x480 output;
-             * viewport x,y,w,h on the 1280x480 display: centred (240,0) or left edge (0,0, iDrive stays visible) */
-            if (hw && !stopping) {
-                char* args[] = {"./nbt_hwvideo", "--rows", "480", center ? "--viewport" : 0,
-                                right ? "0,0,800,480" : "240,0,800,480", right ? "--keep-hmi" : 0, 0};
-                char hwname[40];
-                snprintf(hwname, sizeof(hwname), "hwvideo-%u.log", session % LOG_SESSIONS);
-                setenv("LD_LIBRARY_PATH", SYSTEM_LIBRARY_PATH, 1);
-                hwv = spawn(args, 0, hwname);
-                setenv("LD_LIBRARY_PATH", CINEMO_LIBRARY_PATH, 1);
-            }
-        }
+        /* nbt_decoder reads the FIFO itself and creates http.ready when it waits for a writer. It is started once
+         * and kept for the following sessions (a closed FIFO only ends that session's stream): car 2026-11-18/19,
+         * starting and killing it for every session froze the whole iDrive display when the phone was plugged in
+         * again (once "NO SIGNAL" and an iDrive restart). Started again only if it ended. */
+        decoder_ready(&ndec, ndargv, session);
 
         /* step 4: the Android Auto session itself */
-        if (!stopping && (dmode ? (!access("http.ready", F_OK) && alive(&ndec))
-                              : (!access("http.ready", F_OK) && alive(&decoder) && alive(&http)))) {
+        if (!stopping && !access("http.ready", F_OK) && alive(&ndec)) {
             char* args[] = {"./oneplus_native", "--capture-video", bus_text, device_text, 0};
             snprintf(bus_text, sizeof(bus_text), "%d", bus);
             snprintf(device_text, sizeof(device_text), "%d", device);
@@ -1698,8 +1601,7 @@ int main(int argc, char** argv)
             {
                 long long began = ms();
                 reconnect = 0;
-                while (!stopping && alive(&capture) && (dmode ? alive(&ndec) : alive(&http)) &&
-                       (dmode || (alive(&decoder) && hw))) {
+                while (!stopping && alive(&capture) && alive(&ndec)) {
                     usleep(200000);
                     keep_reported(session);
                     if (sess_usb[0] && !nbt_usb_on(NBT_USB_DIR, sess_usb)) {
@@ -1721,30 +1623,9 @@ int main(int argc, char** argv)
             }
         }
 
-        /* step 5: tear the chain down (video window first, so iDrive is visible again) */
+        /* step 5: the session is over (nbt_decoder stays and keeps reading annexb.fifo) */
         report("draining", session);
-        end(&hwv);
-        if (center)
-            hmi_visible();
         end(&capture);
-        end(&http);
-        {
-            long long limit = ms() + 3000;
-            while (alive(&decoder) && ms() < limit)
-                usleep(20000);
-        }
-        end(&decoder);
-        drain(guard);
-        if (!dmode)
-            unlink("http.ready");
-        /* Clear only the FIFO bytes left by this completed session (decoder mode: nbt_decoder keeps reading it). */
-        if (!dmode) {
-            int fd = open("annexb.fifo", O_RDONLY | O_NONBLOCK);
-            if (fd >= 0) {
-                drain(fd);
-                close(fd);
-            }
-        }
         /* unticked in Settings > Connections > USB during its session: over, and the phone (still in accessory mode)
          * gets the USB reset: it comes back in its normal mode, which nothing of ours touches any more */
         if (unticked) {
@@ -1792,19 +1673,10 @@ done:
         kept = 1;
     else
         end(&ndec);
-    end(&hwv);
-    if (center)
-        hmi_visible();
     end(&capture);
-    end(&http);
-    end(&decoder);
     end(&knob);
     end(&lease);
     unlink("input.fifo");
-    if (guard >= 0) {
-        drain(guard);
-        close(guard);
-    }
     if (!kept && access("decoder.pid", F_OK) != 0) {   /* decoder.pid: not taken over yet (an early end) */
         unlink("annexb.fifo");
         unlink("http.ready");

@@ -72,32 +72,24 @@ if test -e $R/service.lock; then
   esac
   if kill -0 $pid 2>/dev/null; then echo "service already running (lock, pid $pid)"; exit 0; fi
   echo "service.lock left by native_service pid $pid, which is gone: its programs stopped, the lock removed"
-  slay -f -Q oneplus_native nbt_carplay nbt_knob nbt_hwvideo decode_runner fifo_http accessory_window 2>/dev/null
+  slay -f -Q oneplus_native nbt_carplay nbt_knob accessory_window 2>/dev/null
   sleep 1
   rm -f $R/service.lock
 fi
 mkdir -p $R
 chmod 700 $R
-for f in native_service oneplus_native nbt_knob nbt_hwvideo decode_runner accessory_window fifo_http; do
+for f in native_service oneplus_native nbt_knob accessory_window; do
   cp $S/$f $R/$f && chmod 700 $R/$f
 done
-# io-nme's global options as they are at boot, saved by decode_runner on its first start (2026-11-12, see
-# nbt_decode_runner.c): a new boot takes a new copy
-rm -f $R/nme-options.saved $R/nme-options.saved.tmp
 cp $S/cert.pem $S/key.pem $S/ca.pem $R/ && chmod 600 $R/*.pem
-cp /opt/mm/bin/NmeCmdLine /opt/mm/lib/cinemo/cinemo_classes.xml /opt/mm/lib/cinemo/cinemo_links.xml $R/
-chmod 700 $R/NmeCmdLine
-touch $R/hw.mode
-# optional sharper picture: phone sends 1280x720 (touch $P/res720 to enable, rm to go back to 800x480)
-rm -f $R/res720
-if test -e $P/res720; then touch $R/res720; echo 'res720 on'; fi
 # No gate (user 2026-11-12): a phone that is ours is taken at once, the session runs in the background and the picture
 # stays hidden (/fs/ram3/nbt-aa-hidden) until the Android Auto page is opened. Which phones are ours: the ticks of
 # Settings > Connections (owner 2026-12-21; "Connect automatically", gate-on, is gone): $P/usb/<id>.on for USB;
 # every other phone stays the car's (native_service learns it into $P/usb). Wired only: no wireless ticks ($P/bt).
 mkdir -p $P/usb
 # Decoder mode (2026-11-18): nbt_decoder (FFmpeg decoder, the car's video path, src/android_auto/decoder), used whenever
-# it is installed, at 60 fps. touch $P/decoder.off = old picture path (Cinemo), touch $P/decoder.30fps = ask the phone for
+# it is installed, at 60 fps; the only picture path on the wired-only branch (no Cinemo fallback, no decoder.off).
+# touch $P/decoder.30fps = ask the phone for
 # 30 fps, $P/decoder.args = extra arguments, $P/decoder.stale = ms without a picture before its window hides (default
 # 5000). In $R, decoder.mode and decoder.60fps tell native_service and nbt_knob.
 # A running nbt_decoder (decoder.pid, native_service) outlives service restarts (2026-11-24: its car stream works once per
@@ -105,7 +97,7 @@ mkdir -p $P/usb
 rm -f $R/decoder.mode $R/decoder.60fps $R/decoder.bgvideo $R/decoder.args $R/decoder.stale $R/decoder.delay $R/decoder.720
 test -e $R/decoder.pid || rm -f $R/nbt_decoder
 rm -f $R/decoder.hw $R/decoder.hwfail
-if test -f $S/nbt_decoder -a ! -e $P/decoder.off; then
+if test -f $S/nbt_decoder; then
   test -e $R/decoder.pid || { cp $S/nbt_decoder $R/nbt_decoder && chmod 700 $R/nbt_decoder; }
   test -x $R/nbt_decoder && touch $R/decoder.mode
   test -e $P/decoder.30fps || touch $R/decoder.60fps
@@ -241,7 +233,7 @@ fi
       tail -1000 /fs/ram3/nbt-aa-plugin.log > $L/nbt-aa-plugin.log 2>/dev/null
       if test -z "$NBT_AA_LOG_DIR"; then
         cp $R/native.log $L/ 2>/dev/null
-        for k in capture decoder hwvideo carplay nbt_decoder; do
+        for k in capture carplay nbt_decoder; do
           f=`ls -t $R/$k-*.log 2>/dev/null | sed 1q`
           if test -n "$f"; then cp $f $L/$k-last.log; fi
         done

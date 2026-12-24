@@ -10,7 +10,7 @@
 //
 // Data flow:
 //   USB (transfer callback) --reader thread--> socket pair --> AASession (TLS, protocol)
-//   AASession video callback --> save() --> live queue --> live_writer thread --> annexb.fifo --> fifo_http --> decoder
+//   AASession video callback --> save() --> live queue --> live_writer thread --> annexb.fifo --> nbt_decoder
 //   input.fifo (nbt_knob) --> handle_input() --> AASession key / rotary events
 //   AASession navigation callback --> nav_status() --> /fs/ram3/nbt-aa-native/nav.state
 #include "aa_video_capture.h"

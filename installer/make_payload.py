@@ -40,12 +40,9 @@ FILES = [
     (ENTRY / 'native_service', 'slot/native_service', SLOT + '/native_service', '700'),
     (ENTRY / 'oneplus_native', 'slot/oneplus_native', SLOT + '/oneplus_native', '700'),
     (ENTRY / 'nbt_knob', 'slot/nbt_knob', SLOT + '/nbt_knob', '700'),
-    (ENTRY / 'nbt_hwvideo', 'slot/nbt_hwvideo', SLOT + '/nbt_hwvideo', '700'),
-    (ENTRY / 'decode_runner', 'slot/decode_runner', SLOT + '/decode_runner', '700'),
     (ENTRY / 'nbt_cluster', 'slot/nbt_cluster', SLOT + '/nbt_cluster', '700'),
     (ENTRY / 'nbt_remote', 'slot/nbt_remote', SLOT + '/nbt_remote', '700'),
     (PROTO / 'accessory_window', 'slot/accessory_window', SLOT + '/accessory_window', '700'),
-    (PROTO / 'fifo_http', 'slot/fifo_http', SLOT + '/fifo_http', '700'),
     (PROTO / 'cert.pem', 'slot/cert.pem', SLOT + '/cert.pem', '600'),
     (PROTO / 'key.pem', 'slot/key.pem', SLOT + '/key.pem', '600'),
     (PROTO / 'ca.pem', 'slot/ca.pem', SLOT + '/ca.pem', '600'),
@@ -138,7 +135,7 @@ def main():
         args.decoder = args.built.resolve() / 'programs' / 'nbt_decoder'
     if args.decoder and args.decoder.is_file():
         files = list(files) + [(args.decoder, 'slot/nbt_decoder', SLOT + '/nbt_decoder', '700')]
-        print('including', args.decoder, '(decoder mode, used unless decoder.off is on the car)')
+        print('including', args.decoder, '(the picture decoder: the only picture path on the wired-only branch)')
         # the stability notice's font (user 2026-12-11): a file next to nbt_decoder, read by it only while a new
         # version is being checked (src/android_auto/decoder/nbt_notice.h)
         font = REPO / 'src' / 'android_auto' / 'decoder' / 'nbt_notice.font'

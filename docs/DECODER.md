@@ -1,8 +1,8 @@
 # Decoder mode
 
 The default picture path: `nbt_decoder` decodes the phone's H.264 on the CPU with FFmpeg and hands every picture to
-the car's NVIDIA video library, which shows it in iDrive's EARLYVIDEO window. It replaces `fifo_http` + Cinemo
-(`decode_runner`) + `nbt_hwvideo` for the session. Source: `src/android_auto/decoder/nbt_decoder.c` (its header
+the car's NVIDIA video library, which shows it in iDrive's EARLYVIDEO window. On the wired-only branch it is the only
+picture path: the old Cinemo path (`fifo_http`, `decode_runner`, `nbt_hwvideo`) and `decoder.off` are gone. Source: `src/android_auto/decoder/nbt_decoder.c` (its header
 has the details below in short form).
 
 Why: Cinemo's software decoder needs about 45 % CPU for about 28 pictures/s on this head unit. With the USB sound
@@ -16,7 +16,6 @@ Used whenever `nbt_decoder` is installed, at 60 fps; no file is needed. Optional
 
 | File | Effect |
 |---|---|
-| `decoder.off` | Do not use the decoder mode: the old picture path (Cinemo). Without it the decoder mode is used whenever `nbt_decoder` is installed (the installer ships it when the build has it) |
 | `decoder.30fps` | Ask the phone for 30 pictures/s instead of 60. Default: 60 (`NBT_VID_FPS`, core patch `nbt-aad-sdr_builder-video-fps.patch`, and the car's stream set to 60, `--fps 60`) |
 | `split800` | The 800x480 picture 1:1 at the left edge (`--size 800x480`), iDrive's split screen stays visible; otherwise stretched to 1280x480 |
 | `decoder.stale` | Milliseconds without a new picture before the window is hidden (default 5000, `0` = never) |

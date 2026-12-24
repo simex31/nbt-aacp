@@ -32,8 +32,8 @@ starts in [Discussions](../../discussions):
 2. **Build automation.** `scripts/build_all.py` builds everything with the QNX toolchain, CI on each push (see
    [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)).
 3. **Other cars and NBT software levels**, and possibly NBT Evo (different DSI library).
-4. **Latency**: the Cinemo HTTP buffer adds controller delay. Hardware decoding (`-wd 1`) was tried and made it worse
-   (larger io-nme queue), see the comment in `src/android_auto/nbt_decode_runner.c`.
+4. **Latency**: the picture goes through `nbt_decoder` (docs/DECODER.md); the old Cinemo path and its HTTP buffer are
+   gone on the wired-only branch.
 5. **Signed release builds** (Windows code signing, macOS notarization).
 6. **Lane guidance** in the cluster has not been seen with a real phone yet.
 
