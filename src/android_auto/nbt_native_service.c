@@ -19,12 +19,10 @@
  *   hw.mode     hardware video path (the normal mode today)
  *   center800   phone canvas 800x480 1:1 in the middle of the display      split800  same, at the left edge
  *   anamorph    phone canvas 800x480 stretched 1.6x horizontally ("wide")  res720    1280x720 canvas, cropped
- *   gate.mode   only touch the phone after the HMI page was opened
  *   decoder.mode  with nbt_decoder present (boot.sh: always, unless decoder.off in the package): it decodes and shows
  *               the picture instead of fifo_http + decode_runner + nbt_hwvideo; decoder.60fps = ask the phone for 60 fps
  *               (boot.sh: unless decoder.30fps)
  *   peer.pin    pin the phone's TLS certificate instead of checking the chain
- *   shadow.path, wal.args   old experimental modes (see experiments/), not used by the installed package
  *
  * Status for the HMI: status.txt (private) and /fs/ram3/nbt-aa-state (world readable), see report().
  * Exit status: 2 = wrong arguments, not root, runtime directory missing or service already running; otherwise 0.
@@ -50,7 +48,6 @@
 #define CARPLAY_HOLD RUNTIME_DIR "/carplay.go"   /* nbt_carplay --hold: iDrive is up */
 #define HMI_STATE_FILE "/fs/ram3/nbt-aa-state"
 #define HMI_STEP_FILE "/fs/ram3/nbt-aa-step"
-#define HMI_REQUEST_FILE "/fs/ram3/nbt-aa-request"
 #define CINEMO_LIBRARY_PATH "/opt/mm/lib/cinemo:/opt/mm/lib:/lib:/usr/lib"
 #define SYSTEM_LIBRARY_PATH "/opt/sys/lib:/lib:/usr/lib"
 #define DECODER_LIBRARY_PATH "/proc/boot:/lib:/usr/lib:/opt/sys/lib"
@@ -734,7 +731,7 @@ static void drain(int fd)
     }
 }
 
-/* split a line into at most max-1 space separated tokens in place (for the optional wal.args file) */
+/* split a line into at most max-1 space separated tokens in place (for the optional decoder.args file) */
 static int split(char* s, char** v, int max)
 {
     int n = 0;
@@ -1124,9 +1121,8 @@ static void interface_dpi(void)
 int main(int argc, char** argv)
 {
     Child lease = {0, 0, 0};   /* accessory_window: keeps the stock USB stack from claiming the phone */
-    Child http = {0, 0, 0};    /* fifo_http (or nbt_live_file in the old shadow mode) */
+    Child http = {0, 0, 0};    /* fifo_http */
     Child decoder = {0, 0, 0}; /* decode_runner -> NmeCmdLine */
-    Child frames = {0, 0, 0};  /* old modes only: native_frames (PNG) or nbt_wal_present */
     Child capture = {0, 0, 0}; /* oneplus_native --capture-video: the Android Auto session */
     Child knob = {0, 0, 0};    /* nbt_knob: iDrive controller -> input.fifo */
     Child hwv = {0, 0, 0};     /* nbt_hwvideo: shows the video window in front of iDrive */
@@ -1141,10 +1137,10 @@ int main(int argc, char** argv)
     (void)argv;
     int guard = -1, lock = -1, bus, device, type, attempts = 0, resets = 0;
     long long absent_since = 0;
-    int live = 0, wal = 0, gate = 0, hw = 0, res720 = 0, center = 0, ana = 0, right = 0, dmode = 0; /* mode switches */
+    int hw = 0, res720 = 0, center = 0, ana = 0, right = 0, dmode = 0; /* mode switches */
     int dmode_want60 = 1; /* decoder mode frame rate (its display shape: g_dmode_sharp, layout_session) */
     unsigned session = 0;
-    char bus_text[16], device_text[16], shadow[200], walargs[160], *wargv[16], ndecargs[160], *ndargv[24];
+    char bus_text[16], device_text[16], ndecargs[160], *ndargv[24];
 
     if (argc != 1 || geteuid() != 0 || chdir(RUNTIME_DIR))
         return 2;
@@ -1266,47 +1262,9 @@ int main(int argc, char** argv)
     setenv("NBT_RX_TIMEOUT_S", "15", 1);
 
     /* ---- mode switches (files in the runtime directory) ---- */
-    /* Old experimental mode: if shadow.path names a file under /fs/usb0/, nbt_live_file shadows that file with the live
-     * H.264 stream so the STOCK USB video player plays it (experiments/usb-file-overlay). In that mode fifo_http,
-     * native_frames and decode_runner are not started. Without shadow.path nothing changes. */
-    shadow[0] = 0;
-    {
-        FILE* f = fopen("shadow.path", "r");
-        if (f) {
-            if (fgets(shadow, sizeof(shadow), f)) {
-                size_t n = strlen(shadow);
-                while (n && (shadow[n - 1] == '\n' || shadow[n - 1] == '\r' || shadow[n - 1] == ' '))
-                    shadow[--n] = 0;
-                if ((strncmp(shadow, "/fs/usb0/", 9) && strncmp(shadow, "/fs/pfs0/", 9)) || n <= 9)
-                    shadow[0] = 0;
-            }
-            fclose(f);
-        }
-    }
-    live = shadow[0] != 0;
-    /* Old experimental mode: if wal.args exists, nbt_wal_present (decoded picture as a WAL sprite in front of the HMI,
-     * arguments from that file, may be empty) replaces native_frames (experiments/wal-overlay; crashed the car). */
-    walargs[0] = 0;
-    {
-        FILE* f = fopen("wal.args", "r");
-        if (f) {
-            wal = 1;
-            if (fgets(walargs, sizeof(walargs), f)) {
-                size_t n = strlen(walargs);
-                while (n && (walargs[n - 1] == '\n' || walargs[n - 1] == '\r'))
-                    walargs[--n] = 0;
-            }
-            fclose(f);
-        }
-    }
-    if (wal) {
-        wargv[0] = "./nbt_wal_present";
-        split(walargs, wargv + 1, 15);
-    }
-    gate = access("gate.mode", F_OK) == 0;
     /* Hardware video mode (hw.mode, car-proven path 2026-11-07): the decoder renders into the stock video window
      * (decode_runner "screen"), nbt_hwvideo asks VideoApp for the video connection and shows it in front of iDrive.
-     * No YUV FIFO, no RGBA conversion, no WAL sprites. Takes precedence over wal.args. */
+     * No YUV FIFO, no RGBA conversion, no WAL sprites. */
     hw = access("hw.mode", F_OK) == 0 && access("nbt_hwvideo", X_OK) == 0;
     /* res720 (hardware mode only): the phone sends 1280x720 and draws into rows 0..479 (1280x480, the display shape);
      * the decoder crops these rows. Sharper vertically than 800x300; the capture stays 800x480. */
@@ -1427,19 +1385,6 @@ int main(int argc, char** argv)
     printf("[native] wired only: CarPlay and Android Auto over USB, no wireless modes\n");
 
     /* ---- processes that run for the whole service life ---- */
-    if (live) {
-        char* args[] = {"./nbt_live_file", "--path", shadow, "--fifo", "annexb.fifo", "--ready", "http.ready",
-                        "--seconds", "0", 0};
-        unlink("http.ready");
-        http = spawn(args, 0, "live_file.log");
-        {
-            long long limit = ms() + 5000;
-            while (!stopping && access("http.ready", F_OK) && alive(&http) && ms() < limit)
-                usleep(100000);
-        }
-        if (access("http.ready", F_OK) || !alive(&http))
-            goto done;
-    }
     {
         char* args[] = {"./accessory_window", "--owned-window", 0};
         lease = spawn(args, 0, "window.log");
@@ -1489,7 +1434,7 @@ int main(int argc, char** argv)
             /* an iPhone plugged in (most boots): its USB part now (mode switch, the car's iPod handlers, NCM), the
              * rest held until nbt_decoder runs below; looked for every 2 s, once per service start (find_phone: only
              * one ticked for USB) */
-            if (g_carplay && !session && !gate && polls++ % 4 == 0) {
+            if (g_carplay && !session && polls++ % 4 == 0) {
                 type = find_phone(&bus, &device);
                 if (type == PHONE_CARPLAY) {
                     unlink(CARPLAY_HOLD);
@@ -1523,14 +1468,6 @@ int main(int argc, char** argv)
     /* ---- one Android Auto session per loop pass ---- */
     while (!stopping && alive(&lease)) {
         const int held = alive(&carplay);   /* started while iDrive booted, waiting for CARPLAY_HOLD: that iPhone */
-        /* Optional HMI gate (file gate.mode in the runtime directory): the phone is only touched after the Android Auto
-         * page in the HMI was opened, which creates /fs/ram3/nbt-aa-request (see src/idrive/aa_entry_plugin.cpp). */
-        if (gate && access(HMI_REQUEST_FILE, F_OK)) {
-            find_phone(&bus, &device);
-            report("waiting_for_hmi", session);
-            sleep(1);
-            continue;
-        }
         type = held ? PHONE_CARPLAY : find_phone(&bus, &device);
         if (!type) {
             attempts = 0;
@@ -1540,9 +1477,6 @@ int main(int argc, char** argv)
             if (ms() - absent_since > 10000) {
                 resets = 0;
                 carplay_failures = 0;   /* unplugged: the next iPhone starts with all its tries */
-                /* gate.mode: the press on "Use ..." was for that phone; the next one waits for another */
-                if (gate && unlink(HMI_REQUEST_FILE) == 0)
-                    printf("[native] phone gone: the HMI request is used up\n");
             }
             report(g_phone_present ? "several_devices" : "waiting_for_phone", session);
             sleep(1);
@@ -1706,19 +1640,11 @@ int main(int argc, char** argv)
              * 2026-11-18/19, starting and killing it for every session froze the whole iDrive display when the phone
              * was plugged in again (once "NO SIGNAL" and an iDrive restart). Started again only if it ended. */
             decoder_ready(&ndec, ndargv, session);
-        } else if (!live) {
+        } else {
             unlink("http.ready");
             {
                 char* args[] = {"./fifo_http", "annexb.fifo", "http.ready", 0};
                 http = spawn(args, 0, 0);
-            }
-            if (hw) {
-                /* hardware mode: nothing between decoder and screen */
-            } else if (wal)
-                frames = spawn(wargv, "raw.fifo", "present.log");
-            else {
-                char* args[] = {"./native_frames", "--seconds", "0", "--fps", "3", 0};
-                frames = spawn(args, "raw.fifo", "frames.log");
             }
             {
                 char* args[] = {"./decode_runner", "0", RUNTIME_DIR "/NmeCmdLine", "http://127.0.0.1:18765/live.h264",
@@ -1748,9 +1674,9 @@ int main(int argc, char** argv)
             }
         }
 
-        /* step 4: the Android Auto session itself (old live mode: nbt_live_file, kept in 'http', runs all the time) */
+        /* step 4: the Android Auto session itself */
         if (!stopping && (dmode ? (!access("http.ready", F_OK) && alive(&ndec))
-                              : live ? alive(&http) : (!access("http.ready", F_OK) && alive(&decoder) && alive(&http)))) {
+                              : (!access("http.ready", F_OK) && alive(&decoder) && alive(&http)))) {
             char* args[] = {"./oneplus_native", "--capture-video", bus_text, device_text, 0};
             snprintf(bus_text, sizeof(bus_text), "%d", bus);
             snprintf(device_text, sizeof(device_text), "%d", device);
@@ -1773,7 +1699,7 @@ int main(int argc, char** argv)
                 long long began = ms();
                 reconnect = 0;
                 while (!stopping && alive(&capture) && (dmode ? alive(&ndec) : alive(&http)) &&
-                       (live || dmode || (alive(&decoder) && (hw || alive(&frames))))) {
+                       (dmode || (alive(&decoder) && hw))) {
                     usleep(200000);
                     keep_reported(session);
                     if (sess_usb[0] && !nbt_usb_on(NBT_USB_DIR, sess_usb)) {
@@ -1801,26 +1727,18 @@ int main(int argc, char** argv)
         if (center)
             hmi_visible();
         end(&capture);
-        if (!live)
-            end(&http);
+        end(&http);
         {
             long long limit = ms() + 3000;
             while (alive(&decoder) && ms() < limit)
                 usleep(20000);
         }
         end(&decoder);
-        {
-            long long limit = ms() + 2000;
-            while (alive(&frames) && ms() < limit)
-                usleep(20000);
-        }
-        end(&frames);
         drain(guard);
-        if (!live && !dmode)
+        if (!dmode)
             unlink("http.ready");
-        /* Clear only the FIFO bytes left by this completed session (live mode: nbt_live_file owns the FIFO reader;
-         * decoder mode: nbt_decoder keeps reading it). */
-        if (!live && !dmode) {
+        /* Clear only the FIFO bytes left by this completed session (decoder mode: nbt_decoder keeps reading it). */
+        if (!dmode) {
             int fd = open("annexb.fifo", O_RDONLY | O_NONBLOCK);
             if (fd >= 0) {
                 drain(fd);
@@ -1880,7 +1798,6 @@ done:
     end(&capture);
     end(&http);
     end(&decoder);
-    end(&frames);
     end(&knob);
     end(&lease);
     unlink("input.fifo");

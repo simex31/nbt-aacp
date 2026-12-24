@@ -30,3 +30,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   FFmpeg (`cp_alt.c`, `cp_alt_card.h`, `cp_alt_tpl.h`, `cp_alt_pub.h` and their tests gone). nbt_decoder's speed sign
   reader never starts, nbt_carplay no longer asks for its key frames, and Navigation > "Show speed limit" is gone. Apple
   Maps and Google Maps still send their turns to the cluster over iAP2; Waze gives the cluster nothing now.
+- Removed native_service's old experimental video modes: `shadow.path` (nbt_live_file), `wal.args` (nbt_wal_present,
+  which crashed the car once), `gate.mode` and the PNG frames (native_frames). None of those programs is built or
+  installed any more; a leftover file can no longer start one.

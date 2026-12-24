@@ -91,12 +91,10 @@ touch $R/hw.mode
 # optional sharper picture: phone sends 1280x720 (touch $P/res720 to enable, rm to go back to 800x480)
 rm -f $R/res720
 if test -e $P/res720; then touch $R/res720; echo 'res720 on'; fi
-rm -f $R/wal.args $R/shadow.path
 # No gate (user 2026-11-12): a phone that is ours is taken at once, the session runs in the background and the picture
 # stays hidden (/fs/ram3/nbt-aa-hidden) until the Android Auto page is opened. Which phones are ours: the ticks of
 # Settings > Connections (owner 2026-12-21; "Connect automatically", gate-on, is gone): $P/usb/<id>.on for USB;
 # every other phone stays the car's (native_service learns it into $P/usb). Wired only: no wireless ticks ($P/bt).
-rm -f $R/gate.mode
 mkdir -p $P/usb
 # Decoder mode (2026-11-18): nbt_decoder (FFmpeg decoder, the car's video path, src/android_auto/decoder), used whenever
 # it is installed, at 60 fps. touch $P/decoder.off = old picture path (Cinemo), touch $P/decoder.30fps = ask the phone for
