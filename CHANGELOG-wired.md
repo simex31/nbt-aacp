@@ -127,3 +127,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   biggest is under 32 KB. It then tried to cut below the 16 KB it keeps at the top, read back what it had just written
   and grew the file until the disk was full (host check: 30 logs of 20 KB grew one to 3.5 GB in 3 s; now it leaves
   them as they are). An unused helper, `drain`, is removed. The RAM log host test passes.
+- The package is no longer made without nbt_decoder: when a build (`build_all.py`) could not build it, for example
+  because FFmpeg failed, `make_payload.py` now stops with a message instead of making a package that starts no session
+  (on this branch nbt_decoder is the only picture path, and boot.sh starts CarPlay and Android Auto only with it). CI
+  already checked this.

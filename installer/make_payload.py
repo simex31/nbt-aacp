@@ -129,6 +129,8 @@ def main():
             sys.exit('libNbtAndroidAutoMain.so is older than aa_entry_plugin.cpp: rebuild it in the QNX VM first.')
     if not args.decoder and args.built:
         args.decoder = args.built.resolve() / 'programs' / 'nbt_decoder'
+        if not args.decoder.is_file():   # without it boot.sh starts no session (no decoder.mode, no nbt_carplay)
+            sys.exit('nbt_decoder was not built (see the build log): the wired-only package has no picture without it.')
     if args.decoder and args.decoder.is_file():
         files = list(files) + [(args.decoder, 'slot/nbt_decoder', SLOT + '/nbt_decoder', '700')]
         print('including', args.decoder, '(the picture decoder: the only picture path on the wired-only branch)')
