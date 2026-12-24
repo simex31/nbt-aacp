@@ -686,14 +686,17 @@ static int pair(void)
              "<key>Request</key>\n<string>SetValue</string>\n<key>Key</key>\n<string>UntrustedHostBUID</string>\n"
              "<key>Value</key>\n<string>%s</string>\n",
              g_pair.buid);
-    if (lockdown_request(&s, body))
+    if (lockdown_request(&s, body)) {
+        tcp_close(s.c);   /* each error return closes its lockdown connection, as the success path does */
         return -1;
+    }
     if (lockdown_request(&s, "<key>Request</key>\n<string>GetValue</string>\n<key>Key</key>\n"
                              "<string>DevicePublicKey</string>\n") ||
         !plist_value(g_answer, "Value", value, sizeof(value)) || (strip_space(value), 0) ||
         mbedtls_base64_decode((unsigned char*)device_pem, sizeof(device_pem) - 1, &n, (const unsigned char*)value,
                               strlen(value))) {
         say("pair: no DevicePublicKey");
+        tcp_close(s.c);
         return -1;
     }
     device_pem[n] = 0;
@@ -718,8 +721,10 @@ static int pair(void)
     while (ms_now() < until && !g_stop) {
         if (lockdown_connect(&s))
             break;
-        if (lockdown_request(&s, body))
+        if (lockdown_request(&s, body)) {
+            tcp_close(s.c);
             break;
+        }
         tcp_close(s.c);
         if (!plist_value(g_answer, "Error", value, sizeof(value))) {
             say("pair: paired");

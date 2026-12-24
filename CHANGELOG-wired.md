@@ -149,3 +149,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   one or two bytes. The search started again at byte 1, so a 3-byte start code (00 00 01) at byte 0 was missed and
   nothing was shown until the next key frame. The phones' 4-byte start codes were found either way. Compile-checked;
   finding the same start code twice is harmless.
+- cp_lockdown.c: when CarPlay pairing (`pair`) fails part way (a lockdown request or the iPhone's public key), its
+  connection to the iPhone's lockdown service is closed, as on success. It was left half open on the USB link until
+  nbt_carplay ended. Compile-checked; the host tests pass as before.
