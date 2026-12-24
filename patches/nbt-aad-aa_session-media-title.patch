@@ -1,5 +1,5 @@
 NBT-Project patch: the session writes the track's title and artist (media metadata 0x8003 on channel 12) to
-/fs/ram3/nbt-aa-nowplaying (title, artist, "-1 0") each time the title changes, for nbt_knob's track list in the
+/fs/ram3/bcl-nowplaying (title, artist, "-1 0") each time the title changes, for nbt_knob's track list in the
 instrument cluster (2026-12-04). Apply AFTER nbt-aad-aa_session-media-state.patch; scripts/build_all.py applies
 patches/*.patch in name order.
 
@@ -9,11 +9,11 @@ index 2d5a226..6436e80 100644
 +++ b/milestone-7/src/aa_session.cpp
 @@ -1246,6 +1246,56 @@ void AASession::sessionLoop() {
                          // Car 2026-11-13: 2 = playing, 3 = paused.
-                         if (FILE* mf = fopen("/fs/ram3/nbt-aa-media", "w")) { fprintf(mf, "%u\n", st); fclose(mf); }
+                         if (FILE* mf = fopen("/fs/ram3/bcl-media", "w")) { fprintf(mf, "%u\n", st); fclose(mf); }
                      }
 +                } else if (msg_id == 0x8003) {
 +                    // NBT-Project (2026-12-04): the track's title (field 1) and artist (field 2), both strings, for
-+                    // nbt_knob's track list in the instrument cluster: /fs/ram3/nbt-aa-nowplaying, lines as
++                    // nbt_knob's track list in the instrument cluster: /fs/ram3/bcl-nowplaying, lines as
 +                    // nbt_carplay's /fs/ram3/nbt-cp-nowplaying (title, artist, "-1 0": no queue position here).
 +                    std::string song, artist;
 +                    size_t at = 2;
@@ -55,10 +55,10 @@ index 2d5a226..6436e80 100644
 +                    if (ok && song != last_song) {
 +                        last_song = song;
 +                        printf("[AASession] media metadata ch12: \"%s\" / \"%s\"\n", song.c_str(), artist.c_str());
-+                        if (FILE* tf = fopen("/fs/ram3/nbt-aa-nowplaying.tmp", "w")) {
++                        if (FILE* tf = fopen("/fs/ram3/bcl-nowplaying.tmp", "w")) {
 +                            fprintf(tf, "%s\n%s\n-1 0\n", song.c_str(), artist.c_str());
 +                            fclose(tf);
-+                            rename("/fs/ram3/nbt-aa-nowplaying.tmp", "/fs/ram3/nbt-aa-nowplaying");
++                            rename("/fs/ram3/bcl-nowplaying.tmp", "/fs/ram3/bcl-nowplaying");
 +                        }
 +                    }
                  }

@@ -17,7 +17,7 @@ index b002717..c22067e 100644
 +    vack_forced_ = vack_force_runs_ = vack_acked_ = 0;
 +    vack_stats_s_ = 0;
 +    {
-+        const char* e = getenv("NBT_AA_VIDEO_ACK_FORCE_MS");
++        const char* e = getenv("BCL_VIDEO_ACK_FORCE_MS");
 +        const long v = (e && *e) ? strtol(e, NULL, 10) : 1500;
 +        vack_force_s_ = (v >= 200 && v <= 10000 ? v : 1500) / 1000.0;
 +    }
@@ -152,7 +152,7 @@ index e4dab93..d6e4550 100644
 +    // Video flow control (NBT project 2026-11-19). On: a video frame (channel 6, AV_MEDIA_DATA) is acked only once the
 +    // consumer reports it handed to the decoder or dropped (postVideoConsumed), so the phone can run at most the video
 +    // window (10 frames) ahead of the decoder instead of filling a queue for seconds; a frame left unreported for
-+    // NBT_AA_VIDEO_ACK_FORCE_MS (default 1500) is acked anyway (decoder stalled). Codec config is always acked on
++    // BCL_VIDEO_ACK_FORCE_MS (default 1500) is acked anyway (decoder stalled). Codec config is always acked on
 +    // arrival. Off: acked on arrival. Set before start(); applies from the next session.
 +    void setDeferredVideoAcks(bool on);
 +    // The consumer took `frames` video frames, oldest first. Thread-safe (writer thread); acks go out from the session
@@ -176,7 +176,7 @@ index e4dab93..d6e4550 100644
 +    uint32_t vack_credit_;           // frames acked by force whose report is still to come (guarded)
 +    double vack_oldest_s_;           // when the oldest outstanding frame arrived (guarded)
 +    uint32_t vack_forced_, vack_force_runs_, vack_acked_;   // stats (guarded)
-+    double vack_force_s_;            // NBT_AA_VIDEO_ACK_FORCE_MS
++    double vack_force_s_;            // BCL_VIDEO_ACK_FORCE_MS
 +    double vack_stats_s_;            // next stats line
      void drainUnderflows();          // session thread: send the underflow reports posted since the last drain
      void wakeSessionThread();        // a byte down the wake pipe (consumer thread)

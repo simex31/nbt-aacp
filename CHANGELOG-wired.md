@@ -245,3 +245,10 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   Lite". Checked every visible text changed on this branch since the rename began: only text 1 (the name with no
   phone), 145 to 147 (About) and 301 ("Uninstall BimmerConnect Lite?"), and the XML's app entry, "Hold BACK button to
   open BimmerConnect Lite" and the uninstall question; each names the app itself.
+- Android Auto's media state, its now-playing titles for the cluster and its voice session work again: the rename
+  (e21c51d) had left the NBT-AAD patches (patches/nbt-aad-*.patch) writing /fs/ram3/nbt-aa-media, nbt-aa-nowplaying
+  and nbt-aa-voice while nbt_knob, aa_media_out and native_service read the bcl- names, so with Android Auto
+  play/pause and resume went wrong, the cluster's track list stayed empty and the other source was not muted for the
+  Assistant. The patches now write bcl-media, bcl-nowplaying and bcl-voice (and BCL_VIDEO_ACK_FORCE_MS); upstream's
+  own context lines are unchanged. Checked by preparing the NBT-AAD core as scripts/build_all.py does: all ten patches
+  apply and the session writes only bcl- files. Found by a review of the whole branch.
