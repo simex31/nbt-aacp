@@ -34,6 +34,9 @@ our own arrows was drawn then.
 | iPhone (CarPlay) | Apple Maps, Google Maps | Waze |
 | Android (Android Auto) | Google Maps | |
 
+> On the `wired-only` branch the Waze reader below (the AltScreen and the speed sign) is gone: Waze on the iPhone
+> gives the cluster nothing there ([CHANGELOG-wired.md](../CHANGELOG-wired.md)).
+
 Waze on the iPhone (always on since 2026-12-21, an option until then): nbt_carplay gives the iPhone a second screen,
 CarPlay's instrument-cluster screen (the "AltScreen", 1280 x 200), and
 asks for the turn card alone there (`src/carplay/cp_alt.c`). The navigation app draws on it the same card at every

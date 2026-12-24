@@ -233,7 +233,6 @@ The menu has one page per topic. Options marked **\*** only take effect after th
 | Option | What it does | Default |
 |---|---|---|
 | Show directions in cluster / HUD | Turn arrows, distance and street from the phone's navigation in the instrument cluster and the head-up display ([docs/CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md)). | On |
-| Show speed limit | Waze only: the speed limit sign on Waze's map next to the arrow, in the cluster and the head-up display, while the map is on screen. It's the map's limit, not the car's own sign. | Off |
 | Mute audio when announcing navigation | The same option as in Sound. | Off |
 | Offer CarPlay / Android Auto data from vehicle's GPS \* | The phone's maps take the car's position instead of the phone's GPS. CarPlay also gets the car's speed and, where the car gives wheel and yaw data, a position in tunnels ([details](docs/CARPLAY.md#the-cars-gps)). | Off |
 | Dead reckoning | What was learned of your car's wheels and turns for tunnels, where there is no GPS. **Reset dead reckoning learning** starts again. Greyed out without the option above. | |
@@ -276,7 +275,7 @@ open CarPlay / Android Auto** is ticked in [Settings](#settings) > Interaction.
 dirty port on the phone or not enough power. Use a good data cable straight into the NBT's USB port, without adapters.
 
 **No turn arrows in the instrument cluster.** With CarPlay, Apple Maps and Google Maps send them (both tried in a car);
-Waze doesn't, so its turn card is read off a second screen the iPhone is given for it. What each cluster and head-up display shows: [docs/CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md). On a 6WB the head-up display shows the same by itself. Check that Navigation > **Show directions in cluster / HUD** is
+Waze doesn't, and this wired-only branch has no Waze reader, so with Waze the cluster stays empty. What each cluster and head-up display shows: [docs/CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md). On a 6WB the head-up display shows the same by itself. Check that Navigation > **Show directions in cluster / HUD** is
 ticked. The plug-in asks the cluster at every start whether it's a 6WA or a 6WB; `/fs/ram3/nbt-cluster.log`
 says what it found (`[cluster] detected …`). If that's wrong for your car, decide it yourself over SSH and restart the
 head unit: `touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-6wa` (or `cluster-6wb`).

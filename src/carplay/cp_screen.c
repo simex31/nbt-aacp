@@ -12,19 +12,12 @@
  * second), and nbt_decoder hides its window after decoder.stale ms (5000) without a picture: each of those messages
  * goes on to it as CP_ALIVE (nbt_sn_readback.h), which keeps the last picture. Until 2026-12-19 a key frame was asked
  * for after 3 s without a frame (2 s over Wi-Fi, gone with the wireless modes) and again each 0.9 s until it came, and the window blinked off
- * whenever the answer took over 5 s (car 2026-12-19: 6 times in 7 minutes, up to 11 s). For
- * nbt_decoder's speed sign reader (decoder.screennav, the Waze arrows, and decoder.speedlimit) with the car's hardware
- * decoder, one every 2 s (SN_SIGN_KEY_MS), only while Waze guides (its AltScreen card in nav.state, cp_alt.c) and only
- * when the reader cannot read the car's surface directly (decoder.snreadback-off, or decoder.snreadfail exists; then
- * the reader CPU-decodes those key frames). Until 2026-12-19, one a second whenever the Waze arrows were on: the turn
- * card was read off this screen too; it comes off the AltScreen now.
+ * whenever the answer took over 5 s (car 2026-12-19: 6 times in 7 minutes, up to 11 s). The wired-only branch has no
+ * speed sign reader and no AltScreen (CHANGELOG-wired.md), so no key frames are asked for it.
  * screen_last_message(): when the last message came (the wireless modes' end of a session used it; kept, unused).
  * Page not on screen (/fs/ram3/nbt-aa-hidden for 0.5 s, with NBT_AA_BG_FOCUS=1 from native_service, user 2026-11-25):
  * the frames are not decrypted and not written, so nbt_decoder decodes nothing. Back on screen a key frame is asked for
- * (every second until it comes) and the frames go to the FIFO again from it. Except for the speed sign reader (its
- * key frames above, with decoder.snreadback-off) while Waze guides and neither the reverse gear nor the parking
- * assistant is on: then one key frame each 2 s is asked for, decrypted and written marked (SN_MARK) for the reader
- * alone; nbt_decoder's hardware decoder and window get nothing of it.
+ * (every second until it comes) and the frames go to the FIFO again from it.
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -199,9 +192,7 @@ static void* screen_thread(void* arg)
     unsigned char *body = 0, *plain = 0, *out = 0;
     unsigned cap = 0;
     unsigned long long counter = 0, bytes = 0, last_frames = 0;
-    long long last = ms_now(), first = 0, reader_asked = 0, hidden_asked = 0;
-    unsigned reader_keys = 0;
-    int hidden_read = 0;   /* the page hidden: key frames for the reader (it needs them, no readback, no other guide) */
+    long long last = ms_now(), first = 0;
     int heartbeats = 0;
     struct net_addr peer;
     int c = -1;
@@ -248,36 +239,6 @@ static void* screen_thread(void* arg)
             g_key_asked = ms_now();
             airplay_key_frame();
         }
-        /* nbt_decoder's speed sign reader (decoder.screennav and decoder.speedlimit) needs key frames on the car's
-         * hardware decoder (decoder.hw, boot.sh; not after decoder.hwfail) only while Waze guides (sn_waze_guiding)
-         * and when it cannot read the car's surface directly (decoder.snreadback-off, or decoder.snreadfail exists):
-         * one each 2 s, and one at once when it has a new sign to confirm (reader.key, sn_gap_ms). The page hidden: the
-         * same, not while the camera can come */
-        if (g_paused ? ms_now() - hidden_asked >= SN_SIGN_KEY_MS
-                     : ms_now() - reader_asked >= SN_SIGN_KEY_MS ||
-                           (reader_keys && unlink("/fs/ram3/nbt-aa-native/reader.key") == 0)) {
-            *(g_paused ? &hidden_asked : &reader_asked) = ms_now();
-            const int need_base =
-                access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-nav-off", F_OK) != 0 &&
-                access("/fs/ram3/nbt-aa-native/decoder.hw", F_OK) == 0 &&
-                access("/fs/ram3/nbt-aa-native/decoder.hwfail", F_OK) != 0;
-            const int sign = need_base && access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/decoder.speedlimit", F_OK) == 0;
-            const int rb_on = need_base && sn_readback_on();
-            const int rb_fail = rb_on && access(SN_READBACK_FAIL_FILE, F_OK) == 0;
-            const int need = sn_cp_need_reader_keyframe(need_base, 0, sign, sign && sn_waze_guiding(), need_base, 0,
-                                                        rb_on, rb_fail);
-            hidden_read = g_paused && need && !rb_on;
-            if (g_paused) {
-                if (hidden_read && !sn_cp_camera())
-                    airplay_key_frame();
-            } else if (need) {
-                if (!reader_keys++)
-                    say("screen: a key frame every 2 s for the speed sign reader (Waze guides)");
-                airplay_key_frame();
-            } else if (rb_on && !rb_fail) {
-                reader_keys = 0;
-            }
-        }
         if (op == 1) {
             config(body, size);
             continue;
@@ -290,7 +251,7 @@ static void* screen_thread(void* arg)
                     op == 2 ? ": the phone is there (comes every second; to nbt_decoder as its keep-alive)" : " ignored");
             continue;
         }
-        if (g_paused && (!hidden_read || sn_cp_camera())) {   /* not decrypted: only the nonce counter goes on */
+        if (g_paused) {   /* not decrypted: only the nonce counter goes on */
             if (size >= 16)
                 ++counter;
             continue;
@@ -310,16 +271,6 @@ static void* screen_thread(void* arg)
                 fn = size - 16;
             }
             on = annexb_convert(frame, fn, g_nal_len, out, cap * 2, &key);
-            if (g_paused) {   /* a key frame for the reader alone */
-                if (key && on) {
-                    fifo_write((const unsigned char*)SN_MARK, sizeof(SN_MARK) - 1);
-                    if (g_params_n)
-                        fifo_write(g_params, g_params_n);
-                    fifo_write(out, on);
-                    fifo_write(aud, sizeof(aud));
-                }
-                continue;
-            }
             if (g_wait_key && !key)
                 continue;
             if (g_wait_key) {

@@ -32,11 +32,8 @@
  *     window and the subpicture are changed by it and by the main thread, one at a time (g_ui). Only started when a
  *     new version is being checked as this program starts, and ends with the check; otherwise it and its lock do not
  *     exist and nothing of the notice runs
- *   screen-nav: with decoder.screennav (Features: "Show Waze arrows from the CarPlay picture", and the arrows not
- *     off: no cluster-nav-off) and decoder.speedlimit ("Phone map speed limit"), reads Waze's speed limit sign off the
- *     picture while Waze guides ("the speed sign read off the picture"; Waze's turn card is read off the iPhone's
- *     second screen by nbt_carplay since 2026-12-19, cp_alt.c); with --hw and readback (on unless decoder.snreadback-off) reads directly from
- *     the car's decoded surface via NVVAVideoSurfaceGetBits (falling back to key frames if unavailable)
+ *   screen-nav: Waze's speed sign reader. Never started on the wired-only branch (settings_poll keeps it off;
+ *     CHANGELOG-wired.md)
  * Window policy: shown while the Android Auto page is in front (no /fs/ram3/nbt-aa-hidden), the session runs
  *   (/fs/ram3/nbt-aa-state says state=running and is at most 5 s old; a stop counts after 1.5 s) and pictures keep
  *   coming (decoder.stale). Hiding waits 400 ms (short page changes do not blink); the window is set again every 2 s.
@@ -3152,17 +3149,10 @@ static void sn_post(const AVFrame* f, const uint8_t* au, size_t n)
 static void settings_poll(long long now)
 {
     layout_poll();
-    /* always with CarPlay unless the arrows are off (an option, decoder.screennav, until 2026-12-21) */
-    const int sn_on = g_carplay && access(RT_DIR "/cluster-nav-off", F_OK) != 0;
-    if (sn_on != g_sn.on)
-        say("screen-nav %s", sn_on ? "on" : "off");
-    static int said;
-    const int sign_flag = access(RT_DIR "/decoder.speedlimit", F_OK) == 0 && access(RT_DIR "/cluster-nav-off", F_OK) != 0;
-    const int sign = sign_flag && sn_on;   /* Waze's only: Apple and Google Maps keep their own guidance */
-    if (sign_flag && !sign && !said) {
-        said = 1;
-        say("speed sign: only for Waze, with \"Show Waze arrows from the CarPlay picture\"");
-    }
+    /* the wired-only branch has no Waze reader (CHANGELOG-wired.md): screen-nav and the speed sign stay off, so its
+     * thread, buffers and the surface readback below are never started; the code stays until a car test allows
+     * taking it out of the hardware picture path */
+    const int sn_on = 0, sign = 0;
     if (sign != g_sn.sign)
         say("speed limit sign %s", sign ? "on" : "off");
     sn_readback_poll(sign);

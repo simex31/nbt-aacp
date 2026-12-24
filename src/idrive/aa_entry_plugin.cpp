@@ -208,7 +208,7 @@ unsigned holdText(unsigned text) {
 //       nbt_knob), Forward controller buttons (50, kForwards:
 //       MEDIA, TEL, NAV, the controller's long press: nbt_knob; see redirectJump), BMW app should (76,
 //       bmw-app)
-//     Navigation (58): Show directions in cluster / HUD (no cluster-nav-off), Show speed limit (decoder.speedlimit),
+//     Navigation (58): Show directions in cluster / HUD (no cluster-nav-off; no "Show speed limit" on wired-only),
 //       the car's GPS (car-gps-on, see CdsSubscribe; after a reboot), Dead reckoning (61, see kDrState)
 //     System (42): Developer Options (77: Logging, 56; the web server, web-server: web-server.sh of the slot starts
 //       nbt_remote or ends it; Hide image; software decoding and 30 FPS, after a reboot; Android Auto DPI, a gauge,

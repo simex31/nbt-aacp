@@ -25,3 +25,8 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   Auto adapters plugged into the USB port (to the head unit they are a phone on the cable), and "Reset" removing an older install's wireless ticks.
 - New host test `src/carplay/test_audio_stream_host.c` (wired LPCM stream, TEARDOWN closes it in time) replaces the
   wireless audio-loss test.
+- Removed the Waze readers for the cluster. CarPlay no longer asks the iPhone for a second screen (AltScreen), so the
+  iPhone sends one video stream and nbt_carplay no longer decodes Waze's turn card on the head unit's CPU or links
+  FFmpeg (`cp_alt.c`, `cp_alt_card.h`, `cp_alt_tpl.h`, `cp_alt_pub.h` and their tests gone). nbt_decoder's speed sign
+  reader never starts, nbt_carplay no longer asks for its key frames, and Navigation > "Show speed limit" is gone. Apple
+  Maps and Google Maps still send their turns to the cluster over iAP2; Waze gives the cluster nothing now.

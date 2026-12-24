@@ -2,13 +2,11 @@
  * Copyright (C) 2026 Valentin Radu
  *
  * nav_emu.c - emulator only: nbt_carplay's part of the instrument cluster's guidance. In the car nbt_carplay writes
- * nav.state for nbt_cluster from the iPhone's route guidance (cp_iap2.c: Apple Maps, Google Maps) and from Waze's turn
- * card on the AltScreen (cp_alt.c with cp_alt_card.h / cp_alt_pub.h). The emulator's iPhone is ChairPlay's, so this
- * takes the same two from ChairPlay (patches/chairplay: GET /api/guidance, the iPhone's guidance messages as sent; GET
- * /api/frame?screen=alt, the AltScreen's picture) and hands them to that very code, compiled in here: nav.state is what
- * the car's would be. And nbt_decoder's part of it: Waze's speed limit sign off the CarPlay picture (nbt_sli.h, as
- * nbt_decoder: twice a second at most, only while Waze guides, with "Phone map speed limit" on) into
- * /fs/ram3/nbt-aa-speedlimit. Built and started by scripts/emulator.py (QNX toolchain).
+ * nav.state for nbt_cluster from the iPhone's route guidance (cp_iap2.c: Apple Maps, Google Maps). The emulator's
+ * iPhone is ChairPlay's, so this takes that guidance from ChairPlay (patches/chairplay: GET /api/guidance, the iPhone's
+ * guidance messages as sent) and hands it to that very code, compiled in here: nav.state is what the car's would be.
+ * The wired-only branch has no Waze readers (no AltScreen, no speed sign), so neither is emulated here. Built and
+ * started by scripts/emulator.py (QNX toolchain).
  *
  *   nav_emu HOST PORT HOST_HEADER   ChairPlay as the guest reaches it (10.0.2.2 is the PC), the Host it checks
  */
@@ -21,8 +19,6 @@
 #include <sys/stat.h>
 #include <sys/time.h>
 #include "cp_iap2.c"
-#include "cp_alt_pub.h"
-#include "nbt_sli.h"   /* nbt_decoder's speed limit sign reader (src/android_auto/decoder) */
 
 /* ---- what cp_iap2.c needs of the rest of nbt_carplay (as src/carplay/test_iap2_nav_host.c) ---- */
 struct cp_options g_opt;
@@ -184,138 +180,6 @@ static void guidance(void)
     free(a.body);
 }
 
-/* ---- Waze's turn card on the AltScreen, as cp_alt.c reads it ---- */
-#ifndef FLAG_WAZE   /* cp_alt.c's; a test gives its own */
-#define FLAG_WAZE "/var/opt/hmi/data/rw/NbtAndroidAutoRT/decoder.screennav"
-#define FLAG_NAV_OFF "/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-nav-off"
-#endif
-#define ALT_W 1280
-#define ALT_H 200
-#define ALT_SAME_LEVEL 24   /* cp_alt.c's luma_same */
-#define ALT_SAME_COUNT 6
-#define ALT_EVERY_MS 150
-
-static struct alt_pub g_pub;
-static unsigned g_alt_seq;
-static long long g_frame_seq;
-static unsigned char g_grid[(ALT_W / 2) * (ALT_H / 2)];
-static int g_have_grid;
-
-static int reader_on(void)
-{
-    return access(FLAG_WAZE, F_OK) == 0 && access(FLAG_NAV_OFF, F_OK) != 0;
-}
-
-/* nav.state as cp_alt.c's nav_write writes it (src=screen) */
-static void alt_write(const struct ac_result* r)
-{
-    char text[640];
-    const int m = snprintf(text, sizeof(text),
-                           "seq=%u\nstatus=%d\ntype=%d\nangle=%d\nhas_angle=%d\ndist_m=%ld\ndist_text=%s\nunit=%d\n"
-                           "road=%s\ntype2=%d\nroad2=\nlanes=%s\nexits=\nexitno=%d\nsrc=screen\n",
-                           ++g_alt_seq, r->status, r->status ? r->type : 0, r->status ? r->angle : 0,
-                           r->status ? r->has_angle : 0, r->status ? r->dist_m : 0L, r->status ? r->dist_text : "",
-                           r->status ? r->unit : 0, r->status ? r->road : "", r->status ? r->type2 : -1,
-                           r->status ? r->lanes : "", r->status ? r->exit_no : 0);
-    const int fd = open(NAV_STATE ".alt", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) return;
-    if (m > 0 && m < (int)sizeof(text) && write(fd, text, (size_t)m) == m) rename(NAV_STATE ".alt", NAV_STATE);
-    close(fd);
-}
-
-static int luma_same(const unsigned char* y)
-{
-    int changed = 0;
-    for (int r = 0; r < ALT_H; r += 2)
-        for (int x = 0; x < ALT_W; x += 2)
-            if (abs(y[r * ALT_W + x] - g_grid[(r / 2) * (ALT_W / 2) + x / 2]) > ALT_SAME_LEVEL) ++changed;
-    if (g_have_grid && changed < ALT_SAME_COUNT) return 1;
-    for (int r = 0; r < ALT_H; r += 2)
-        for (int x = 0; x < ALT_W; x += 2) g_grid[(r / 2) * (ALT_W / 2) + x / 2] = y[r * ALT_W + x];
-    g_have_grid = 1;
-    return 0;
-}
-
-static void altscreen(void)
-{
-    static long long last;
-    static int on;
-    const long long now = ms_now();
-    if (now - last < ALT_EVERY_MS) return;
-    last = now;
-    const int want = reader_on();
-    if (on && !want && alt_pub_end(&g_pub)) {
-        struct ac_result none;
-        memset(&none, 0, sizeof(none));
-        none.type2 = -1;
-        alt_write(&none);
-    }
-    if (want != on) say("Waze arrows %s: the AltScreen %s", want ? "on" : "off", want ? "is read" : "is not read");
-    on = want;
-    if (!on) return;
-    char path[100];
-    struct answer a;
-    snprintf(path, sizeof path, "/api/frame?screen=alt&fmt=y&after=%lld&wait=0", g_frame_seq);
-    if (get(path, &a) == 200 && a.width == ALT_W && a.height == ALT_H && a.n >= ALT_W * ALT_H && a.body) {
-        g_frame_seq = a.seq;
-        if (!luma_same(a.body)) {
-            struct ac_result r;
-            ac_read(a.body, ALT_W, &r);
-            alt_pub_reading(&g_pub, &r, ms_now());
-            if (r.status != g_pub.shown.status || r.type != g_pub.shown.type)
-                say("AltScreen picture %lld read: status %d, turn %d, %s", a.seq, r.status, r.type, r.dist_text);
-        }
-    }
-    free(a.body);
-    if (alt_pub_tick(&g_pub, ms_now(), iap2_nav_active())) {
-        static struct ac_result logged;   /* the card is written again every ALT_KEEP_MS: logged when it changed */
-        alt_write(&g_pub.shown);
-        if (!memcmp(&logged, &g_pub.shown, sizeof(logged)))
-            return;
-        logged = g_pub.shown;
-        if (g_pub.shown.status == 1)
-            say("Waze: turn %d, %s, exit %d, next %d, lanes %s", g_pub.shown.type, g_pub.shown.dist_text,
-                g_pub.shown.exit_no, g_pub.shown.type2, g_pub.shown.lanes[0] ? g_pub.shown.lanes : "-");
-        else
-            say("Waze: no card");
-    }
-}
-
-/* ---- Waze's speed limit sign on the CarPlay picture, as nbt_decoder reads it ---- */
-#ifndef FLAG_SIGN
-#define FLAG_SIGN "/var/opt/hmi/data/rw/NbtAndroidAutoRT/decoder.speedlimit"
-#endif
-#define SIGN_EVERY_MS 500
-
-static volatile int g_waze;   /* Waze guides: its card is in nav.state, not the iPhone's own guidance (main loop) */
-
-/* a thread of its own, as nbt_decoder's reader: the CarPlay picture is large (1280 x 480, I420), and its transfer must
- * not hold up the card's */
-static void* speed_sign(void* arg)
-{
-    (void)arg;
-    long long seq = 0;
-    for (;; usleep(SIGN_EVERY_MS * 1000)) {
-    if (!g_waze || access(FLAG_SIGN, F_OK) != 0 || access(FLAG_NAV_OFF, F_OK) == 0)
-        continue;
-    char path[100];
-    struct answer a;
-    snprintf(path, sizeof path, "/api/frame?after=%lld&wait=0", seq);
-    if (get(path, &a) == 200 && a.body && a.width > 0 && a.height > 0 &&
-        a.n >= (unsigned)(a.width * a.height + 2 * ((a.width + 1) / 2) * ((a.height + 1) / 2))) {
-        const int w = (int)a.width, h = (int)a.height, cw = (w + 1) / 2;
-        const uint8_t* u = a.body + (size_t)w * h;
-        int alert = 0;
-        seq = a.seq;
-        const int speed = sli_analyze_yuv_aspect(a.body, w, u, u + (size_t)cw * ((h + 1) / 2), cw, w & ~1, h & ~1, 256,
-                                                 &alert);
-        sli_track(speed, alert, ms_now());
-    }
-    free(a.body);
-    }
-    return 0;
-}
-
 int main(int argc, char** argv)
 {
     if (argc != 4) {
@@ -326,15 +190,11 @@ int main(int argc, char** argv)
     g_port = atoi(argv[2]);
     g_header = argv[3];
     mkdir("/fs/ram3/nbt-aa-native", 0777);
-    say("route guidance and Waze's card from ChairPlay at %s:%d", g_host, g_port);
-    pthread_t sign;
-    pthread_create(&sign, 0, speed_sign, 0);
+    say("route guidance from ChairPlay at %s:%d", g_host, g_port);
     for (;;) {
         const long long began = ms_now();
         guidance();
         if (GUIDING && ms_now() - g_rg.written > 5000) nav_write();   /* as nbt_carplay: fresh for nbt_cluster */
-        altscreen();
-        g_waze = g_pub.have_shown && g_pub.shown.status == 1 && !iap2_nav_active();
         if (ms_now() - began < 100) usleep(100000);   /* never a tight loop, whatever ChairPlay answers */
     }
 }

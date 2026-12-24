@@ -246,8 +246,7 @@ struct session {
     pthread_t ntp_rx, ntp_tx;
     int ntp_on;
     /* streams */
-    int screen, alt, audio[3], mic_pending, mic_call;   /* alt: the AltScreen's stream (111, cp_alt.c) is open */
-    int alt_decided, alt_on;   /* the session's SETUP decided on the AltScreen (altScreen enabled): /info follows it */
+    int screen, audio[3], mic_pending, mic_call;
     struct net_addr mic_to;
     unsigned char mic_key[32];
     int mic_rate, mic_channels, mic_frames, mic_codec;
@@ -277,7 +276,6 @@ static pthread_cond_t g_ev_idle = PTHREAD_COND_INITIALIZER;   /* a session's ev_
 static struct session* g_cur;
 static int g_sessions;
 static int g_open;
-static int g_alt;                                           /* /info declared the AltScreen (cp_alt.c) */
 
 /* ---- encrypted frames: {u16 LE length, ciphertext, 16-byte tag}, AAD = the length, nonce = counter ---- */
 
@@ -910,13 +908,7 @@ static struct bp* info_plist(const struct session* s)
     if (!g_opt.rounded)   /* square corners: the screen masks its own (see above) */
         bp_set(disp, "cornerMasks", bp_bool(1));
     say("airplay: /info corners: %s", g_opt.rounded ? "rounded (Prefer rounded corners)" : "square (cornerMasks)");
-    /* the second screen with the turn card, read for the cluster (cp_alt.c): as the session's SETUP enabled it (the iPhone
-     * asks for /info after it, car 2026-12-19: a display declared there without altScreen enabled in SETUP, and the
-     * iPhone ended the session at RECORD, again and again); before a SETUP, by the setting */
-    g_alt = s && s->alt_decided ? s->alt_on : alt_wanted();
-    if (g_alt)
-        alt_display(displays);
-    say("airplay: /info AltScreen (turn card for the cluster): %s", g_alt ? "1280x200 declared" : "not declared");
+    /* no second screen (AltScreen): the wired-only branch has no Waze reader for the cluster (CHANGELOG-wired.md) */
     list = bp_set(d, "hidDevices", bp_array());
     bp_add(list, hid_device(HID_KNOB, "BMW iDrive Controller", KNOB_DESCRIPTOR, sizeof(KNOB_DESCRIPTOR)));
     bp_add(list, hid_device(HID_MEDIA, "BMW Media Keys", MEDIA_DESCRIPTOR, sizeof(MEDIA_DESCRIPTOR)));
@@ -1368,23 +1360,6 @@ void airplay_key_frame(void)
     send_simple("forceKeyFrame", 0);
 }
 
-/* the AltScreen's: forceKeyFrame and showUI with its uuid, as ChairPlay (GPL-3.0, upstream showClusterUrl) sends them */
-void airplay_alt_key_frame(void)
-{
-    struct bp* p = bp_dict();
-    bp_set(p, "uuid", bp_str(ALT_UUID));
-    send_simple("forceKeyFrame", p);
-}
-
-void airplay_alt_show(const char* url)
-{
-    struct bp* p = bp_dict();
-    bp_set(p, "uuid", bp_str(ALT_UUID));
-    bp_set(p, "url", bp_str(url));
-    send_simple("showUI", p);
-    say("airplay: showUI %s on the AltScreen", url);
-}
-
 /* the iPhone is asked to show one of its CarPlay apps by its URL ("mobilephone:" for Phone, "maps:" for Maps; none:
  * CarPlay's home). What is known (2026-12-06): requestUI is one of the commands the iPhone accepts from the head unit
  * (iOS 27's carEndpoint_processEventCreatingResponse, github.com/luka-dev/mib2q-carplay-rgi, docs/cluster-and-rgi/
@@ -1701,18 +1676,7 @@ static void setup_session(struct session* s, const struct bp* d, struct response
         bp_set(answer, "keepAlivePort", bp_int(kp));
     }
     features = bp_set(answer, "enabledFeatures", bp_array());
-    {   /* the AltScreen: decided here, /info follows (ChairPlay enables it here too): with the Waze arrows on and the
-         * iPhone offering it */
-        int offered = 0;
-        for (i = 0; asked && asked->type == BP_ARRAY && i < asked->n; ++i)
-            offered |= asked->items[i]->type == BP_STR && !strcmp(asked->items[i]->s, "altScreen");
-        s->alt_on = offered && alt_wanted();
-        s->alt_decided = 1;
-        g_alt = s->alt_on;
-        if (g_alt)
-            bp_add(features, bp_str("altScreen"));
-        say("airplay: AltScreen %s", g_alt ? "enabled" : !offered ? "not offered by the iPhone" : "not wanted (Waze arrows off)");
-    }
+    /* altScreen is never enabled: no second screen on the wired-only branch */
     if (asked && asked->type == BP_ARRAY)
         for (i = 0; i < asked->n; ++i) {
             if (asked->items[i]->type == BP_STR && !strcmp(asked->items[i]->s, "viewAreas"))
@@ -1755,17 +1719,6 @@ static void setup_streams(struct session* s, const struct bp* list, struct respo
                 bp_set(e, "dataPort", bp_int(port));
             }
             say("airplay: screen stream on port %u", port);   /* its stage: RECORD came first (cp.h) */
-        } else if (type == 111 && g_alt) {   /* the AltScreen: its turn card for the cluster (cp_alt.c) */
-            unsigned short port = 0;
-            if (alt_open(key, &port))
-                continue;
-            s->alt = 1;
-            {
-                struct bp* e = bp_add(streams, bp_dict());
-                bp_set(e, "type", bp_int(111));
-                bp_set(e, "dataPort", bp_int(port));
-            }
-            say("airplay: AltScreen stream on port %u", port);
         } else if (type >= 100 && type <= 102) {
             unsigned short dp = 0, cport = 0;
             const char* audio_type = bp_text(st, "audioType");
@@ -1815,8 +1768,6 @@ static void teardown(struct session* s, const struct bp* d)
     if (!list || list->type != BP_ARRAY || !list->n) {
         say("airplay: TEARDOWN of everything");
         screen_close();
-        alt_close();
-        s->alt = 0;
         audio_stream_close(-1);
         mic_stop();
         s->screen = 0;
@@ -1829,9 +1780,6 @@ static void teardown(struct session* s, const struct bp* d)
         if (type == 110) {
             screen_close();
             s->screen = 0;
-        } else if (type == 111) {
-            alt_close();
-            s->alt = 0;
         } else if (type >= 100 && type <= 102) {
             if (type == 100)
                 mic_stop();
@@ -1998,7 +1946,6 @@ static void session_end(struct session* s)
     if (current) {   /* only the session they belong to ends them (see g_cur) */
         mic_stop();
         screen_close();
-        alt_close();
         audio_stream_close(-1);
     }
     if (s->ev_thread_on)

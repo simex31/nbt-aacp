@@ -254,18 +254,13 @@ def prepare_modules():
 
 CHAIRPLAY = ROOT / MODULES[1][0]
 CHAIRPLAY_AT = "127.0.0.1:7529"            # its ui.port's default; another PC's with --chairplay (NBT_CHAIRPLAY)
-# ChairPlay as the car's screens: CarPlay 1280x480 at 30 fps (nbt_carplay's main screen) and the AltScreen as
-# cp_alt.c declares it (1280x200, the turn card: Waze's card for the cluster); and its position to the iPhone over
-# CarPlay, for the web page's Route Simulation (route_emu.c): off, ChairPlay played the drive but the iPhone got nothing
-# ("carplay-reconnect-needed", emulator 2026-12-21); the iPhone learns of it when it connects
-# The AltScreen as the car declares it (cp_alt.c), so the iPhone draws Waze's card as in the car: the turn card with the
-# ETA on top (the same initialURL), the whole 1280x200 as its view area (ChairPlay's default: the middle three eighths,
-# a boxed card the reader's templates did not know, emulator 2026-12-21), and the appearance left to the iPhone, as the
-# car's automatic one without a headlights value (ChairPlay's default follows Windows' theme)
+# ChairPlay as the car's screen: CarPlay 1280x480 at 30 fps (nbt_carplay's main screen; the wired-only branch declares no
+# AltScreen); and its position to the iPhone over CarPlay, for the web page's Route Simulation (route_emu.c): off,
+# ChairPlay played the drive but the iPhone got nothing ("carplay-reconnect-needed", emulator 2026-12-21); the iPhone
+# learns of it when it connects. The appearance is left to the iPhone, as the car's automatic one without a headlights
+# value (ChairPlay's default follows Windows' theme)
 CHAIRPLAY_SETTINGS = {"display.width": "1280", "display.height": "480", "display.fps": "30",
-                      "altscreen.enabled": "true", "altscreen.width": "1280", "altscreen.height": "200",
-                      "altscreen.content": "card", "altscreen.cards": "top", "altscreen.card.area": "full",
-                      "display.theme": "phone"}
+                      "altscreen.enabled": "false", "display.theme": "phone"}
 CHAIRPLAY_GPS = {"gps.enabled": "true", "gps.method": "carplay"}   # in its file; a running one: POST gps-enabled
 
 
@@ -454,10 +449,6 @@ def install_commands(services=False, guest=(), version="emulator build", overlay
                       "/fs/ram3/nbt-aa-step.tmp; /boot/bin/mv -f /fs/ram3/nbt-aa-step.tmp /fs/ram3/nbt-aa-step; "
                       "echo NBT_STEP $s; if [ \"$s\" = ready ]; then /boot/bin/sleep %d; else /boot/bin/sleep %d; fi; "
                       "done < %s' & " % (4 * STEP_PACE, STEP_PACE, STEPS_FILE))
-    if WEB and EMULATED_PHONE == "carplay":
-        # the settings start fresh at every boot (the RAM disk is new): "Show Waze arrows" and "Phone map speed limit"
-        # on, the cluster's guidance from Waze being what the emulator is for (owner 2026-12-21); off in the menu
-        extra = "echo > %s/decoder.screennav; echo > %s/decoder.speedlimit; %s" % (RT_DIR, RT_DIR, extra)
     look = os.environ.get("NBT_EMULATOR_NOTICE_LOOK", "").strip()
     if look not in ("idrive", "picture"):
         # a proven version (user 2026-12-21): the plugin neither holds the splash 20 s nor checks for 2 minutes
