@@ -1,4 +1,4 @@
-# AA/CP Lite for BMW NBT
+# BimmerConnect Lite
 
 Wired CarPlay and Android Auto for the original BMW NBT (iDrive 4, F-series, 2013–2016). Plug the phone into the car's
 USB port and it shows up on the iDrive screen, with sound through the car's speakers and the iDrive controller to drive
@@ -9,7 +9,7 @@ it.
 ## The idea
 
 The NBT is a 2013 head unit with a slow Atom processor and very little spare memory, and every extra program running
-next to iDrive is one more thing that can crash it or slow it down. AA/CP Lite takes the full project
+next to iDrive is one more thing that can crash it or slow it down. BimmerConnect Lite takes the full project
 ([valinet/nbt-aacp](https://github.com/valinet/nbt-aacp), itself built on
 [JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-android-auto)) and keeps only what a wired phone needs:
 
@@ -240,7 +240,7 @@ sources) · [CHANGELOG-wired.md](CHANGELOG-wired.md) (this branch) · [CHANGELOG
 
 ## Credits and license
 
-AA/CP Lite is maintained by [simex31](https://github.com/simex31). It stands entirely on other people's work:
+BimmerConnect Lite is maintained by [simex31](https://github.com/simex31). It stands entirely on other people's work:
 
 - **JayJay3071**, for the original project that started it all:
   [JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-android-auto).

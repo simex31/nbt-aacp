@@ -172,3 +172,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   again. Not renamed: the program names (nbt_carplay, nbt_decoder, ...), the files in RAM (`/fs/ram3/nbt-aa-*`), and
   BMW's `srm.cfg` and `UPD12345.BIN`, whose names the head unit sets. A car that has the wired-only build under the
   old name keeps it as a separate install: uninstall it with the installer it came with. Host tests unchanged.
+- The About page and the README name BimmerConnect Lite: the About page says it is by simex31, based on nbt-aacp by
+  Valentin Radu, and links to github.com/simex31/nbt-aacp (it said "© 2026 Valentin Radu. All rights reserved." and
+  linked valinet's repo; the licence and NOTICE.md keep every copyright as before). `scripts/product.py` now keeps
+  each file's line endings when it renames.

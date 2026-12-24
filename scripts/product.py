@@ -45,7 +45,7 @@ def main(argv):
     for rel in files():
         path = ROOT / rel
         try:
-            text = path.read_text(encoding='utf-8')
+            text = path.read_bytes().decode('utf-8')   # bytes: line endings stay as they are
         except (UnicodeDecodeError, IsADirectoryError, FileNotFoundError):
             continue
         out = text
@@ -54,7 +54,7 @@ def main(argv):
         if rel == 'scripts/product.py':
             out = re.sub(r"^NAME = '.*'$", "NAME = '%s'" % argv[1].replace("'", ""), text, count=1, flags=re.M)
         if out != text:
-            path.write_text(out, encoding='utf-8')
+            path.write_bytes(out.encode('utf-8'))
             changed += 1
     for rel in files():
         name = Path(rel).name
