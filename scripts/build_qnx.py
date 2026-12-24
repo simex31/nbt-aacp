@@ -505,11 +505,6 @@ def compile_all(b, work, out, hmi_libs):
     b.section("nbt_reset (Reboot: UDS 11 01 to the head unit's own diagnostic server)")
     b.must(b.cc("-O2", "-Wall", "-Wextra", "nbt_reset.c", "-lsocket", "-o", o("nbt_reset")), w / "src/idrive/reboot")
 
-    b.section("nbt_carplay_probe (test: CarPlay first steps, docs/CARPLAY.md)")
-    if not b.run(b.cc("-O2", "-Wall", "-Wextra", "-Wc,-std=gnu99", *tlsinc, "nbt_carplay_probe.c", *tlslibs,
-                      "-lusbdi", "-o", o("nbt_carplay_probe")), w / "src/carplay"):
-        b.say("SKIPPED: nbt_carplay_probe did not compile (see above)")
-
     b.section("nbt_keygen (CarPlay's pairing keys, made ahead)")
     keygen(b, tlsinc, tlslibs)
 

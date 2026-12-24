@@ -71,3 +71,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - The package's programs are built without their symbol tables (`build_qnx.py`, `strip_programs`): libraries keep
   only what loading them needs (`--strip-unneeded`), programs lose all symbols. The code that runs is the same. The
   unstripped programs stay in the build's `unstripped/` folder for reading a crash's addresses.
+- `nbt_carplay_probe` is gone: the test tool from CarPlay's first steps (never in the package), about 2,000 lines that
+  repeated cp_lockdown.c's connection code. nbt_carplay does all it did.
