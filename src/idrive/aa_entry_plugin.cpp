@@ -194,9 +194,8 @@ unsigned holdText(unsigned text) {
 //   state 13 (above). OPTION there: iDrive's option panel -> Settings, page 40. The menu (owner 2026-12-21; the
 //   texts are the owner's): one page per topic, the rows as BimmerConnectLite.xml lists them, what each writes in
 //   settings.hpp (kBoxes, kChoices) and devices.hpp:
-//     Connections (65): USB (70: the learned USB devices, a tick each = use it over USB; "Limit supplied power for
-//       connected device", carplay.500ma; Manage USB devices, 73: the marked ones are forgotten with OK; this build is
-//       wired only, so there is no Wireless page), Bring session to front (46, open-on-connect), Keep phone connected (72,
+//     Connections (65): USB (70: the learned USB devices, a tick each = use it over USB; Manage USB devices, 73: the
+//       marked ones are forgotten with OK; this build is wired only, so there is no Wireless page), Bring session to front (46, open-on-connect), Keep phone connected (72,
 //       maintain-bt-on, from the next boot)
 //     Display (66): Layout (69), Driver side (48), Suggested Appearance (49), Overlay (74: what
 //       nbt_decoder's box shows, 78, its side, the frame rate)

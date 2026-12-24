@@ -112,7 +112,7 @@ reboot (**System** > **Reboot**).
 
 | Option | What it does | Default |
 |---|---|---|
-| Connections > Wired (uses USB) | A tick for each phone to use. **Limit supplied power** helps an iPhone that drops CarPlay right after connecting. **Manage USB devices** forgets phones. | |
+| Connections > Wired (uses USB) | A tick for each phone to use. **Manage USB devices** forgets phones. | |
 | Connections > Bring session to front | When it opens by itself: Never, Only at startup or Always. | Only at startup |
 | Connections > Keep phone connected \* | Automatic: CarPlay calls go through CarPlay. Always: calls stay on the car's Bluetooth. | Automatic |
 

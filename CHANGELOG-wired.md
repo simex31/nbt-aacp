@@ -292,3 +292,8 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   test.sh, car-inspect-res-cluster.sh, car-inspect-res-cluster2.sh, car-review-collect.sh and nbt-cluster-trace.sh,
   Initialize-QnxTrust.ps1 (the build VM's first host key) and test_aa_tls_inspection.py (not run by CI). docs/history
   still mentions some of them as history.
+- Removed the 500 mA limit (owner 2026-12-24): Connections > Wired (uses USB) > "Limit supplied power for connected
+  device" (carplay.500ma) is gone, and nbt_carplay always tells the iPhone it may draw 1000 mA, as by default before.
+  The option was for iPhones that left USB right after the 1000 mA offer on some cars (JayJay #157, #162, #35).
+  carplay.500ma stays in Reset's list, so Reset still deletes it after an older install. Host tests 45 of 57 as
+  before, cp_iap2.c compiles here with no message, the menu file parses and the texts build.

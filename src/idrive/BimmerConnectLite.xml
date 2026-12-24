@@ -69,7 +69,6 @@
       <raAction id="4129"/>
       <combinedAction id="4124"><actions><raAction id="4125"/><hmiAction id="4126" target="72"/></actions></combinedAction>
       <raAction id="4422"/>
-      <raAction id="2601"/>
       <hmiAction id="4424" target="73"/>
       <raAction id="4427"/>
       <raAction id="4429"/>
@@ -211,7 +210,6 @@
       <raListModel id="4128" modelType="Choice"/>
       <textIdModel id="6008" textId="238" preinst="false"/>
       <raListModel id="4421" modelType="Tick"/>
-      <raBoolModel id="2602"/>
       <textIdModel id="6010" textId="240" preinst="false"/>
       <textIdModel id="6011" textId="241" preinst="false"/>
       <raListModel id="4426" modelType="Tick"/>
@@ -333,8 +331,6 @@
           <list id="4420" model="4421" action="4422"><properties><property id="6" value="41,*"/></properties></list>
           <!-- an empty list: this line instead, grey and selectable as iDrive's own "(empty)" rows; shown by the plugin (property 3) -->
           <label id="5010" model="6072" text="(no entries)"><properties><property id="1" value="false"/><property id="3" value="false"/></properties></label>
-          <!-- carplay.500ma: the iPhone is offered 500 mA instead of 1000 (cp_iap2.c), from the next connection -->
-          <checkbox id="2600" action="2601" model="2602" text="Limit supplied power for connected device"/>
           <button id="4423" action="4424" model="6010" text="Manage USB devices"/>
         </components>
       </hmiState>
