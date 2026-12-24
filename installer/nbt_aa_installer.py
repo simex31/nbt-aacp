@@ -775,6 +775,10 @@ def preflight(nbt, log, root):
         raise InstallError('This is not a QNX head unit (uname: %s).' % ' '.join(info))
     checks = [
         ("test -d '%s/var/opt/hmi/data/rw'" % root, 'HMI data directory /var/opt/hmi/data/rw', True),
+        # BMW's own Cinemo player: no program of ours uses it any more, but every original NBT has it, so it stays the
+        # test that this is an NBT (as valinet's next, which still uses it) and not an NBT Evo or another unit
+        ("test -x '%s/opt/mm/bin/NmeCmdLine'" % root, 'Cinemo NmeCmdLine (NBT video player)', True),
+        ("test -f '%s/opt/mm/lib/cinemo/cinemo_classes.xml'" % root, 'Cinemo configuration', True),
         ("test -f '%s/opt/sys/lib/libsys_dsi_colibry.so.3'" % root, 'DSI library (iDrive controller)', False),
         ("test -e '%s/dev/DisplayManager:0'" % root, 'DisplayManager', False),
     ]

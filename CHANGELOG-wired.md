@@ -186,3 +186,8 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   rest needs QNX headers).
 - README: how to turn BimmerConnect Lite off (About page, USB stick file), that it can be installed next to valinet's
   nbt-aacp with only one running at a time, and the 2-minute safety net of a new version.
+- The installer checks again that the head unit is an original NBT before it writes anything, as valinet's next does:
+  BMW's Cinemo player (`/opt/mm/bin/NmeCmdLine` and `cinemo_classes.xml`) must be there. The wired-only branch had
+  dropped these two required checks with the Cinemo picture path, which left only the HMI folder as the test, so an
+  NBT Evo or another QNX unit with that folder could have been written to. No program of ours uses Cinemo; the files
+  are only looked for.
