@@ -123,3 +123,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   Item()`, the compiler warned that a fill's unused line field was read unset), `mixArgb`'s two `if`s are on two lines
   (misleading-indentation warning), and nbt_knob's test option `--send` stops at a bad hex byte instead of sending an
   unset one. The cluster's host stream test passes (56 checks).
+- native_service's log limit (`log_limit`) no longer runs without end when the logs together pass the limit but the
+  biggest is under 32 KB. It then tried to cut below the 16 KB it keeps at the top, read back what it had just written
+  and grew the file until the disk was full (host check: 30 logs of 20 KB grew one to 3.5 GB in 3 s; now it leaves
+  them as they are). An unused helper, `drain`, is removed. The RAM log host test passes.

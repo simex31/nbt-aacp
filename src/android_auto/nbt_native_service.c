@@ -162,6 +162,11 @@ static void log_limit(const char* dir, const char* prefix, off_t limit)
     if (total <= limit || (fd = open(big, O_RDWR)) < 0)
         return;
     from = size - (size / 2 < limit / 4 ? size / 2 : limit / 4);
+    if (from <= to) {   /* the biggest is under 32 KB: nothing past its first 16 KB to cut (else the copy below would
+                           read back what it had just written, without end) */
+        close(fd);
+        return;
+    }
     n = sprintf(b, "\n=== %ld KB cut out here\n", (long)(from - to) / 1024);
     do {
         to += pwrite(fd, b, (size_t)n, to);
@@ -717,14 +722,6 @@ static void reset_phone(int bus, int device, int type, int n)
         usleep(100000);
     end(&c);
     unsetenv("NBT_RESET_AOA");
-}
-
-/* read and discard everything currently in a non-blocking descriptor */
-static void drain(int fd)
-{
-    char b[65536];
-    while (read(fd, b, sizeof(b)) > 0) {
-    }
 }
 
 /* split a line into at most max-1 space separated tokens in place (for the optional decoder.args file) */
