@@ -78,3 +78,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   readback needed around every call into the car's video library, the marked key frames, and the once-a-second check
   of `decoder.snreadback-off`. The camera files and CarPlay's keep-alive moved to `nbt_decoder_shared.h`. nbt_cluster
   no longer reads the sign file and looks at `decoder.speedlimit` only while its demo runs; its demo still draws signs.
+- CarPlay's car icon: when the last of BMW's logo files is there but shorter than its 8-byte header, nbt_carplay no
+  longer goes on with the previous file's size and reads past its list of file names for the log line (undefined
+  behaviour, found by clang's analyzer); it takes the car's icon as missing, as it does with no file. A variable and a
+  parameter left over from the AltScreen are tidied, so cp_airplay.c compiles without warnings.

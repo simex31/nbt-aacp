@@ -657,8 +657,10 @@ static unsigned char* oem_icon_car(unsigned size, unsigned* out_n)
         return 0;
     for (k = 0; k < sizeof(files) / sizeof(files[0]); ++k) {
         n = file_read(files[k], f, 160 * 1024);
-        if (n < 8)
+        if (n < 8) {   /* none, or too short: as no file (else a short last file left k past the list) */
+            n = -1;
             continue;
+        }
         w = get16le(f);
         h = get16le(f + 2);
         stride = get32le(f + 4);
@@ -779,8 +781,8 @@ static void oem_icon(struct bp* d)
 
 static struct bp* info_plist(const struct session* s)
 {
-    struct bp* displays;
     struct bp* d = bp_dict();
+    (void)s;   /* the session's second screen went with the Waze readers; the caller still gives it */
     struct bp *modes, *list, *disp, *area, *safe;
     const unsigned long long mic = !g_opt.mic ? 0 : F_MIC;
     const unsigned long long assistant = F_ASSISTANT, navigation = F_NAVIGATION;
@@ -857,7 +859,6 @@ static struct bp* info_plist(const struct session* s)
     bp_add(list, bp_str("vocoderInfo"));
     bp_add(list, bp_str("enhancedRequestCarUI"));
     list = bp_set(d, "displays", bp_array());
-    displays = list;
     disp = bp_add(list, bp_dict());
     bp_set(disp, "uuid", bp_str(MAIN_UUID));
     bp_set(disp, "type", bp_int(110));
