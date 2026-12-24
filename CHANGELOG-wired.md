@@ -184,3 +184,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   `disable_bimmerconnectlite.txt` at its root does the same while it is in. Host-checked: the menu file parses and its
   ids stay unique, the texts build, the settings test passes, and the plug-in compiles here with no new errors (the
   rest needs QNX headers).
+- README: how to turn BimmerConnect Lite off (About page, USB stick file), that it can be installed next to valinet's
+  nbt-aacp with only one running at a time, and the 2-minute safety net of a new version.

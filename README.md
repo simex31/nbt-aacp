@@ -81,6 +81,16 @@ Every change against valinet's `next` has a dated line in [CHANGELOG-wired.md](C
 **Updating:** run the new installer the same way; your settings stay. **Removing:** click **Uninstall**, then restart
 the head unit.
 
+**Turning it off:** Settings > System > About > **Turn off BimmerConnect Lite** asks, then restarts the head unit
+without it. Run the installer again (Install / Update) to turn it back on. A USB stick with an empty file
+`disable_bimmerconnectlite.txt` at its root does the same while it is plugged in.
+
+**Next to valinet's nbt-aacp:** BimmerConnect Lite keeps its own folders, iDrive plug-in and boot hook, so both can be
+installed on one head unit. Run only one at a time: turn the other one off first.
+
+**Safety net:** a new version proves itself during its first 2 minutes after the reboot. If iDrive or the head unit
+crashes in that time, that version is not started again, and the other slot or plain iDrive runs instead.
+
 ## Usage
 
 Open it from <kbd>MENU</kbd> → **Multimedia** → **CarPlay / Android Auto**, or hold <kbd>BACK</kbd> on any iDrive
