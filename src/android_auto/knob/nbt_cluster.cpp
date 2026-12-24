@@ -1490,7 +1490,10 @@ std::string withoutShield(const std::string& road, const std::string& sh) {
     while (!r.empty() && (r[r.size() - 1] == ' ' || r[r.size() - 1] == '-')) r.erase(r.size() - 1);
     return r;
 }
-// probe variants for the C05 parameter layout (the controller's records: u16 u16 u16 u8 u8 u8 u8 Stream)
+// probe variants for the C05 parameter layout (the controller's records: u16 u16 u16 u8 u8 u8 u8 Stream). The
+// variants that put the size into the u8 fields send its low byte (kIconW 305 goes as 0x31), as the car runs of
+// 2026-11-08 got it; kW8 / kH8 make that cut explicit instead of an implicit int-to-byte overflow.
+const uint8_t kW8 = (uint8_t)(kIconW & 0xFF), kH8 = (uint8_t)(kIconH & 0xFF);
 void bmpProbe(int variant, unsigned inst, bool autobahn, const std::string& number, uint8_t id) {
     std::vector<uint8_t> rle = rle32(shield(autobahn, number));
     printf("[bmp] variant %d inst %02X %s %s: %u bytes RLE\n", variant, inst, autobahn ? "A" : "B", number.c_str(), (unsigned)rle.size());
@@ -1499,14 +1502,14 @@ void bmpProbe(int variant, unsigned inst, bool autobahn, const std::string& numb
     }
     std::vector<uint8_t> b; put16(b, inst);
     switch (variant) {
-        case 1: case 2: put16(b, 0); put16(b, 0); b.push_back(id); b.push_back(1); b.push_back(kIconW); b.push_back(kIconH); break;
+        case 1: case 2: put16(b, 0); put16(b, 0); b.push_back(id); b.push_back(1); b.push_back(kW8); b.push_back(kH8); break;
         case 3: case 4: put16(b, kIconW); put16(b, kIconH); b.push_back(id); b.push_back(1); b.push_back(0); b.push_back(0); break;
-        case 5: case 6: put16(b, 0); put16(b, 0); b.push_back(id); b.push_back(1); b.push_back(kIconW); b.push_back(kIconH);
+        case 5: case 6: put16(b, 0); put16(b, 0); b.push_back(id); b.push_back(1); b.push_back(kW8); b.push_back(kH8);
                 put16(b, (int)rle.size()); break;
         // car 2026-11-08: variant 2 -> ErrorAck 06 (parameter out of range) 04 (4th parameter); tx 4 gets no answer
-        case 8: put16(b, 0); put16(b, 0); b.push_back(1); b.push_back(id); b.push_back(kIconW); b.push_back(kIconH); break;
-        case 10: put16(b, 0); put16(b, 0); b.push_back(1); b.push_back(1); b.push_back(kIconW); b.push_back(kIconH); break;
-        case 12: put16(b, 0); put16(b, 0); b.push_back(0); b.push_back(1); b.push_back(kIconW); b.push_back(kIconH); break;
+        case 8: put16(b, 0); put16(b, 0); b.push_back(1); b.push_back(id); b.push_back(kW8); b.push_back(kH8); break;
+        case 10: put16(b, 0); put16(b, 0); b.push_back(1); b.push_back(1); b.push_back(kW8); b.push_back(kH8); break;
+        case 12: put16(b, 0); put16(b, 0); b.push_back(0); b.push_back(1); b.push_back(kW8); b.push_back(kH8); break;
         case 14: put16(b, kIconW); put16(b, kIconH); b.push_back(1); b.push_back(1); b.push_back(0); b.push_back(0); break;
     }
     b.insert(b.end(), rle.begin(), rle.end());

@@ -86,3 +86,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   a flag (it was a `volatile int`, the same size on the car). The host tests' copies follow.
 - cp_usb.c: `usb_open` starts with no device (`dev = 0`). A stop that came before its attach loop's first try left
   the variable unset and then read it (undefined behaviour, found by clang's analyzer); now it just finds no iPhone.
+- nbt_cluster's test-only C05 probe (`bmpProbe`, never in a drive) sends the low byte of the picture's width and
+  height in its one-byte fields on purpose now (`kW8`, `kH8`): the same bytes as before (305 went as 0x31), without the
+  compiler's overflow warning. The cluster's host stream test gives byte-identical output.
