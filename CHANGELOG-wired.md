@@ -446,3 +446,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   GetBuffer, before the mix. Applied without changes. Host tests: test_aa_audio_host 18 of 18 (3 of them failed
   before), all others as before. Not built with qcc or tried on a car.
 - This file gets a 2026-12-25 heading: the entries from the loader's strstr fix on are from that day.
+- CarPlay sound: the gain limiter's state comes to rest, from valinet/nbt-aacp be971d1 (zikson). cp_audio.c has the
+  same limiter as Android Auto and the same fault: about 29 s after Audio gain was above 0 dB its envelopes (and the
+  crossover in silence above 0 dB, within half a second) sat in the double's subnormal range, so every frame cost a
+  microcode assist on x87 (about 600 ns a frame instead of 20 in an x87 host build). A state below 1e-20 is now 0; the
+  sound is sample for sample the same. Applied without changes; new host test test_audio_gain_host 11 of 11 (10 of
+  them failed before), all others as before. Not built with qcc or tried on a car.
