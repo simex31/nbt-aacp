@@ -261,3 +261,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   line "stopping the BimmerConnect Lite service" and the file's description. scripts/product.py: its description
   matches what it skips (the changelogs and docs/history whole), it keeps its own replacements when it writes the new
   NAME, and it now also renames the patches.
+- CarPlay's arrows in the cluster and HUD no longer stop after the 64th turn and the lanes after the 16th junction,
+  and no false or old arrows show between turns and between routes (valinet's e497dd9 and b693515 by ghreyy59). Host
+  test: CarPlay route guidance 90 checks, all passed.
