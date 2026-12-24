@@ -41,4 +41,24 @@ static unsigned annexb_convert(const unsigned char* in, unsigned n, unsigned nal
     return o;
 }
 
+/* The same for 4-byte lengths, the iPhone's, in place (wired-only, 2026-12-24): a start code takes the length's 4 bytes,
+ * so nothing moves and no second buffer is needed. Returns the bytes of b that hold whole units, as annexb_convert
+ * would have written them (a unit that does not add up ends it, the units before it are kept). */
+static unsigned annexb_inplace4(unsigned char* b, unsigned n, int* key)
+{
+    unsigned at = 0;
+    *key = 0;
+    while (4 <= n - at) {
+        const unsigned len = (unsigned)b[at] << 24 | (unsigned)b[at + 1] << 16 | (unsigned)b[at + 2] << 8 | b[at + 3];
+        if (!len || len > n - at - 4)
+            break;
+        b[at] = b[at + 1] = b[at + 2] = 0;
+        b[at + 3] = 1;
+        if ((b[at + 4] & 0x1f) == 5)
+            *key = 1;
+        at += 4 + len;
+    }
+    return at;
+}
+
 #endif

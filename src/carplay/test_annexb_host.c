@@ -93,6 +93,26 @@ int main(void)
         }
     }
     printf("      %u of %u frames converted exactly as before\n", same, total);
+    /* 1b. 4-byte lengths in place: the bytes and the key frame flag of annexb_convert, for the same frames */
+    {
+        unsigned same4 = 0, total4 = 0;
+        int kc_dummy = 0;
+        static unsigned char c[65536];
+        for (round = 0; round < 20000; ++round) {
+            const unsigned n = make_frame(in, sizeof(in), 4);
+            int kc = 0;
+            const unsigned ob = annexb_convert(in, n, 4, b, 65536, &kb);
+            unsigned oc;
+            memcpy(c, in, n);
+            oc = annexb_inplace4(c, n, &kc);
+            ++total4;
+            if (oc == ob && kc == kb && !memcmp(c, b, ob))
+                ++same4;
+        }
+        printf("      %u of %u frames converted in place exactly as annexb_convert\n", same4, total4);
+        check(same4 == total4, "4-byte lengths in place: the same bytes and key frame flag as annexb_convert");
+        check(annexb_inplace4(c, 0, &kc_dummy) == 0 && annexb_inplace4(c, 3, &kc_dummy) == 0, "in place: nothing from fewer than 4 bytes");
+    }
     check(same == total, "well-formed, cut and zero-ended frames: the same bytes and the same key frame flag as before");
 
     /* 2. one known frame by hand */

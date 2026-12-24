@@ -58,3 +58,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   its main loop) and no longer writes the cluster list's copy for the web page's live view (`/fs/ram3/nbt-cluster-list`,
   at each list, move or close). The cluster lists now always close with the HMI's, as they did when no web page was
   used. nbt_cluster's scene file stays: the emulator's guidance feed compares builds with it.
+- CarPlay's picture: the iPhone's frames (4-byte NAL lengths) are turned into Annex B in place, with no copy into a
+  second buffer, and each frame goes to nbt_decoder in one write together with its delimiter (two writes before). The
+  second buffer, twice the largest frame, is only made for other NAL lengths, which the iPhone does not send. The bytes
+  nbt_decoder gets are the same (`test_annexb_host.c` compares both conversions on 20,000 frames).

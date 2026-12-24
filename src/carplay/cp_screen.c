@@ -226,10 +226,10 @@ static void* screen_thread(void* arg)
             free(body);
             free(plain);
             free(out);
+            out = 0;   /* only for lengths other than 4 bytes (annexb_convert), made when one comes */
             body = (unsigned char*)malloc(cap);
             plain = (unsigned char*)malloc(cap);
-            out = (unsigned char*)malloc(cap * 2);
-            if (!body || !plain || !out)
+            if (!body || !plain)
                 break;
         }
         if (size && read_all(c, body, size))
@@ -258,7 +258,7 @@ static void* screen_thread(void* arg)
         }
         {
             unsigned char nonce[12];
-            const unsigned char* frame = body;
+            unsigned char* frame = body;
             unsigned fn = size, on;
             int key;
             if (size >= 16) {
@@ -270,7 +270,15 @@ static void* screen_thread(void* arg)
                 frame = plain;
                 fn = size - 16;
             }
-            on = annexb_convert(frame, fn, g_nal_len, out, cap * 2, &key);
+            /* the iPhone's 4-byte lengths: in place, and the delimiter after it (cap leaves room), one write; other
+             * lengths through out, as before */
+            if (g_nal_len == 4) {
+                on = annexb_inplace4(frame, fn, &key);
+            } else {
+                if (!out && !(out = (unsigned char*)malloc(cap * 2)))
+                    break;
+                on = annexb_convert(frame, fn, g_nal_len, out, cap * 2, &key);
+            }
             if (g_wait_key && !key)
                 continue;
             if (g_wait_key) {
@@ -279,9 +287,14 @@ static void* screen_thread(void* arg)
             }
             if (key && g_params_n)
                 fifo_write(g_params, g_params_n);
-            if (on)
-                fifo_write(out, on);
-            fifo_write(aud, sizeof(aud));
+            if (g_nal_len == 4) {
+                memcpy(frame + on, aud, sizeof(aud));
+                fifo_write(frame, on + (unsigned)sizeof(aud));
+            } else {
+                if (on)
+                    fifo_write(out, on);
+                fifo_write(aud, sizeof(aud));
+            }
             ++g_frames;
             bytes += on;
             if (!first) {
