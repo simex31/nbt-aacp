@@ -89,3 +89,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - nbt_cluster's test-only C05 probe (`bmpProbe`, never in a drive) sends the low byte of the picture's width and
   height in its one-byte fields on purpose now (`kW8`, `kH8`): the same bytes as before (305 went as 0x31), without the
   compiler's overflow warning. The cluster's host stream test gives byte-identical output.
+- The signal handlers of nbt_knob, nbt_cluster and nbt_key have C linkage (`extern "C"`), as the C++ standard before
+  C++17 asks of a function given to `signal()`. They still only set the stop flag; nothing changes at runtime.

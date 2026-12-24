@@ -58,7 +58,8 @@
 
 namespace {
 volatile sig_atomic_t g_stop = 0;
-void onSignal(int) { g_stop = 1; }
+// C linkage: what the C++ standard before C++17 asks of a signal handler (the code is the same)
+extern "C" void onSignal(int) { g_stop = 1; }
 long long nowMs() { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000; }
 long long g_t0 = 0;
 

@@ -132,7 +132,8 @@
 
 namespace {
 volatile sig_atomic_t g_stop = 0;
-void onSignal(int) { g_stop = 1; }
+// C linkage: what the C++ standard before C++17 asks of a signal handler (the code is the same)
+extern "C" void onSignal(int) { g_stop = 1; }
 const char* g_fifo = "/fs/ram3/nbt-aa-native/input.fifo";
 int g_fd = -1;
 pthread_mutex_t g_mx = PTHREAD_MUTEX_INITIALIZER;
