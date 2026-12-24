@@ -1324,7 +1324,6 @@ def run_gui(args):
             fields['usb_target'].set(chosen)
 
     def apply_method():
-        nonlocal working
         usb = current_method() == 'usb'
         choices = [tr('slot_auto'), 'A', 'B']
         if fields['slot'].get() not in choices:

@@ -550,7 +550,9 @@ def strip_programs(b, out, built):
     b.say("== stripped (out/unstripped/ keeps the symbols)")
     for name in built:
         path = out / name
-        if path.read_bytes()[:4] != b"\x7fELF":
+        with open(path, "rb") as f:
+            magic = f.read(4)
+        if magic != b"\x7fELF":
             continue
         shutil.copy2(path, keep / name)
         before = path.stat().st_size

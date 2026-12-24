@@ -131,3 +131,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   because FFmpeg failed, `make_payload.py` now stops with a message instead of making a package that starts no session
   (on this branch nbt_decoder is the only picture path, and boot.sh starts CarPlay and Android Auto only with it). CI
   already checked this.
+- Script tidies: the strip step reads only the first 4 bytes of each program to see whether it is an ELF file (it read
+  whole files); restart.sh no longer looks for the logs and process of `nbt_hwvideo`, which this branch doesn't have;
+  an unused import (`build_all.py`) and an unneeded `nonlocal` (installer) are gone, so pyflakes is clean.
