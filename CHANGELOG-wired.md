@@ -167,3 +167,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   two required checks with the Cinemo picture path, which left only the HMI folder as the test, so an NBT Evo or
   another QNX unit with that folder could have been written to. No program of ours uses Cinemo; the files are only
   looked for. (Also on bimmerconnect-lite, 6866de8.)
+- Removed valinet's GitHub settings from this fork (owner 2026-12-24): .github/FUNDING.yml (his PayPal donate link)
+  and the discussion forms in .github/DISCUSSION_TEMPLATE (bug reports, ideas, compatibility reports, linking to his
+  discussions). No code changed.
