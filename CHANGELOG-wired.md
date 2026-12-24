@@ -252,3 +252,8 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   Assistant. The patches now write bcl-media, bcl-nowplaying and bcl-voice (and BCL_VIDEO_ACK_FORCE_MS); upstream's
   own context lines are unchanged. Checked by preparing the NBT-AAD core as scripts/build_all.py does: all ten patches
   apply and the session writes only bcl- files. Found by a review of the whole branch.
+- A refused USB install next to valinet's SRM install keeps our guard (/var/opt/sys/libbimmerconnectlite_guard.so)
+  while srm.cfg may still preload it: the boot service now removes the guard only once srm.cfg is gone or no longer
+  names it. Before, a failed srm.cfg rewrite (for example /var full) or an unreadable srm.cfg left srm.cfg preloading
+  a deleted library, and iDrive would not start. The guard that stays refuses again at the next start. Two new boot
+  service cases (68 checks, 0 failed).

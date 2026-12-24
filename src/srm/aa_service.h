@@ -352,7 +352,18 @@ static void aa_svc_refused_next_to_other(void)
                     (void)unlink(AA_SVC_SRM "/srm.cfg");
             }
         }
-        (void)unlink(AA_SVC_SRM "/libbimmerconnectlite_guard.so");
+        /* our guard goes only once srm.cfg is gone or no longer preloads it: a preload of a missing library stops
+         * HmiMain3D (as the uninstall below). Unreadable or still naming it (the rewrite failed, /var full): the guard
+         * stays and refuses again at the next start */
+        n = -1;
+        fd = open(AA_SVC_SRM "/srm.cfg", O_RDONLY);
+        if (fd >= 0) {
+            n = (int)read(fd, cfg, sizeof(cfg) - 1);
+            close(fd);
+            if (n >= 0) cfg[n] = 0;
+        }
+        if (fd < 0 ? !aa_svc_exists(AA_SVC_SRM "/srm.cfg") : (n >= 0 && !strstr(cfg, "libbimmerconnectlite_guard.so")))
+            (void)unlink(AA_SVC_SRM "/libbimmerconnectlite_guard.so");
     }
     aa_svc_rm_rf(AA_SVC_DIR);
     sync();

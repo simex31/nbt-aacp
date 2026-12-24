@@ -121,6 +121,29 @@ int main(void)
     aa_svc_rm_rf(AA_SVC_OTHER_RT);
     aa_svc_rm_rf(AA_SVC_SRM);
 
+    /* 1d. The same, but srm.cfg cannot be read or rewritten (here: a folder in its place): our guard stays, since
+     * srm.cfg may still preload it, and the next start refuses again */
+    write_str(AA_SVC_OTHER_GUARD, "valinet-guard", 0755);
+    write_str(AA_SVC_SRM "/libbimmerconnectlite_guard.so", "our-guard", 0755);
+    write_str(AA_SVC_SRM "/srm.cfg/x", "not a file", 0644);
+    stage_package("v0\n", 1);
+    write_str(AA_SVC_REQUEST, "install auto\n", 0644);
+    check("usb refused, srm.cfg unreadable", aa_service_process() == AA_SVC_ERROR);
+    check("usb refused, srm.cfg unreadable: our guard kept", aa_svc_exists(AA_SVC_SRM "/libbimmerconnectlite_guard.so"));
+    check("usb refused, srm.cfg unreadable: staging removed", !aa_svc_exists(AA_SVC_DIR));
+    aa_svc_rm_rf(AA_SVC_OTHER_RT);
+    aa_svc_rm_rf(AA_SVC_SRM);
+
+    /* 1e. No srm.cfg at all next to our guard: nothing preloads it, so it goes */
+    write_str(AA_SVC_OTHER_GUARD, "valinet-guard", 0755);
+    write_str(AA_SVC_SRM "/libbimmerconnectlite_guard.so", "our-guard", 0755);
+    stage_package("v0\n", 1);
+    write_str(AA_SVC_REQUEST, "install auto\n", 0644);
+    check("usb refused, no srm.cfg", aa_service_process() == AA_SVC_ERROR);
+    check("usb refused, no srm.cfg: our guard removed", !aa_svc_exists(AA_SVC_SRM "/libbimmerconnectlite_guard.so"));
+    aa_svc_rm_rf(AA_SVC_OTHER_RT);
+    aa_svc_rm_rf(AA_SVC_SRM);
+
     /* 2. Fresh non-SRM install auto -> slot-a, bootstrap plugin already there */
     write_str(AA_SVC_PLUGIN "/libBimmerConnectLite.so", "boot-loader", 0755);
     write_str(AA_SVC_PLUGIN "/BimmerConnectLite.manifest", "boot-manifest", 0644);
