@@ -204,21 +204,10 @@ if test -e $P/web-server -o -e $P/ssh-server && test -f $S/web-server.sh; then
   echo 'web server: on'
 fi
 
-# optional passive MOST trace of the cluster graphics terminal (FBlock 0x82) right after the start, when the NBT creates
-# its drawing instances (touch $P/trace-most; writes $L/most-boot-82.txt, 4 minutes, observe only)
-if test -e $P/trace-most -a -x $R/nbt_knob; then
-  (cd $R; LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib ./nbt_knob --trace --filter 82 --seconds 240 --fifo /fs/ram3/nbt-trace-dummy.fifo > $L/most-boot-82.txt 2>&1 &)
-  echo 'most boot trace started'
-fi
 # iDrive graphics hang recorder (2026-11-26): snapshots every 20 s from the first NVRM wait on, see gpu-watch.sh. Wired
 # only: just with Logging on (session-logs), as it keeps a system log reader running for the whole drive
 if test -e $P/session-logs -a ! -e $P/gpu-watch.off -a -f $S/gpu-watch.sh; then
   sh $S/gpu-watch.sh </dev/null >/dev/null 2>&1 &
-fi
-# optional read-only observer for the cluster investigation (touch $P/trace-cluster; writes $L/cluster-trace.txt)
-if test -e $P/trace-cluster -a -f $P/cluster-trace.sh; then
-  sh $P/cluster-trace.sh 3600 </dev/null >/dev/null 2>&1 &
-  echo "cluster trace started pid=$!"
 fi
 # With Logging on (session-logs; wired only: not otherwise, as it looks at the state every 5 s for the whole drive and
 # scans the system log at each change): copies into $L whenever the public state changes (connecting, running,

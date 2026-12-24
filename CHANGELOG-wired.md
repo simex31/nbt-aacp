@@ -41,3 +41,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   recorder (`gpu-watch.sh`, a system log reader for the whole drive) and boot.sh's loop that looked at the session
   state every 5 s and, at each change, scanned the system log and copied logs to flash. With Logging off the logs stay
   in RAM, where the installer's "save logs" still takes them; after a sudden restart they are gone.
+- The installer payload no longer ships the read-only test tool `nbt_hmi_peek`, and boot.sh no longer has the
+  `trace-most` (nbt_knob's MOST trace at boot) and `trace-cluster` hooks. The tools stay in the repository for
+  development; nothing of them runs in the car.
