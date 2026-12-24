@@ -3,10 +3,10 @@ Usage: python installer/make_payload.py [version]
        python installer/make_payload.py [version] --built build/qnx-build-<time> [--pem-dir <folder>]
 version: as given; without it build_version() (user 2026-12-07): <date>-<commit>+CLEAN or +DIRTY.
 The payload contains binaries and the head-unit TLS identity; it is not committed (see .gitignore) but bundled into the
-release builds. Slots (user 2026-12-06): the files of one version (the real plugin libNbtAndroidAutoMain.so, its XML and
+release builds. Slots (user 2026-12-06): the files of one version (the real plugin libBimmerConnectLiteMain.so, its XML and
 texts, boot.sh and the programs) are in slot/ and have the target {slot}/<name>, which the installer puts into
-NbtAndroidAutoRT/slot-a or slot-b; plugin/ holds only the loader libNbtAndroidAuto.so and the manifest, the files of
-Plugins/NbtAndroidAuto; rt/ the files shared by both slots (CarPlay's car icon). Rebuild libNbtAndroidAuto.so in the QNX VM after any change to src/idrive/aa_entry_plugin.cpp first.
+BimmerConnectLiteRT/slot-a or slot-b; plugin/ holds only the loader libBimmerConnectLite.so and the manifest, the files of
+Plugins/BimmerConnectLite; rt/ the files shared by both slots (CarPlay's car icon). Rebuild libBimmerConnectLite.so in the QNX VM after any change to src/idrive/aa_entry_plugin.cpp first.
 --built takes the programs and plugin files from a scripts/build_all.py run instead of the developer's build folders,
 plus nbt_reset (Advanced > Reboot) and the optional SRM files (guard, hook, srm.cfg) for the USB/SSH installers;
 the PEM files (public NBT-AAD head-unit identity) then come from --pem-dir (default: slot/ of an existing payload, rt/
@@ -23,14 +23,14 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / 'installer' / 'payload'
-RT = '/var/opt/hmi/data/rw/NbtAndroidAutoRT'
-PLUGIN = '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto'
+RT = '/var/opt/hmi/data/rw/BimmerConnectLiteRT'
+PLUGIN = '/var/opt/hmi/data/rw/Plugins/BimmerConnectLite'
 SRM = '/var/opt/sys'
-SLOT = '{slot}'   # the installer's slot folder, NbtAndroidAutoRT/slot-a or slot-b
+SLOT = '{slot}'   # the installer's slot folder, BimmerConnectLiteRT/slot-a or slot-b
 SRM_CFG_TEXT = (
     '<SRM-config><BaseSpec><ConnectSinkRetry>3</ConnectSinkRetry></BaseSpec>'
     '<EnvSpec><EnvSpecEntry><Process>HmiMain3D</Process><Key>LD_PRELOAD</Key>'
-    '<Value>/var/opt/sys/libnbt_aa_guard.so</Value></EnvSpecEntry></EnvSpec>'
+    '<Value>/var/opt/sys/libbimmerconnectlite_guard.so</Value></EnvSpecEntry></EnvSpec>'
     '</SRM-config>\n'
 )
 ENTRY = REPO / 'build' / 'aa-entry-20261106'
@@ -49,17 +49,17 @@ FILES = [
     (REPO / 'scripts' / 'nbt-aa-restart.sh', 'slot/restart.sh', SLOT + '/restart.sh', '700'),
     (REPO / 'scripts' / 'nbt-gpu-watch.sh', 'slot/gpu-watch.sh', SLOT + '/gpu-watch.sh', '700'),
     (REPO / 'scripts' / 'nbt-a2i-shim.sh', 'slot/a2i-shim.sh', SLOT + '/a2i-shim.sh', '700'),
-    (ENTRY / 'NbtAndroidAuto' / 'libNbtAndroidAutoMain.so', 'slot/libNbtAndroidAutoMain.so',
-     SLOT + '/libNbtAndroidAutoMain.so', '755'),
-    (ENTRY / 'NbtAndroidAuto' / 'NbtAndroidAuto.xml', 'slot/NbtAndroidAuto.xml', SLOT + '/NbtAndroidAuto.xml', '644'),
-    (ENTRY / 'NbtAndroidAuto' / 'NbtAndroidAuto_ALL_Texts.zip', 'slot/NbtAndroidAuto_ALL_Texts.zip',
-     SLOT + '/NbtAndroidAuto_ALL_Texts.zip', '644'),
-    (ENTRY / 'NbtAndroidAuto' / 'NbtAndroidAuto_ALL_Images.zip', 'slot/NbtAndroidAuto_ALL_Images.zip',
-     SLOT + '/NbtAndroidAuto_ALL_Images.zip', '644'),
-    # Plugins/NbtAndroidAuto: the loader (src/idrive/aa_loader.c) and the manifest only
-    (ENTRY / 'NbtAndroidAuto' / 'libNbtAndroidAuto.so', 'plugin/libNbtAndroidAuto.so', PLUGIN + '/libNbtAndroidAuto.so', '755'),
-    (ENTRY / 'NbtAndroidAuto' / 'NbtAndroidAuto.manifest', 'plugin/NbtAndroidAuto.manifest',
-     PLUGIN + '/NbtAndroidAuto.manifest', '644'),
+    (ENTRY / 'BimmerConnectLite' / 'libBimmerConnectLiteMain.so', 'slot/libBimmerConnectLiteMain.so',
+     SLOT + '/libBimmerConnectLiteMain.so', '755'),
+    (ENTRY / 'BimmerConnectLite' / 'BimmerConnectLite.xml', 'slot/BimmerConnectLite.xml', SLOT + '/BimmerConnectLite.xml', '644'),
+    (ENTRY / 'BimmerConnectLite' / 'BimmerConnectLite_ALL_Texts.zip', 'slot/BimmerConnectLite_ALL_Texts.zip',
+     SLOT + '/BimmerConnectLite_ALL_Texts.zip', '644'),
+    (ENTRY / 'BimmerConnectLite' / 'BimmerConnectLite_ALL_Images.zip', 'slot/BimmerConnectLite_ALL_Images.zip',
+     SLOT + '/BimmerConnectLite_ALL_Images.zip', '644'),
+    # Plugins/BimmerConnectLite: the loader (src/idrive/aa_loader.c) and the manifest only
+    (ENTRY / 'BimmerConnectLite' / 'libBimmerConnectLite.so', 'plugin/libBimmerConnectLite.so', PLUGIN + '/libBimmerConnectLite.so', '755'),
+    (ENTRY / 'BimmerConnectLite' / 'BimmerConnectLite.manifest', 'plugin/BimmerConnectLite.manifest',
+     PLUGIN + '/BimmerConnectLite.manifest', '644'),
 ]
 
 
@@ -71,7 +71,7 @@ def built_files(built, pem_dir):
         leaf = Path(name).name
         if leaf.endswith('.pem'):
             source = pem_dir / leaf
-        elif leaf.startswith('NbtAndroidAuto'):   # the XML, the manifest, the texts and images
+        elif leaf.startswith('BimmerConnectLite'):   # the XML, the manifest, the texts and images
             source = resources / leaf
         elif leaf.endswith('.sh'):
             pass  # boot.sh, restart.sh, gpu-watch.sh: straight from scripts/
@@ -124,9 +124,9 @@ def main():
     else:
         files, pems = FILES, {}
         plugin_src = REPO / 'src' / 'idrive' / 'aa_entry_plugin.cpp'
-        plugin_bin = ENTRY / 'NbtAndroidAuto' / 'libNbtAndroidAutoMain.so'
+        plugin_bin = ENTRY / 'BimmerConnectLite' / 'libBimmerConnectLiteMain.so'
         if plugin_bin.stat().st_mtime < plugin_src.stat().st_mtime:
-            sys.exit('libNbtAndroidAutoMain.so is older than aa_entry_plugin.cpp: rebuild it in the QNX VM first.')
+            sys.exit('libBimmerConnectLiteMain.so is older than aa_entry_plugin.cpp: rebuild it in the QNX VM first.')
     if not args.decoder and args.built:
         args.decoder = args.built.resolve() / 'programs' / 'nbt_decoder'
         if not args.decoder.is_file():   # without it boot.sh starts no session (no decoder.mode, no nbt_carplay)
@@ -160,15 +160,15 @@ def main():
     # the guard and srm.cfg stay global in /var/opt/sys and are written only with the SRM checkbox (--srm).
     srm_src = (args.built.resolve() / 'programs') if args.built else (REPO / 'build' / 'final-srm-programs')
     srm_cfg = None
-    if (srm_src / 'libnbt_aa_guard.so').is_file() and (srm_src / 'libnbt_aa_hook.so').is_file():
+    if (srm_src / 'libbimmerconnectlite_guard.so').is_file() and (srm_src / 'libbimmerconnectlite_hook.so').is_file():
         srm_cfg = SRM_CFG_TEXT.encode('ascii')
         files = list(files) + [
-            (srm_src / 'libnbt_aa_hook.so', 'slot/libnbt_aa_hook.so', SLOT + '/libnbt_aa_hook.so', '755'),
-            (srm_src / 'libnbt_aa_guard.so', 'srm/libnbt_aa_guard.so', SRM + '/libnbt_aa_guard.so', '755'),
+            (srm_src / 'libbimmerconnectlite_hook.so', 'slot/libbimmerconnectlite_hook.so', SLOT + '/libbimmerconnectlite_hook.so', '755'),
+            (srm_src / 'libbimmerconnectlite_guard.so', 'srm/libbimmerconnectlite_guard.so', SRM + '/libbimmerconnectlite_guard.so', '755'),
             (None, 'srm/srm.cfg', SRM + '/srm.cfg', '644')]
         print('including SRM support:', srm_src)
     else:
-        print('leaving out SRM support: libnbt_aa_guard.so / libnbt_aa_hook.so not in', srm_src)
+        print('leaving out SRM support: libbimmerconnectlite_guard.so / libbimmerconnectlite_hook.so not in', srm_src)
     if OUT.exists():
         shutil.rmtree(OUT)
     entries = []

@@ -10,7 +10,7 @@ changed now and then.
 
 ## nbt_reset - System > Reboot
 
-System > **Reboot** -> "Reboot head unit now?" -> **Yes** (pages 33 / 34 of `src/idrive/NbtAndroidAuto.xml`, code in
+System > **Reboot** -> "Reboot head unit now?" -> **Yes** (pages 33 / 34 of `src/idrive/BimmerConnectLite.xml`, code in
 `src/idrive/aa_entry_plugin.cpp`), also About's "Reboot and use slot B" and the installer after an install. It sends
 UDS `11 01` (hardReset), the same request as Tool32's `STEUERGERAETE_RESET`. No HMI process is stopped.
 

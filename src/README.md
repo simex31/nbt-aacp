@@ -19,11 +19,11 @@ boot.sh (scripts/nbt-aa-boot.sh, started by the HMI plugin 15 s after the HMI)
  │             input.fifo ▶ key events ▶ phone
  │             navigation status ▶ nav.state
  └─ nbt_cluster ............... nav.state ▶ instrument cluster (MOST HUDTerminal): arrow, distance, street, shields
-libNbtAndroidAuto.so (loader) ▶ libNbtAndroidAutoMain.so (HMI plugin, slot A or B) ▶ page, settings, About, boot.sh
+libBimmerConnectLite.so (loader) ▶ libBimmerConnectLiteMain.so (HMI plugin, slot A or B) ▶ page, settings, About, boot.sh
 ```
 
-Runtime directory: `/fs/ram3/nbt-aa-native` (RAM). Installed package: `/var/opt/hmi/data/rw/NbtAndroidAutoRT` (the
-settings, and the slots `slot-a/` and `slot-b/`, each a complete version) and `/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto`
+Runtime directory: `/fs/ram3/nbt-aa-native` (RAM). Installed package: `/var/opt/hmi/data/rw/BimmerConnectLiteRT` (the
+settings, and the slots `slot-a/` and `slot-b/`, each a complete version) and `/var/opt/hmi/data/rw/Plugins/BimmerConnectLite`
 (the loader and the manifest).
 
 ## Programs and their sources
@@ -36,8 +36,8 @@ settings, and the slots `slot-a/` and `slot-b/`, each a complete version) and `/
 | `nbt_knob` | `android_auto/knob/nbt_knob.cpp` + `knob/ref/` | |
 | `nbt_decoder` | `android_auto/decoder/nbt_decoder.c` + FFmpeg 2.8.22 (`decoder/ffmpeg/`, `scripts/ffmpeg_qnx.py`, `scripts/build_qnx.py`) | Decoder mode (default, `decoder.off` = the old path). Background: [docs/DECODER.md](../docs/DECODER.md). |
 | `nbt_cluster` | `android_auto/knob/nbt_cluster.cpp` + `knob/ref/` | Background: [docs/CLUSTER-HUDTERMINAL.md](../docs/CLUSTER-HUDTERMINAL.md). |
-| `libNbtAndroidAutoMain.so` | `idrive/aa_entry_plugin.cpp`, `idrive/nbt_image_abi.hpp`, `idrive/NbtAndroidAuto.xml`, `idrive/make_aa_entry_resources.py` | The plugin, in a slot. Links against two libraries from the head unit (see DEVELOPMENT.md). |
-| `libNbtAndroidAuto.so` | `idrive/aa_loader.c`, `idrive/NbtAndroidAuto.manifest` | The loader iDrive loads: picks the slot, the USB stick, the broken mark; no library named. |
+| `libBimmerConnectLiteMain.so` | `idrive/aa_entry_plugin.cpp`, `idrive/nbt_image_abi.hpp`, `idrive/BimmerConnectLite.xml`, `idrive/make_aa_entry_resources.py` | The plugin, in a slot. Links against two libraries from the head unit (see DEVELOPMENT.md). |
+| `libBimmerConnectLite.so` | `idrive/aa_loader.c`, `idrive/BimmerConnectLite.manifest` | The loader iDrive loads: picks the slot, the USB stick, the broken mark; no library named. |
 
 `android_auto/knob/ref/` is the MOST/DSI client and iDrive controller decoder from NBT-AAD (PolyForm Noncommercial,
 notices kept in every file), adapted to this NBT.

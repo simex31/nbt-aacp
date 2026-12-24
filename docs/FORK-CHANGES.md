@@ -14,7 +14,7 @@ the old cable setup).
 split screen contents, or split screen off, get less testing.
 
 Most behaviour has an off switch: an environment variable read by `nbt_knob`, or a flag file in
-`/var/opt/hmi/data/rw/NbtAndroidAutoRT`. Defaults are as described. Commands for building and debugging:
+`/var/opt/hmi/data/rw/BimmerConnectLiteRT`. Defaults are as described. Commands for building and debugging:
 [WORKFLOW.md](WORKFLOW.md).
 
 ## Android Auto page (HMI plugin)
@@ -37,9 +37,9 @@ The plugin starts with iDrive, can bring Android Auto to the front from anywhere
 | BACK fallback | If iDrive's BACK still leaves the page, one show event brings Android Auto back (1 per s, 10 per minute) |
 | Hold screen | One inert hold screen instead of 8 nested ones |
 | Focus event limit (until 2026-12-06) | iDrive performs each focus event of an app at most 11 times per HMI start (HmiMain3D `CFocusEvent::perform`, "FocusEvent counter > 10"), which made it ignore the hold events until a reboot; it also logs that focus events are only for restoring the HMI, not for changing screens. The page XML had a pool of 500 focus events (200–699, all to the hold screen) and the plugin used each 10 times, then the next. Replaced by actionEvent 785 (above) |
-| Slots and the loader | 2026-12-06 (user): iDrive loads a small loader (`libNbtAndroidAuto.so`, `src/idrive/aa_loader.c`: C, no library named, 11 libc functions), which loads the real plugin (`libNbtAndroidAutoMain.so`) from slot A or B (`NbtAndroidAutoRT/slot-a`, `slot-b`: each a complete version, the programs and `boot.sh` included; settings shared). The slot file names the slot; a slot with the mark `unproven` is not started (set by the loader before loading, removed by the plugin after 2 minutes and by nbt_reset before our reboots; set by the installer while it writes a slot), the other one is, or nothing. Once per version (2026-12-11, user: a start cut short by the car going back to sleep took the slot away, the menu entry was gone): after its first 2 minutes the plugin leaves `proven` in the slot and the loader no longer sets the mark for it; the installer removes `proven` when it writes the slot. The manifest's XML / texts paths go through the loader's RAM link `/fs/ram3/nbt-aa-slot`. A USB stick with `disable_aacp.txt` at its root overrides everything: nothing is loaded while it is in (the file only looked for, nothing written). `boot.sh` checks `disabled` first, before the link for natp. Emulator 2026-12-06: slot A loaded, the fallback from a marked slot B, and the stick (iDrive ran on without our app) |
+| Slots and the loader | 2026-12-06 (user): iDrive loads a small loader (`libBimmerConnectLite.so`, `src/idrive/aa_loader.c`: C, no library named, 11 libc functions), which loads the real plugin (`libBimmerConnectLiteMain.so`) from slot A or B (`BimmerConnectLiteRT/slot-a`, `slot-b`: each a complete version, the programs and `boot.sh` included; settings shared). The slot file names the slot; a slot with the mark `unproven` is not started (set by the loader before loading, removed by the plugin after 2 minutes and by nbt_reset before our reboots; set by the installer while it writes a slot), the other one is, or nothing. Once per version (2026-12-11, user: a start cut short by the car going back to sleep took the slot away, the menu entry was gone): after its first 2 minutes the plugin leaves `proven` in the slot and the loader no longer sets the mark for it; the installer removes `proven` when it writes the slot. The manifest's XML / texts paths go through the loader's RAM link `/fs/ram3/nbt-aa-slot`. A USB stick with `disable_bimmerconnectlite.txt` at its root overrides everything: nothing is loaded while it is in (the file only looked for, nothing written). `boot.sh` checks `disabled` first, before the link for natp. Emulator 2026-12-06: slot A loaded, the fallback from a marked slot B, and the stick (iDrive ran on without our app) |
 | Stability notice | 2026-12-11 (user): during a new version's first 2 minutes (the check above) a red box at the bottom of the screen, over iDrive and over the phone's picture: "Checking new version for stability (m:ss)... Please do not turn off or reboot the system, lock the vehicle, or turn off the engine, if running!", counting down; then 10 s in green "Successfully validated...". The plugin writes `/fs/ram3/nbt-aa-notice`, `nbt_decoder` draws it (docs/DECODER.md "Stability notice"): into its subpicture, and over iDrive its window cut to the box (`setViewport`, from the NBT project's main-menu badge), on a car stream set up at boot by a black picture (native_service starts `nbt_decoder` after iDrive is ready, only during a check); its font is a file in the slot (`nbt_notice.font`), read only during a check. Emulator 2026-12-11: the box through the GL bridge's overlay (`scripts/emulator/notice_emu.c`). Not car-tested: docs/CAR_INPUTS.md `stability-notice` |
-| Settings > About | 2026-12-06 (user), shorter 2026-12-07: in grey "NBT AACP, CarPlay and Android Auto for BMW NBT", "© 2026 Valentin Radu. All rights reserved.", the link and "This is free software, non-commercial use only."; then each slot's version, "Slot A: 2026.12.07.17-b345a1ff+CLEAN (in use)", "(broken)" at the end for a marked one (the package version alone since 2026-12-07: the GitHub build's name, `+CLEAN` or `+DIRTY`; no install date) (free text, raDataModels: English only); one button, "Reboot and use slot B" (A when B is in use; page 53 asks; the slot file is written and that slot's mark cleared when the reboot starts), greyed out while that slot is empty |
+| Settings > About | 2026-12-06 (user), shorter 2026-12-07: in grey "BimmerConnect Lite, CarPlay and Android Auto for BMW NBT", "© 2026 Valentin Radu. All rights reserved.", the link and "This is free software, non-commercial use only."; then each slot's version, "Slot A: 2026.12.07.17-b345a1ff+CLEAN (in use)", "(broken)" at the end for a marked one (the package version alone since 2026-12-07: the GitHub build's name, `+CLEAN` or `+DIRTY`; no install date) (free text, raDataModels: English only); one button, "Reboot and use slot B" (A when B is in use; page 53 asks; the slot file is written and that slot's mark cleared when the reboot starts), greyed out while that slot is empty |
 | Night mode | "Color scheme" in Advanced (2026-12-06): Day / Night force it; Automatic follows the headlights (this NBT has no day/night car data): iDrive car data `controls.headlights` goes to `/fs/ram3/nbt-aa-headlights`, headlights on = night. Android Auto: its night mode (checked every second). CarPlay (new 2026-12-06): `setNightMode` on the event connection, when it is up and on every change, with the automatic UI / map appearance declared in `/info`, as ChairPlay does (not car-tested here; CAR-INPUT cp-night-mode) |
 
 ### Session stages (user 2026-12-07)
@@ -101,7 +101,7 @@ to it, leaving it pauses the phone, the rocker goes to the phone only on `f3`; c
 Entertainment coded have its row in Multimedia) brings the picture up (`NBT_AUX_OPENS_AA`). By default, both CarPlay
 and Android Auto mix navigation prompts on top of music on `f3` (smoothly ducking music to 25%), and use interrupting
 connection **`b8`** on `input_stereo_3` while another car source plays; ticking **Always mute audio when announcing
-navigation** (`prompts-mute`) routes prompts over `b8` on `f3` as well so music is muted instead. iDrive's AUX stays factory. The file `media-jack` in `/var/opt/hmi/data/rw/NbtAndroidAutoRT` brings
+navigation** (`prompts-mute`) routes prompts over `b8` on `f3` as well so music is muted instead. iDrive's AUX stays factory. The file `media-jack` in `/var/opt/hmi/data/rw/BimmerConnectLiteRT` brings
 back the cable setup (no media channel, the Android Auto source is AUX, choosing AUX opens Android Auto). Prompts
 while another source plays (radio, Bluetooth, AUX, none) go into `input_stereo_3` instead, and `nbt_knob` builds
 connection **`b8`** (the browser, interrupting) for them: the main source is muted while the prompt plays, then `b8` is
@@ -196,7 +196,7 @@ The phone's playing / paused state comes from the session: a small NBT-AAD core 
 - **USB reads:** a session's USB read waits 8 s instead of 2 s (the session's own 5 s silence rule decides), and
   failed transfers are logged as `AA_USB_IN/OUT_FAILED`.
 - **Phone keys:** the session lets the media keys 85, 87 and 88 through to the phone.
-- **Hardware decoding (opt-in):** the flag file `/var/opt/hmi/data/rw/NbtAndroidAutoRT/hwdecode` makes the decoder use
+- **Hardware decoding (opt-in):** the flag file `/var/opt/hmi/data/rw/BimmerConnectLiteRT/hwdecode` makes the decoder use
   `NmeCmdLine -wd 1` instead of software decoding, from the next session on. Off by default: on 2026-11-10 it gave
   seconds of delay.
 
@@ -222,7 +222,7 @@ The phone's playing / paused state comes from the session: a small NBT-AAD core 
   marks the slot.
 - The installer (2026-12-06): installs into a slot (default the one not running, `--slot a|b`, the window's Slot
   field), the mark first and the slot file last; removes files of an older version from the slot; swaps the loader
-  and the manifest in together (`NbtAndroidAutoRT/plugin.new`); the first install moves the old layout's programs out
+  and the manifest in together (`BimmerConnectLiteRT/plugin.new`); the first install moves the old layout's programs out
   of the package folder. `make_payload.py`: `slot/`, `plugin/`, `rt/`, manifest `layout: slots`.
 - `build_all.py` compiles with the QNX SDP 6.5.0 Windows toolchain in `local/QNX650` (`scripts/build_qnx.py`; no QNX
   VM any more, CI on a Windows runner); `--install` installs and reboots the car.
@@ -268,7 +268,7 @@ The head unit restarted on 2026-12-07 (a crash of the NVIDIA graphics driver, se
 ## iDrive pages (2026-12-04; the menu of 2026-11-27 before)
 
 A long BACK or "Open when connected" (ConnectedDrive -> **CarPlay / Android Auto** 2026-12-04 to 12-06, Multimedia before) opens the main page directly (user 2026-12-04: no menu page in between, so no flash of it): iDrive's TerminalUI page, always in full screen (one look for every status): the picture while a session runs, else the connection status ("Device connected" once a session's first picture has arrived; while the session is set up, its stage on two lines, English only, user 2026-12-07: see "Session stages" below) and under it "Press OPTION for CarPlay Settings." and "Hold BACK to go to previous screen in iDrive." (2026-12-06) (Android Auto / both, by the phone). OPTION there opens the settings. The page titles read **CarPlay** or **Android Auto** while such a phone is connected; the entry itself keeps its name (changed at run time, it broke start at boot). Settings are flag files in the package
-(`/var/opt/hmi/data/rw/NbtAndroidAutoRT`); `*` = applies after a reboot, everything else at once.
+(`/var/opt/hmi/data/rw/BimmerConnectLiteRT`); `*` = applies after a reboot, everything else at once.
 
 The names and places below are the menu's of before 2026-12-21. Since then it has one page per topic (Connections, Display,
 Sound, Interaction, Navigation, System: the [README](../README.md#settings) has every row), and these files are gone: `gate-on`,

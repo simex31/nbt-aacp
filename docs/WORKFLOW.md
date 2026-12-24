@@ -44,7 +44,7 @@ Undo the last patch before it is pushed: `git reset --hard HEAD~1`. Undo a pushe
 ## Logs on the car
 
 The logs live in RAM (`/fs/ram3`): a reboot clears them, so read them before rebooting. What survives a restart:
-- `/var/opt/hmi/data/rw/NbtAndroidAutoRT/logs` (this start) and `logs.prev` (the start before; the next start deletes
+- `/var/opt/hmi/data/rw/BimmerConnectLiteRT/logs` (this start) and `logs.prev` (the start before; the next start deletes
   it): copies taken whenever the service's state changes, and with System > Developer Options > Logging > Enable persistent logging the
   session programs' logs themselves (`carplay-N.log`, `nbt_decoder-N.log`, `capture-N.log`, ...) and native.log;
 - `/var/dump`: the head unit's own crash files (a crashed program's `.core`, `sloginfo_<program>.txt` = the whole
@@ -53,7 +53,7 @@ The logs live in RAM (`/fs/ram3`): a reboot clears them, so read them before reb
 %CAR% "ls -l /var/dump"
 ```
 ```
-%CAR% "cd /var/opt/hmi/data/rw/NbtAndroidAutoRT/logs.prev && for f in *; do echo === $f; cat $f; done" > prev.txt
+%CAR% "cd /var/opt/hmi/data/rw/BimmerConnectLiteRT/logs.prev && for f in *; do echo === $f; cat $f; done" > prev.txt
 ```
 
 | What | Command |
@@ -61,7 +61,7 @@ The logs live in RAM (`/fs/ram3`): a reboot clears them, so read them before reb
 | Service state and session number | `%CAR% "cat /fs/ram3/nbt-aa-state"` |
 | HMI plugin (page focus, show requests, parking assistant) | `%CAR% "tail -30 /fs/ram3/nbt-aa-plugin.log"` |
 | Controller, steering wheel, audio source | `%CAR% "tail -30 /fs/ram3/nbt-aa-native/knob.log"` |
-| Session logs, newest first (persistent logging: in `NbtAndroidAutoRT/logs`) | `%CAR% "ls -lt /fs/ram3/nbt-aa-native/capture-*.log"` |
+| Session logs, newest first (persistent logging: in `BimmerConnectLiteRT/logs`) | `%CAR% "ls -lt /fs/ram3/nbt-aa-native/capture-*.log"` |
 | How sessions ended | `%CAR% "grep -h -e AA_USB -e 'No data' -e 'closed socket' /fs/ram3/nbt-aa-native/capture-*.log"` |
 | System log | `%CAR% "sloginfo \| tail -40"` |
 
@@ -95,8 +95,8 @@ Off by default (software decoding). Applies from the next session: replug the ph
 
 | What | Command |
 | --- | --- |
-| Hardware decoder on | `%CAR% "touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/hwdecode"` |
-| Hardware decoder off | `%CAR% "rm -f /var/opt/hmi/data/rw/NbtAndroidAutoRT/hwdecode"` |
+| Hardware decoder on | `%CAR% "touch /var/opt/hmi/data/rw/BimmerConnectLiteRT/hwdecode"` |
+| Hardware decoder off | `%CAR% "rm -f /var/opt/hmi/data/rw/BimmerConnectLiteRT/hwdecode"` |
 | Which one runs | `%CAR% "grep -h 'decoder:' /fs/ram3/nbt-aa-native/decoder-*.log"` |
 
 ## Android Auto sound: USB or cable
@@ -105,14 +105,14 @@ By default the phone's sound comes over USB into the car (source `f3`, `f6` unti
 
 | What | Command |
 | --- | --- |
-| Cable (AUX) | `%CAR% "touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/media-jack"` |
-| USB (default) | `%CAR% "rm -f /var/opt/hmi/data/rw/NbtAndroidAutoRT/media-jack"` |
+| Cable (AUX) | `%CAR% "touch /var/opt/hmi/data/rw/BimmerConnectLiteRT/media-jack"` |
+| USB (default) | `%CAR% "rm -f /var/opt/hmi/data/rw/BimmerConnectLiteRT/media-jack"` |
 | What the session does with the sound | `%CAR% "grep -h AA_MEDIA_OUT /fs/ram3/nbt-aa-native/capture-*.log"` |
 
 Applies after **Restart service** (the service reads the file when it starts).
 
 Navigation prompts while another source plays (radio, ...) cut in over connection `b8`. To turn that off (prompts only
-on Android Auto's own source): `%CAR% "touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/prompts-off"`. What happened:
+on Android Auto's own source): `%CAR% "touch /var/opt/hmi/data/rw/BimmerConnectLiteRT/prompts-off"`. What happened:
 `%CAR% "grep -e Prompt -e 'build handle' -e 'remove handle' /fs/ram3/nbt-aa-native/knob.log"` and
 `%CAR% "grep -h -e prompt -e b8 /fs/ram3/nbt-aa-native/capture-*.log"`.
 

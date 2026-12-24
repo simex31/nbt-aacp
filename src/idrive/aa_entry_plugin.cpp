@@ -1,6 +1,6 @@
-// libNbtAndroidAutoMain.so - the "CarPlay / Android Auto" app (HMI plugin; its place in iDrive: the XML's
-// applicationType). Since 2026-12-06 (user) it is in a slot, NbtAndroidAutoRT/slot-a or slot-b, and loaded by the
-// loader libNbtAndroidAuto.so that iDrive loads (aa_loader.c: which slot, the "unproven" mark, the stick).
+// libBimmerConnectLiteMain.so - the "CarPlay / Android Auto" app (HMI plugin; its place in iDrive: the XML's
+// applicationType). Since 2026-12-06 (user) it is in a slot, BimmerConnectLiteRT/slot-a or slot-b, and loaded by the
+// loader libBimmerConnectLite.so that iDrive loads (aa_loader.c: which slot, the "unproven" mark, the stick).
 //
 // The picture is not drawn by this page: nbt_decoder shows the car's video window in front of the HMI. This plugin
 //   - the main page is the hold state 13 (user 2026-12-04: the entry and start at boot open it directly; the menu page
@@ -191,7 +191,7 @@ unsigned holdText(unsigned text) {
 // --- the pages (user 2026-12-04; the menu page 10 of 2026-11-27 and the status page 14 are gone; no menu entry since
 //   2026-12-06, applicationType CarSharing, application 16: ConnectedDrive left alone): a long BACK and "Bring session to front" open the hold
 //   state 13 (above). OPTION there: iDrive's option panel -> Settings, page 40. The menu (owner 2026-12-21; the
-//   texts are the owner's): one page per topic, the rows as NbtAndroidAuto.xml lists them, what each writes in
+//   texts are the owner's): one page per topic, the rows as BimmerConnectLite.xml lists them, what each writes in
 //   settings.hpp (kBoxes, kChoices) and devices.hpp:
 //     Connections (65): USB (70: the learned USB devices, a tick each = use it over USB; "Limit supplied power for
 //       connected device", carplay.500ma; Manage USB devices, 73: the marked ones are forgotten with OK; this build is
@@ -230,7 +230,7 @@ const char* const kSlotInfo="/fs/ram3/nbt-aa-slot-info";
 // had the focus when the HMI went down: created on its focus, removed 3 s after a lost focus (LastScreenClear: not if
 // the focus came back, and not within 15 s of a key / display change, i.e. switching off). At the next start the plugin
 // sends MENU (iDrive's main menu, the default page) once (StartMenu), unless our page has the focus by then.
-const char* const kLastOnAa="/var/opt/hmi/data/rw/NbtAndroidAutoRT/last-screen-aa";
+const char* const kLastOnAa="/var/opt/hmi/data/rw/BimmerConnectLiteRT/last-screen-aa";
 const unsigned kStartMenuDelayMs=10000;   // after create (car: create at ~12 s of uptime, CDS at +3 s)
 const char* const kSlotProven="proven";
 char g_slot=0;
@@ -308,7 +308,7 @@ enum { kTxtUseSlotA=150, kTxtUseSlotB=151, kTxtAskSlotA=152, kTxtAskSlotB=153 };
 char g_aboutSlot=0;     // the slot About's button offers: set at About's focus
 char g_pendingSlot=0;   // "Reboot and use slot B / A": set by page 53's focus, cleared by page 33's (plain Reboot)
 bool g_pendingUninstall=false;   // "Uninstall": set by page 45's focus, consumed by page 34's reboot focus
-// text ids in NbtAndroidAuto_ALL_Texts.zip (make_aa_entry_resources.py)
+// text ids in BimmerConnectLite_ALL_Texts.zip (make_aa_entry_resources.py)
 enum { kTxtConnectUsb=2, kTxtNoPhone=3, kTxtStarting=4, kTxtRunning=5, kTxtReplug=6, kTxtUnsupported=7,
        kTxtServiceDown=8, kTxtSeveral=9, kTxt169=11, kTxtWide=12, kTxt169On=16, kTxtWideOn=17,
        kTxtReboot=46,
@@ -425,7 +425,7 @@ void plog(const char* what,int a=0) {
                                       "CDS driving.keyPosition","show request dropped","show request held","show request (session"};
     for(unsigned k=0;k<sizeof kKeep/sizeof kKeep[0];++k){
         if(strncmp(what,kKeep[k],strlen(kKeep[k]))!=0)continue;
-        const char* const keep="/var/opt/hmi/data/rw/NbtAndroidAutoRT/lum.log";
+        const char* const keep="/var/opt/hmi/data/rw/BimmerConnectLiteRT/lum.log";
         struct stat st;
         int kf=O_WRONLY|O_CREAT|O_APPEND;
         if(stat(keep,&st)==0&&st.st_size>32768)kf=O_WRONLY|O_CREAT|O_TRUNC;
@@ -1773,7 +1773,7 @@ bool showTooEarly() {
     static long minUp=-1;
     if(minUp<0){
         minUp=40;
-        if(FILE* d=fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/decoder.showdelay","r")){
+        if(FILE* d=fopen("/var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.showdelay","r")){
             long v;
             if(fscanf(d,"%ld",&v)==1&&v>=0&&v<=300)minUp=v;
             fclose(d);
@@ -2244,8 +2244,8 @@ bool sysRunReset() { return runSlotProgram("nbt_reset","",kSysLog,kSysRc); }
 // Queue an uninstall for the boot service (src/srm/aa_service.h); written before nbt_reset, so the next start
 // removes the plugin, SRM support and this request before the plugin is loaded.
 bool queueUninstallRequest() {
-    const char* const dir="/var/opt/hmi/data/rw/NbtAndroidAutoUpdate";
-    const char* const path="/var/opt/hmi/data/rw/NbtAndroidAutoUpdate/request";
+    const char* const dir="/var/opt/hmi/data/rw/BimmerConnectLiteUpdate";
+    const char* const path="/var/opt/hmi/data/rw/BimmerConnectLiteUpdate/request";
     char tmp[160];
     (void)mkdir("/var/opt/hmi/data/rw",0755);
     (void)mkdir(dir,0755);
@@ -2943,7 +2943,7 @@ static void oeResolvePluginIdsLocked(){
                 const unsigned long nameStr=((unsigned long(*)(unsigned long))(*(unsigned int*)(appDescVt+12)))(appDesc);
                 char appName[64];
                 if(!oeReadHmiString(maps,nmaps,nameStr,appName,sizeof appName))continue;
-                if(!strstr(appName,"NbtAndroidAuto"))continue;
+                if(!strstr(appName,"BimmerConnectLite"))continue;
 
                 // CRemoteApplicationIds is at *(appDesc + g_oeRemIdsOff) (+152 newer NBT, +136 B13322A);
                 // its +g_oeStateMapOff (+128) BST maps remoteId -> global HmiId
@@ -3490,11 +3490,11 @@ static void lumHookSave(void* self,int a,unsigned key){
     // LUM_SAVE is running under our hook, so any stale fallback kLastOnAa marker is no longer needed.
     unlink(kLastOnAa);
     if(!ours){
-        unlink("/var/opt/hmi/data/rw/NbtAndroidAutoRT/lum-home");
+        unlink("/var/opt/hmi/data/rw/BimmerConnectLiteRT/lum-home");
         ((void(*)(void*,int,unsigned))g_lumOrigSave)(self,a,key);
         return;
     }
-    touch("/var/opt/hmi/data/rw/NbtAndroidAutoRT/lum-home");
+    touch("/var/opt/hmi/data/rw/BimmerConnectLiteRT/lum-home");
     volatile unsigned int* vp=(volatile unsigned int*)self;
     *vp=(unsigned int)(unsigned long)&g_lumVtForce[2];
     ((void(*)(void*,int,unsigned))g_lumOrigSave)(self,a,key);
@@ -4251,8 +4251,8 @@ static bmw::IPluginApp* createImpl(bmw::IDispatcher& d,const char* name,const bm
     unlink(kKeysHeld);
     plog("app start at create",app->start()?1:0);
     g_lastScreenClear.app=app;
-    if(access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/lum-home",F_OK)==0){   // iDrive stored home at switch-off (lumHookSave)
-        unlink("/var/opt/hmi/data/rw/NbtAndroidAutoRT/lum-home");
+    if(access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/lum-home",F_OK)==0){   // iDrive stored home at switch-off (lumHookSave)
+        unlink("/var/opt/hmi/data/rw/BimmerConnectLiteRT/lum-home");
         unlink(kLastOnAa);
         plog("start: iDrive stored home at switch-off (LUM), no start-up MENU",0);
     }
@@ -4315,5 +4315,5 @@ struct PluginAppInfo {
     void(*destroy)(bmw::IPluginApp*);
 };
 typedef char InfoSize[(sizeof(PluginAppInfo)==20)?1:-1];
-extern "C" { PluginAppInfo pluginAppInfo={1,0,"NbtAndroidAuto","NBT-Project",create,destroy}; }
+extern "C" { PluginAppInfo pluginAppInfo={1,0,"BimmerConnectLite","NBT-Project",create,destroy}; }
 #include "srm_direct.hpp"

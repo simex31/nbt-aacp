@@ -10,7 +10,7 @@
 #   sh /fs/ram3/nbt-aa-slot/a2i-shim.sh off      not linked from the next boot on (a2i-shim.off)
 #   sh /fs/ram3/nbt-aa-slot/a2i-shim.sh on       linked again from the next boot on
 # natp is never stopped here: stopping it resets the head unit (car 2026-12-01).
-P=/var/opt/hmi/data/rw/NbtAndroidAutoRT
+P=/var/opt/hmi/data/rw/BimmerConnectLiteRT
 L=/opt/speech/lib/liba2i_client.so
 case "$1" in
 status)

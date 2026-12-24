@@ -144,7 +144,7 @@ int g_gvSet[2][0x40][3];
 void gvForget(unsigned inst) { for (int t = 0; inst < 0x40 && t < 2; ++t) memset(g_gvSet[t][inst], 0, sizeof(g_gvSet[t][inst])); }
 const char* const kNav = "/fs/ram3/nbt-aa-native/nav.state";
 const char* const kAaState = "/fs/ram3/nbt-aa-state";
-const char* const kNavOff = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-nav-off";
+const char* const kNavOff = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/cluster-nav-off";
 // A plain 6WA's drawing (g_wide6wa), tried live in the car (owner 2026-12-19: the arrows too far left, over the car's own
 // sign column, and a little big; where the speed sign and the alert go), from nbt_remote's Cluster page:
 //   cluster-6wa-tune (kept, in the package folder), any of "dx=N dy=N scale=P" (the picture, ours or BMW's, in 0x09 /
@@ -157,7 +157,7 @@ const char* const kNavOff = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-nav-o
 //     "100 yd") street= lanes= ("1o,1h") speed= alert=, shown as they are; or "mode=colours": the 32 palette numbers as
 //     squares in the picture's area (paletteSquares), no texts. No file: the phone's guidance.
 // Both are read every 100 ms while the demo file says demo or manual, else every 2 s.
-const char* const kTuneFile = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-6wa-tune";
+const char* const kTuneFile = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/cluster-6wa-tune";
 const char* const kLayoutFile = "/fs/ram3/nbt-cluster-layout";
 const char* const kDemoFile = "/fs/ram3/nbt-cluster-demo";
 struct Tune6wa { double dx, dy, scale, signX, signY, signR, alertX, alertY, alertR; unsigned version; std::string text; };
@@ -240,19 +240,19 @@ void readDemo() {
     printf("[cluster] demo: %s\n", d.mode == 1 ? "our scenes" : d.mode == 2 ? "as the page sets it" : "off, the phone's guidance");
     g_demo = d;
 }
-const char* const kSpeedFlag = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/decoder.speedlimit";
+const char* const kSpeedFlag = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.speedlimit";
 // A 6WA whose HUD shows the cluster's own 05/06 (BainHAMMER's F34, mmsa-tech's F25 X3, discussions 67 / 69): with iDrive's
 // HUD navigation on, BMW draws its arrow there at HUD size (F34 trace: the cluster's arrow x 0.59, x 43..75, y 23..68).
 // hud-6wa-05 (set by hand, for HUD navigation kept on) draws the plain 6WA's picture there at the HUD's size (g_xf), by
 // its line S,CX,CY if any. Until 2026-12-21 our own arrows; BMW's shapes there are not car-tested.
-const char* const k6waHud05Flag = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud-6wa-05";
+const char* const k6waHud05Flag = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/hud-6wa-05";
 bool g_hud05 = false;
 // guidance-active (set by hand; BainHAMMER's F34 6WA + HUD with BMW's navigation off, discussion 69): the cluster
 // opens its guidance area, and the HUD's, only on NavStd's RG_GuidanceActive, 52/00 fkt 276 Status 01 to the cluster,
 // and closes them on 00. BMW's navigation sends it once at each change (01 at a route's start, 00 at its end); in his
 // car one 01 held across demo runs and iDrive's HUD setting till the 00. So 01 at our show, 00 at our hide unless
 // iDrive's navigation took over.
-const char* const kGuidanceFlag = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/guidance-active";
+const char* const kGuidanceFlag = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/guidance-active";
 bool g_guidanceSent = false;
 
 nbt::most::Client g_most;
@@ -286,7 +286,7 @@ void put16(std::vector<uint8_t>& b, int v) { b.push_back((uint8_t)((v >> 8) & 0x
 //         button -> cluster. Until that word is known: HUD once the terminal has answered, the cluster only when it is
 //         really gone (see kHudLostMs; until 2026-12-06 it followed the answers' timing and switched every few
 //         seconds). Default without the word: both.
-const char* const kHudFlag = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud.on";
+const char* const kHudFlag = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/hud.on";
 uint16_t g_hudDev = 0;                               // 0 = mirror off
 uint8_t g_hudInst = 2;
 bool g_hudBitmaps = false;

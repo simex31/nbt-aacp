@@ -70,8 +70,8 @@ except m.InstallError as exc:
     check(False, 'install: %s' % exc)
 check(unit.files.get(m.UPDATE_DIR + '/request') == b'install auto\n', 'install: auto slot marker written last')
 check(unit.files.get(m.UPDATE_DIR + '/slot/version', b'').strip() != b'', 'install: slot version staged')
-check(m.UPDATE_DIR + '/slot/libNbtAndroidAutoMain.so' in unit.files, 'install: plugin staged into slot tree')
-check(m.UPDATE_DIR + '/slot/libNbtAndroidAutoMain.so' in unit.files and
+check(m.UPDATE_DIR + '/slot/libBimmerConnectLiteMain.so' in unit.files, 'install: plugin staged into slot tree')
+check(m.UPDATE_DIR + '/slot/libBimmerConnectLiteMain.so' in unit.files and
       not any(k.startswith(m.RT_DIR + '/slot-a/') for k in unit.files),
       'install: service will do the slot swap, not the installer')
 for name, call in (('uninstall', lambda u: m.uninstall(u, lambda t: None)),
@@ -94,7 +94,7 @@ class NoGuard(StandIn):
 
     def __init__(self, loader):
         StandIn.__init__(self)
-        self.files[m.PLUGIN_DIR + '/libNbtAndroidAuto.so'] = loader
+        self.files[m.PLUGIN_DIR + '/libBimmerConnectLite.so'] = loader
 
     def execute(self, command, stdin, timeout, check):
         if command.startswith('test -f') and m.SRM_GUARD in command:
@@ -103,11 +103,11 @@ class NoGuard(StandIn):
         return StandIn.execute(self, command, stdin, timeout, check)
 
 
-unit = NoGuard(b'\x7fELF\0\0 /var/opt/hmi/data/rw/NbtAndroidAutoUpdate/request \0')
+unit = NoGuard(b'\x7fELF\0\0 /var/opt/hmi/data/rw/BimmerConnectLiteUpdate/request \0')
 m.uninstall(unit, lambda text: None)
 check(unit.files.get(m.UPDATE_DIR + '/request') == b'uninstall\n' and not any(c.startswith('rm -r') for c in unit.sent),
       'uninstall with a loader that has the boot service: queued, nothing removed here')
-unit = NoGuard(b'\x7fELF\0\0 /var/opt/hmi/data/rw/NbtAndroidAutoRT/slot \0')
+unit = NoGuard(b'\x7fELF\0\0 /var/opt/hmi/data/rw/BimmerConnectLiteRT/slot \0')
 try:
     m.uninstall(unit, lambda text: None)
     check(True, 'uninstall of an old package: every command passed the check (%d sent)' % len(unit.sent))
@@ -128,12 +128,12 @@ for path in (m.SRM_CFG, m.SRM_GUARD):
     check(path in unit.files, 'install srm: bootstrap written %s' % path)
     check(m.UPDATE_DIR + '/sys/' + path.rsplit('/', 1)[1] in unit.files,
           'install srm: staged %s' % path.rsplit('/', 1)[1])
-check(m.UPDATE_DIR + '/slot/libnbt_aa_hook.so' in unit.files, 'install srm: slot hook staged')
+check(m.UPDATE_DIR + '/slot/libbimmerconnectlite_hook.so' in unit.files, 'install srm: slot hook staged')
 unit = StandIn()
 m.install(unit, lambda text: None)
 check(not any(c.startswith("cat > '%s" % m.SRM_DIR) for c in unit.sent),
       'install without srm: no global SRM file written')
-check(m.UPDATE_DIR + '/slot/libnbt_aa_hook.so' in unit.files,
+check(m.UPDATE_DIR + '/slot/libbimmerconnectlite_hook.so' in unit.files,
       'install without srm: slot hook still staged in slot')
 
 # --- USB payload generation: staged tree, bootstrap, request last, SRM only with SRM
@@ -144,35 +144,35 @@ for slot, srm in (('a', False), ('b', True)):
         members = tar.getmembers()
         names = [member.name for member in members]
         request = tar.extractfile(members[-1]).read()
-    stage_prefix = '/opt/hmi/data/rw/NbtAndroidAutoUpdate/'
+    stage_prefix = '/opt/hmi/data/rw/BimmerConnectLiteUpdate/'
     check(members[-1].name.endswith(stage_prefix + 'request') and request == ('install %s\n' % slot).encode(),
           'USB %s/%s: request last = install %s' % (slot, srm, slot))
-    check(any(name.endswith(stage_prefix + 'slot/libNbtAndroidAutoMain.so') for name in names),
+    check(any(name.endswith(stage_prefix + 'slot/libBimmerConnectLiteMain.so') for name in names),
           'USB %s/%s: slot files staged' % (slot, srm))
-    check(any(name.endswith(stage_prefix + 'slot/libnbt_aa_hook.so') for name in names),
+    check(any(name.endswith(stage_prefix + 'slot/libbimmerconnectlite_hook.so') for name in names),
           'USB %s/%s: slot hook staged' % (slot, srm))
     sys_files = [name for name in names if '/opt/sys/' in name]
     staged_sys = [name for name in names if stage_prefix + 'sys/' in name]
     check(bool(staged_sys) == srm, 'USB %s/%s: staged SRM files only with SRM' % (slot, srm))
     direct_sys = [name for name in names if '/opt/sys/' in name and stage_prefix not in name]
     check(bool(direct_sys) == srm, 'USB %s/%s: SRM bootstrap only with SRM' % (slot, srm))
-    direct_loader = [name for name in names if '/Plugins/NbtAndroidAuto/' in name and stage_prefix not in name]
+    direct_loader = [name for name in names if '/Plugins/BimmerConnectLite/' in name and stage_prefix not in name]
     check(bool(direct_loader) == (not srm), 'USB %s/%s: loader bootstrap only without SRM' % (slot, srm))
 data = m.build_swip_update(manifest, 'auto', False)
 with tarfile.open(fileobj=io.BytesIO(data)) as tar:
     members = tar.getmembers()
     request = tar.extractfile(members[-1]).read()
     names = [member.name for member in members]
-check(members[-1].name.endswith('/NbtAndroidAutoUpdate/request') and request == b'install auto\n',
+check(members[-1].name.endswith('/BimmerConnectLiteUpdate/request') and request == b'install auto\n',
       'USB auto slot: request marker install auto')
-check(any(name.endswith('/NbtAndroidAutoUpdate/slot/libNbtAndroidAutoMain.so') for name in names),
+check(any(name.endswith('/BimmerConnectLiteUpdate/slot/libBimmerConnectLiteMain.so') for name in names),
       'USB auto slot: slot files are staged, not placed directly')
 data = m.build_swip_update(manifest, action='uninstall')
 with tarfile.open(fileobj=io.BytesIO(data)) as tar:
     members = tar.getmembers()
     names = [name for name in members]
     request = tar.extractfile(members[-1]).read()
-check(len(members) == 3 and members[-1].name.endswith('/NbtAndroidAutoUpdate/request') and request == b'uninstall\n',
+check(len(members) == 3 and members[-1].name.endswith('/BimmerConnectLiteUpdate/request') and request == b'uninstall\n',
       'USB uninstall: one request file')
 usb_dir = tempfile.mkdtemp()
 for action, slot, srm in (('install', None, False), ('install', 'b', True), ('uninstall', None, False)):
@@ -194,7 +194,7 @@ for command in ["rm -rf '%s/.'" % S, "rm -rf '%s/..'" % S, "rm -rf '%s/../..'" %
                 "rm -f '/opt/sys/bin/HmiMain3D'", 'cd /tmp && rm -f x', "rm -f '%s/'*.log" % S, 'rm -rf $R',
                 'slay natp', 'slay -f -Q -s TERM io-nme', "echo x > '/etc/passwd'",
                 "mv '%s/a' '/opt/sys/a'" % m.RT_DIR, "cd '%s' && rm -f '../Plugins'" % m.RT_DIR, 'rm -rf .',
-                "touch '/var/opt/hmi/data/rw/NbtAndroidAutoRTx'", "chmod 777 /", "mkdir -p '%s/../x'" % m.RT_DIR,
+                "touch '/var/opt/hmi/data/rw/BimmerConnectLiteRTx'", "chmod 777 /", "mkdir -p '%s/../x'" % m.RT_DIR,
                 "rm -rf '%s'" % m.SRM_DIR, "rm -f '%s/other'" % m.SRM_DIR,
                 "cat > '%s/other.tmp'" % m.SRM_DIR, "rm -f '%s/nbt-aa-slotx'" % '/fs/ram3',
                 "rm -rf '%sx'" % m.UPDATE_DIR]:

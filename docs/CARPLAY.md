@@ -18,7 +18,7 @@ With `nbt_carplay` installed (the installer ships it) and decoder mode on (the d
 CarPlay. The first time, the iPhone asks "Trust this computer?"; after that it connects by itself, also after a reboot
 of the car. Unplugging it ends the session; plugging it in again starts a new one.
 
-| File in `/var/opt/hmi/data/rw/NbtAndroidAutoRT` | Effect |
+| File in `/var/opt/hmi/data/rw/BimmerConnectLiteRT` | Effect |
 |---|---|
 | `carplay.off` | Apple devices are left to the car's own iPod / USB audio support, as before |
 | `carplay/` | The pairing with the iPhone (`pair-*`) and the car's AirPlay identity and paired iPhones (`airplay-*`). Deleting it makes the iPhone ask "Trust" again |
@@ -75,7 +75,7 @@ the AirPlay command `disableBluetooth {deviceID: its Bluetooth address}`. nbt_ca
 device configuration does when "Audio" is unticked (MOST trace 2026-11-27): FBlock 54 (Bluetooth, address 204C)
 inst 00 fkt C13 op StartResultAck `{handle, address (6 bytes), selection}`, selection 01 = Audio off, 03 = telephone
 and audio. The phone reconnects for a few seconds, its telephone too. When the file goes, Audio is on again at once.
-While Audio is off the address is kept in `NbtAndroidAutoRT/bt-audio-restore` (written only when nbt_knob turns it
+While Audio is off the address is kept in `BimmerConnectLiteRT/bt-audio-restore` (written only when nbt_knob turns it
 off, removed when it is on again). Left over at a start (the NBT went down during a session): Audio on at once; a
 CarPlay session that comes later turns it off again. A selection the phone already has is not answered (car
 2026-11-27), so once 204C has been heard, three unanswered requests count as done; before that Audio on is retried
@@ -93,7 +93,7 @@ bits that make no sense: `NBT_BT_SEL_ON`, as before. Each list and what was take
 Since 2026-12-04 the selection given back is the driver's own instead (user: after the CarPlay-only mode and a switch to
 "Maintain Bluetooth", the car no longer connected to the iPhone at a start, also after connecting it by hand; the list
 then said 01). Our changes reach iDrive's own settings, which iDrive saves when it goes to sleep, usually during a
-CarPlay session; our "Reboot" (a hard reset) saves nothing changed since the last sleep. `NbtAndroidAutoRT/bt-user`
+CarPlay session; our "Reboot" (a hard reset) saves nothing changed since the last sleep. `BimmerConnectLiteRT/bt-user`
 keeps the selection the driver chose in iDrive's device menu (the HMI's own C13 request, seen on 54/00), or 03 when
 nbt_knob first changes the phone and none was seen. At every start that selection is set again (CarPlay-only mode after
 1 min, "Maintain Bluetooth" after 20 s) unless a CarPlay session comes or a phone is the car's telephone by then; after

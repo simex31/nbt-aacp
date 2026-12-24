@@ -1,5 +1,5 @@
-"""Build the local NbtAndroidAuto plugin package (XML, manifest, text/image zips). Never installs anything.
-Usage: python make_aa_entry_resources.py <output-dir>   (libNbtAndroidAuto.so is built separately in the QNX VM)
+"""Build the local BimmerConnectLite plugin package (XML, manifest, text/image zips). Never installs anything.
+Usage: python make_aa_entry_resources.py <output-dir>   (libBimmerConnectLite.so is built separately in the QNX VM)
 Text ids 2..9 are the status lines (50..56, 230..: the settings pages; checkbox texts are in the XML) the plugin switches between (aa_entry_plugin.cpp kTxt*)."""
 from pathlib import Path
 import shutil
@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 source = Path(__file__).resolve().parent
 output = Path(sys.argv[1]).resolve()
 output.mkdir(parents=True, exist_ok=True)
-for name in ('NbtAndroidAuto.xml', 'NbtAndroidAuto.manifest'):
+for name in ('BimmerConnectLite.xml', 'BimmerConnectLite.manifest'):
     ET.parse(source / name)
     shutil.copyfile(source / name, output / name)
 # keep every line short: the page shows about 25 characters per line (car 2026-11-08)
@@ -85,7 +85,7 @@ GERMAN = {
     110: 'vorherigen iDrive-Bildschirm.',
     # About (Settings, user 2026-12-06)
     144: 'Info',
-    145: 'NBT AACP, CarPlay und Android Auto fuer BMW NBT',
+    145: 'BimmerConnect Lite, CarPlay und Android Auto fuer BMW NBT',
     146: '\u00a9 2026 Valentin Radu. Alle Rechte vorbehalten.',
     147: 'https://github.com/valinet/nbt-android-auto',
     148: 'Freie Software, nur nicht-kommerzielle Nutzung.',
@@ -99,7 +99,7 @@ GERMAN = {
     204: 'Koppelnavigation',
     205: 'Koppelnavigation neu anlernen',
     206: 'Koppelnavigation neu anlernen?',
-    # the menu of 2026-12-21 (owner): page titles, the rows that open a page, the grey lines (NbtAndroidAuto.xml's text
+    # the menu of 2026-12-21 (owner): page titles, the rows that open a page, the grey lines (BimmerConnectLite.xml's text
     # models 6000 ..; checkbox texts are in the XML, a value row's and its options' texts in settings.hpp)
     230: 'Verbindungen',
     231: 'Anzeige',
@@ -198,7 +198,7 @@ ENGLISH = {
     110: 'previous screen in iDrive.',
     # About (Settings, user 2026-12-06; 145..148 the user's words, 2026-12-07)
     144: 'About',
-    145: 'NBT AACP, CarPlay and Android Auto for BMW NBT',
+    145: 'BimmerConnect Lite, CarPlay and Android Auto for BMW NBT',
     146: '\u00a9 2026 Valentin Radu. All rights reserved.',
     147: 'https://github.com/valinet/nbt-android-auto',
     148: 'This is free software, non-commercial use only.',
@@ -270,11 +270,11 @@ for texts in (GERMAN, ENGLISH):
     for i in (67, 68, 69, 79, 109, 110):
         texts[i] = ' ' * HOLD_PAD + texts[i]
 languages = ['de', 'en-UK', 'en-US', 'es-US', 'es-ES', 'fr-FR', 'fr-CA', 'it', 'pt', 'ru']
-with zipfile.ZipFile(output / 'NbtAndroidAuto_ALL_Texts.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
+with zipfile.ZipFile(output / 'BimmerConnectLite_ALL_Texts.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
     for language in languages:
         texts = GERMAN if language == 'de' else ENGLISH
         body = '100000=' + language + '\n' + ''.join('%d=%s\n' % (k, v) for k, v in sorted(texts.items()))
         archive.writestr(language + '.txt', body)
-with zipfile.ZipFile(output / 'NbtAndroidAuto_ALL_Images.zip', 'w'):
+with zipfile.ZipFile(output / 'BimmerConnectLite_ALL_Images.zip', 'w'):
     pass
 print('Local package resources created:', output)

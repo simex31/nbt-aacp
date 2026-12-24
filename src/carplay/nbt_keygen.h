@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <sys/stat.h>
 
-#define KEYGEN_ROOT "pair-root-key.pem"          /* in the state directory, NbtAndroidAutoRT/carplay */
+#define KEYGEN_ROOT "pair-root-key.pem"          /* in the state directory, BimmerConnectLiteRT/carplay */
 #define KEYGEN_HOST "pair-host-key.pem"
 #define KEYGEN_PID "/fs/ram3/nbt-keygen.pid"     /* its process ID, while it runs */
 

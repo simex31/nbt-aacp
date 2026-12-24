@@ -2,8 +2,8 @@
 # Install an uploaded Android Auto update (files in /fs/ram3/aaupd/, sent with pscp) into the autostart package and the
 # HMI plugin. Each file: copy as .tmp, compare, rename. Run: plink ... "sh /fs/ram3/aaupd/install.sh"
 U=/fs/ram3/aaupd
-P=/var/opt/hmi/data/rw/NbtAndroidAutoRT
-D=/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto
+P=/var/opt/hmi/data/rw/BimmerConnectLiteRT
+D=/var/opt/hmi/data/rw/Plugins/BimmerConnectLite
 if test ! -d $P -o ! -d $D; then echo "package or plugin directory missing"; exit 2; fi
 ok=1
 put() {  # put SOURCE TARGET MODE
@@ -15,7 +15,7 @@ put oneplus_native $P/oneplus_native 700
 put nbt_knob $P/nbt_knob 700
 put nbt_hwvideo $P/nbt_hwvideo 700
 put decode_runner $P/decode_runner 700
-put libNbtAndroidAuto.so $D/libNbtAndroidAuto.so 755
+put libBimmerConnectLite.so $D/libBimmerConnectLite.so 755
 tr -d '\015' < $U/nbt-aa-boot.sh > $U/boot.sh && put boot.sh $P/boot.sh 700
 if test -e $U/res720; then touch $P/res720; echo 'res720 ON (phone sends 1280x720)'; fi
 if test -e $U/res480; then rm -f $P/res720; echo 'res720 OFF (800x480)'; fi

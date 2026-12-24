@@ -162,3 +162,13 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   window server's queue filled up, a hand-over blocked up to 77 ms and the popup jerked (valinet's car log). Its one
   conflict was the removed `display_sync` next to it; the change itself is as upstream. Upstream says host-tested, not
   tried in a car.
+- Renamed to BimmerConnect Lite, so it and valinet's nbt-aacp can both be installed on one head unit without sharing
+  anything on disk. On the car: the settings and slots folder `NbtAndroidAutoRT` is now `BimmerConnectLiteRT`, the
+  update folder `BimmerConnectLiteUpdate`, the iDrive plug-in `Plugins/BimmerConnectLite` (`libBimmerConnectLite.so`,
+  `libBimmerConnectLiteMain.so`, `BimmerConnectLite.xml`, its text and picture zips), the boot hook's libraries
+  `libbimmerconnectlite_guard.so` and `libbimmerconnectlite_hook.so`, and the USB stick file that turns it off
+  `disable_bimmerconnectlite.txt`. The installer is `BimmerConnectLite-Installer` and its window says BimmerConnect
+  Lite Installer. The name lives in `scripts/product.py`: `python3 scripts/product.py "New Name"` renames everything
+  again. Not renamed: the program names (nbt_carplay, nbt_decoder, ...), the files in RAM (`/fs/ram3/nbt-aa-*`), and
+  BMW's `srm.cfg` and `UPD12345.BIN`, whose names the head unit sets. A car that has the wired-only build under the
+  old name keeps it as a separate install: uninstall it with the installer it came with. Host tests unchanged.

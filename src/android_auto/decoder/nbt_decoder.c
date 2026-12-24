@@ -19,7 +19,7 @@
  *            if hardware decoding keeps failing later, the program writes decoder.hwfail into the current folder and
  *            ends (native_service then starts the next session without --hw)
  * Files: decoder.stale in the current folder (ms without a new picture before the window is hidden, default 5000,
- *   0 = never); in /var/opt/hmi/data/rw/NbtAndroidAutoRT: decoder.timeout (NV_NMSDK_TASK_TIMEOUT_MS, default 3000),
+ *   0 = never); in /var/opt/hmi/data/rw/BimmerConnectLiteRT: decoder.timeout (NV_NMSDK_TASK_TIMEOUT_MS, default 3000),
  *   decoder.repeat (ms without a new picture before the last one is handed to the car again, default 50, 0 = never).
  *
  * Threads
@@ -82,7 +82,7 @@
 #include "nbt_picture_stale.h"
 #include "nbt_decoder_shared.h"
 
-#define RT_DIR "/var/opt/hmi/data/rw/NbtAndroidAutoRT"
+#define RT_DIR "/var/opt/hmi/data/rw/BimmerConnectLiteRT"
 #define HIDDEN_FILE "/fs/ram3/nbt-aa-hidden"
 #define BEHIND_FILE "/fs/ram3/nbt-aa-behind"   /* the plugin's behind(): the picture behind iDrive's window */
 #define STATE_FILE "/fs/ram3/nbt-aa-state"

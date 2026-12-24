@@ -112,7 +112,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           # as "Without the app" in installer/README.md: script, requirements, README, payload/ (made by build_all.py)
-          name="NBT-AndroidAuto-Installer-$VERSION-python"
+          name="BimmerConnectLite-Installer-$VERSION-python"
           mkdir -p "release/$name"
           cp installer/nbt_aa_installer.py installer/requirements.txt installer/README.md "release/$name/"
           cp -r installer/payload "release/$name/payload"
@@ -123,17 +123,17 @@ jobs:
       - name: Windows installer
         shell: pwsh
         env:
-          NAME: NBT-AndroidAuto-Installer-${{ steps.version.outputs.version || format('{0}-{1}', github.run_number, steps.short.outputs.sha) }}.exe
+          NAME: BimmerConnectLite-Installer-${{ steps.version.outputs.version || format('{0}-{1}', github.run_number, steps.short.outputs.sha) }}.exe
         run: |
           python -m pip install --quiet pyinstaller "paramiko>=3.4,<4"
           ./installer/build_windows.ps1 -Python (Get-Command python).Source
           New-Item -ItemType Directory -Force windows-installer | Out-Null
-          Move-Item installer/dist/NBT-AndroidAuto-Installer.exe "windows-installer/$env:NAME"
+          Move-Item installer/dist/BimmerConnectLite-Installer.exe "windows-installer/$env:NAME"
 
       - name: Upload the Windows installer
         uses: actions/upload-artifact@v6
         with:
-          name: NBT-AndroidAuto-Installer-${{ github.run_number }}-${{ steps.short.outputs.sha }}
+          name: BimmerConnectLite-Installer-${{ github.run_number }}-${{ steps.short.outputs.sha }}
           path: windows-installer/*.exe
           if-no-files-found: error
 
@@ -158,7 +158,7 @@ jobs:
           {
             echo "Built from ${GITHUB_SHA::8} by run [#${GITHUB_RUN_NUMBER}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
             echo
-            echo "Install on Windows: run \`NBT-AndroidAuto-Installer-$VERSION.exe\`. Elsewhere: unpack \`NBT-AndroidAuto-Installer-$VERSION-python.zip\`, then \`pip3 install \"paramiko>=3.4,<4\"\` and \`python3 nbt_aa_installer.py\` (see its README)."
+            echo "Install on Windows: run \`BimmerConnectLite-Installer-$VERSION.exe\`. Elsewhere: unpack \`BimmerConnectLite-Installer-$VERSION-python.zip\`, then \`pip3 install \"paramiko>=3.4,<4\"\` and \`python3 nbt_aa_installer.py\` (see its README)."
             echo
             echo "Changes${previous:+ since $previous}:"
             echo

@@ -7,8 +7,8 @@ that the code at this commit can do on the head unit, from reading the sources (
 such code changes.
 
 Our places:
-- the package folder `/var/opt/hmi/data/rw/NbtAndroidAutoRT` (settings, slots, CarPlay pairing, logs);
-- the plugin folder `/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto` (the loader and its manifest);
+- the package folder `/var/opt/hmi/data/rw/BimmerConnectLiteRT` (settings, slots, CarPlay pairing, logs);
+- the plugin folder `/var/opt/hmi/data/rw/Plugins/BimmerConnectLite` (the loader and its manifest);
 - RAM: `/fs/ram3/nbt-*` and the runtime folder `/fs/ram3/nbt-aa-native` (gone at every restart).
 
 ## Deletes and moves

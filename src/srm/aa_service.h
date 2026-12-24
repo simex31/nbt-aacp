@@ -3,17 +3,17 @@
 /* Boot-time install/update/uninstall service shared by aa_guard.c (SRM) and aa_loader.c (normal).
  *
  * Installers never touch a slot, the plugin folder or the markers themselves. They put the new files under
- * /var/opt/hmi/data/rw/NbtAndroidAutoUpdate/{slot,plugin,rt,sys}/ and write .../request last:
+ * /var/opt/hmi/data/rw/BimmerConnectLiteUpdate/{slot,plugin,rt,sys}/ and write .../request last:
  *
  *     install a\n      or      install b\n
  *     uninstall\n
  *
  * aa_service_process() applies the request before the plugin is loaded:
  *   install: swaps the whole target slot directory (old version replaced; no old unproven/proven mark survives),
- *            swaps Plugins/NbtAndroidAuto, copies shared rt files into NbtAndroidAutoRT, global SRM files into
+ *            swaps Plugins/BimmerConnectLite, copies shared rt files into BimmerConnectLiteRT, global SRM files into
  *            /var/opt/sys, writes the slot file and removes the update directory. A proven/new slot then goes
  *            through the usual unproven -> 2-minute proof in the loader/guard/plugin.
- *   uninstall: removes srm.cfg first, then the guard/hook, the plugin folder, NbtAndroidAutoRT and the update dir.
+ *   uninstall: removes srm.cfg first, then the guard/hook, the plugin folder, BimmerConnectLiteRT and the update dir.
  * Return: AA_SVC_NONE (no request), AA_SVC_INSTALLED (continue starting the plugin), AA_SVC_UNINSTALLED or
  * AA_SVC_ERROR (do not load the plugin).
  */
@@ -28,16 +28,16 @@
 #include <unistd.h>
 
 #ifndef AA_SVC_DIR
-#define AA_SVC_DIR "/var/opt/hmi/data/rw/NbtAndroidAutoUpdate"
+#define AA_SVC_DIR "/var/opt/hmi/data/rw/BimmerConnectLiteUpdate"
 #endif
 #ifndef AA_SVC_REQUEST
 #define AA_SVC_REQUEST AA_SVC_DIR "/request"
 #endif
 #ifndef AA_SVC_RT
-#define AA_SVC_RT "/var/opt/hmi/data/rw/NbtAndroidAutoRT"
+#define AA_SVC_RT "/var/opt/hmi/data/rw/BimmerConnectLiteRT"
 #endif
 #ifndef AA_SVC_PLUGIN
-#define AA_SVC_PLUGIN "/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto"
+#define AA_SVC_PLUGIN "/var/opt/hmi/data/rw/Plugins/BimmerConnectLite"
 #endif
 #ifndef AA_SVC_PLUGINS_PARENT
 #define AA_SVC_PLUGINS_PARENT "/var/opt/hmi/data/rw/Plugins"
@@ -191,7 +191,7 @@ static int aa_svc_valid_slot(char slot)
 {
     char path[512];
     struct stat st;
-    if (snprintf(path, sizeof(path), "%s/slot-%c/libNbtAndroidAutoMain.so", AA_SVC_RT, slot) >= (int)sizeof(path)) return 0;
+    if (snprintf(path, sizeof(path), "%s/slot-%c/libBimmerConnectLiteMain.so", AA_SVC_RT, slot) >= (int)sizeof(path)) return 0;
     if (lstat(path, &st) != 0) return 0;
     if (snprintf(path, sizeof(path), "%s/slot-%c/unproven", AA_SVC_RT, slot) >= (int)sizeof(path)) return 0;
     return lstat(path, &st) != 0;
@@ -307,7 +307,7 @@ static int aa_svc_do_install(char slot)
 {
     char src[512], dst[512], slottext[3];
     int err = 0;
-    if (snprintf(src, sizeof(src), "%s/slot/libNbtAndroidAutoMain.so", AA_SVC_DIR) >= (int)sizeof(src) ||
+    if (snprintf(src, sizeof(src), "%s/slot/libBimmerConnectLiteMain.so", AA_SVC_DIR) >= (int)sizeof(src) ||
         !aa_svc_exists(src)) {
         (void)unlink(AA_SVC_REQUEST);
         return AA_SVC_ERROR;
@@ -334,13 +334,13 @@ static int aa_svc_do_install(char slot)
             /* Always place the guard before srm.cfg so srm.cfg never points at a missing preload library. */
             char gs[512], gd[512];
             struct stat gst;
-            if (snprintf(gs, sizeof(gs), "%s/libnbt_aa_guard.so", src) < (int)sizeof(gs) &&
-                snprintf(gd, sizeof(gd), "%s/libnbt_aa_guard.so", AA_SVC_SRM) < (int)sizeof(gd) &&
+            if (snprintf(gs, sizeof(gs), "%s/libbimmerconnectlite_guard.so", src) < (int)sizeof(gs) &&
+                snprintf(gd, sizeof(gd), "%s/libbimmerconnectlite_guard.so", AA_SVC_SRM) < (int)sizeof(gd) &&
                 lstat(gs, &gst) == 0 && !S_ISDIR(gst.st_mode)) {
                 if (aa_svc_move_file(gs, gd, gst.st_mode) != 0) err = 1;
             }
             if (!err && aa_svc_move_contents(src, AA_SVC_SRM) != 0) err = 1;
-            if (!err) (void)unlink(AA_SVC_SRM "/libnbt_aa_hook.so");   /* legacy global hook; now in the slot */
+            if (!err) (void)unlink(AA_SVC_SRM "/libbimmerconnectlite_hook.so");   /* legacy global hook; now in the slot */
         }
     }
     if (err) {
@@ -365,8 +365,8 @@ static int aa_svc_do_uninstall(void)
     (void)unlink(AA_SVC_SRM "/srm.cfg");
     /* Never delete the guard while srm.cfg is still present (ldqnx fatal preload error on next boot). */
     if (!aa_svc_exists(AA_SVC_SRM "/srm.cfg"))
-        (void)unlink(AA_SVC_SRM "/libnbt_aa_guard.so");
-    (void)unlink(AA_SVC_SRM "/libnbt_aa_hook.so");
+        (void)unlink(AA_SVC_SRM "/libbimmerconnectlite_guard.so");
+    (void)unlink(AA_SVC_SRM "/libbimmerconnectlite_hook.so");
     aa_svc_rm_rf(AA_SVC_PLUGIN);
     aa_svc_rm_rf(AA_SVC_RT);
     aa_svc_rm_rf(AA_SVC_DIR);

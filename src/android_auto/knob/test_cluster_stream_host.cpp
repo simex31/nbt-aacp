@@ -75,7 +75,7 @@ void put(const std::string& path, const std::string& content) {
 void drop(const std::string& path) { unlink(real(path.c_str()).c_str()); g_mtime.erase(path); }
 
 // ---- the script: what the files hold from which loop iteration on ----------------------------------------------------
-const char* const kPkg = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/";
+const char* const kPkg = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/";
 const char* const kNavFile = "/fs/ram3/nbt-aa-native/nav.state";
 const char* const kSpeedFile = "/fs/ram3/nbt-aa-speedlimit";
 struct Step { long at; std::string label, nav, speed, speedWord; bool keepNav, foreign, lights, stale; };

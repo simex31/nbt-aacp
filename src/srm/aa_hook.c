@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Valentin Radu
-/* libnbt_aa_hook.so: the bigger SRM hook, loaded by libnbt_aa_guard.so (src/srm/aa_guard.c).
+/* libbimmerconnectlite_hook.so: the bigger SRM hook, loaded by libbimmerconnectlite_guard.so (src/srm/aa_guard.c).
  *
  * srm.cfg puts only the tiny global guard into HmiMain3D's LD_PRELOAD through SRM's <EnvSpec>. The guard
  * checks disabled/stick and slot validity, marks a non-proven chosen slot unproven, writes /fs/ram3/nbt-aa-srm
- * and then dlopens this library from the chosen slot (slot-<x>/libnbt_aa_hook.so) and calls
- * nbt_aa_hook_start(slot, slot_dir). No checks already done by the guard are repeated here.
+ * and then dlopens this library from the chosen slot (slot-<x>/libbimmerconnectlite_hook.so) and calls
+ * bimmerconnectlite_hook_start(slot, slot_dir). No checks already done by the guard are repeated here.
  *
  * Two ways to get the plugin running without REMOTE_HMI / TERMINAL_UI in the head unit's coding (the current
  * plugin normally needs both, README):
@@ -16,7 +16,7 @@
  *      CVACoding::isCodingFeature is resolved via Itanium RTTI ("17CHmiVariantServer" -> getVariant tail-jump,
  *      with a call-site vote fallback using the resolved ids). Its first bytes are replaced by a jump to
  *      hook_isCodingFeature, which answers 1 for those four ids and forwards everything else to the original
- *      function. HmiMain3D then loads Plugins/NbtAndroidAuto, the loader and the real plugin as on a coded head
+ *      function. HmiMain3D then loads Plugins/BimmerConnectLite, the loader and the real plugin as on a coded head
  *      unit.
  *
  *   2. "direct" (default): the raw CAFD features stay as coded. Before main(), CHmiVariantServer::getVariant
@@ -24,13 +24,13 @@
  *      features that gate A4A and Remoting in CHmiMainProcess::init (resolved dynamically from
  *      CHmiMainProcess::init around "NULL != m_pA4AProcUnit" and cross-checked with CSpecialAppsHelper::allow via
  *      RTTI "18CSpecialAppsHelper"). CHmiMainProcess::init then creates and starts its A4A and Remoting proc units
- *      and scans Plugins/NbtAndroidAuto even with REMOTE_HMI / A4A_REMOTE_APPS off. The slot's RAM link
+ *      and scans Plugins/BimmerConnectLite even with REMOTE_HMI / A4A_REMOTE_APPS off. The slot's RAM link
  *      /fs/ram3/nbt-aa-slot and /fs/ram3/nbt-aa-slot-info are made as the loader makes them, the slot's
- *      libNbtAndroidAutoMain.so is loaded by this library and its nbt_aa_direct_attach() entry
+ *      libBimmerConnectLiteMain.so is loaded by this library and its nbt_aa_direct_attach() entry
  *      (aa_entry_plugin.cpp) starts the plugin's ManagedPluginApp itself (connector, create, activate).
  *
- * The mode is read from /var/opt/hmi/data/rw/NbtAndroidAutoRT/srm-mode ("1"/"coding" or "2"/"direct"); without
- * that file mode 2 is used. All findings and errors go to NbtAndroidAutoRT/logs/srm-hook.log (also
+ * The mode is read from /var/opt/hmi/data/rw/BimmerConnectLiteRT/srm-mode ("1"/"coding" or "2"/"direct"); without
+ * that file mode 2 is used. All findings and errors go to BimmerConnectLiteRT/logs/srm-hook.log (also
  * /fs/ram3/nbt-aa-srm-hook.log when the first cannot be opened).
  *
  * No HmiMain3D file on disk is changed: the overrides live in HmiMain3D's process memory only and end at the
@@ -55,7 +55,7 @@
 #include <sys/procfs.h>
 #endif
 
-#define RT "/var/opt/hmi/data/rw/NbtAndroidAutoRT/"
+#define RT "/var/opt/hmi/data/rw/BimmerConnectLiteRT/"
 #define SLOT_LINK "/fs/ram3/nbt-aa-slot"
 #define SLOT_INFO "/fs/ram3/nbt-aa-slot-info"
 #define LOG1 RT "logs/srm-hook.log"
@@ -113,7 +113,7 @@ static int read_small(const char *path, char *buf, int size)
     return n;
 }
 
-/* mode from NbtAndroidAutoRT/srm-mode: "1"/"coding" -> 1 (coding override), absent or "2"/"direct" -> 2 */
+/* mode from BimmerConnectLiteRT/srm-mode: "1"/"coding" -> 1 (coding override), absent or "2"/"direct" -> 2 */
 static int read_mode(void)
 {
     char buf[64];
@@ -875,7 +875,7 @@ static void *direct_worker(void *unused)
      * loader-lock deadlocks or running plugin constructors before libAppFramework/libCoreFramework init. */
     usleep(500000);
     hlog("direct: slot link and info written, polling for HmiMain3D plugin manager");
-    snprintf(path, sizeof(path), "%slibNbtAndroidAutoMain.so", g_slotDir);
+    snprintf(path, sizeof(path), "%slibBimmerConnectLiteMain.so", g_slotDir);
     lib = dlopen(path, RTLD_NOW | RTLD_LOCAL);
     if (!lib) {
         const char *e = dlerror();
@@ -925,8 +925,8 @@ static int start_direct(void)
 
 /* ---------------------------------------------------------------------------------------------------------------- */
 
-/* Called by libnbt_aa_guard.so after its disabled/stick/valid/slot and unproven checks. */
-int nbt_aa_hook_start(char slot, const char *slot_dir)
+/* Called by libbimmerconnectlite_guard.so after its disabled/stick/valid/slot and unproven checks. */
+int bimmerconnectlite_hook_start(char slot, const char *slot_dir)
 {
     int mode, n;
     if (slot != 'a' && slot != 'b') return 0;

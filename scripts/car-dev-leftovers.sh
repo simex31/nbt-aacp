@@ -24,7 +24,7 @@ case $MODE in
     # the parked items: shows anything the project wrote that is not part of the installer. Stock iDrive data
     # (persistence, logs) also shows up and is expected.
     for top in /var/opt /etc /root /home; do
-      test -d $top && find $top -type f -mtime -21 2>/dev/null | grep -v "^$PARK" | grep -v '^/var/opt/hmi/data/rw/NbtAndroidAutoRT/logs'
+      test -d $top && find $top -type f -mtime -21 2>/dev/null | grep -v "^$PARK" | grep -v '^/var/opt/hmi/data/rw/BimmerConnectLiteRT/logs'
     done
     ;;
   park)
@@ -37,7 +37,7 @@ case $MODE in
     done
     ;;
   restore)
-    # an item the installer has meanwhile re-created (NbtAndroidAutoRT, Plugins/NbtAndroidAuto) stays parked
+    # an item the installer has meanwhile re-created (BimmerConnectLiteRT, Plugins/BimmerConnectLite) stays parked
     for d in $PARK/Plugins/*; do
       test -e "$d" || continue
       if test -e $RW/Plugins/`basename $d`; then echo "kept parked (exists): $d"; else mv "$d" $RW/Plugins/ && echo "restored $d"; fi

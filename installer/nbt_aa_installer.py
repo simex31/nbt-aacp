@@ -8,15 +8,15 @@ computer. In USB mode the installer builds the SWIP tar from its bundled payload
 folder; the SWIP extractor on the head unit writes it to /var.
 
 What it changes on the head unit (and nothing else):
-  /var/opt/hmi/data/rw/NbtAndroidAutoRT/        settings, vid.dpi, logs/, snapshots/, the slot file, and the
+  /var/opt/hmi/data/rw/BimmerConnectLiteRT/        settings, vid.dpi, logs/, snapshots/, the slot file, and the
                                                 two slots slot-a/ and slot-b/: each a complete version (the real
                                                 plugin, its XML and texts, boot.sh, the programs, the certificates)
-  /var/opt/hmi/data/rw/Plugins/NbtAndroidAuto/  the loader libNbtAndroidAuto.so and the manifest: iDrive loads the
+  /var/opt/hmi/data/rw/Plugins/BimmerConnectLite/  the loader libBimmerConnectLite.so and the manifest: iDrive loads the
                                                 loader, which loads the plugin of a slot (src/idrive/aa_loader.c)
-Installs and uninstalls are staged under /var/opt/hmi/data/rw/NbtAndroidAutoUpdate/ with a request file
+Installs and uninstalls are staged under /var/opt/hmi/data/rw/BimmerConnectLiteUpdate/ with a request file
 (`install a|b` or `uninstall`), applied on the next start by the shared boot service (src/srm/aa_service.h):
-the SRM guard in SRM mode, or the normal loader libNbtAndroidAuto.so in coded mode. The service swaps the whole
-chosen slot (the other stays as fallback), swaps Plugins/NbtAndroidAuto, and moves shared files into place.
+the SRM guard in SRM mode, or the normal loader libBimmerConnectLite.so in coded mode. The service swaps the whole
+chosen slot (the other stays as fallback), swaps Plugins/BimmerConnectLite, and moves shared files into place.
 Uninstall is a request too: the service removes the SRM files, plugin folders and staging before the plugin loads.
 The slot's "unproven"/"proven" 2-minute proof then works as before. Every SSH file is written as <name>.tmp, read
 back and compared, and renamed; USB updates are written atomically with SHA-256 read-back.
@@ -53,10 +53,10 @@ try:
 except ImportError:  # shown nicely by the GUI / CLI below
     paramiko = None
 
-APP_NAME = 'NBT Android Auto Installer'
+APP_NAME = 'BimmerConnect Lite Installer'
 DEFAULT_HOST = '169.254.199.99'
-RT_DIR = '/var/opt/hmi/data/rw/NbtAndroidAutoRT'
-PLUGIN_DIR = '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto'
+RT_DIR = '/var/opt/hmi/data/rw/BimmerConnectLiteRT'
+PLUGIN_DIR = '/var/opt/hmi/data/rw/Plugins/BimmerConnectLite'
 SLOT_FILE = RT_DIR + '/slot'                    # "a" / "b": the slot the loader starts
 SLOT_INFO = '/fs/ram3/nbt-aa-slot-info'         # the loader, this boot: running=a|b|none|disabled
 SLOT_LINK = '/fs/ram3/nbt-aa-slot'              # the loader's link to the running slot
@@ -65,12 +65,12 @@ SLOT_MARK = 'unproven'
 SLOT_PROVEN = 'proven'                          # the plugin, after the slot's first 2 minutes: no mark from then on
 SRM_DIR = '/var/opt/sys'
 SRM_CFG = SRM_DIR + '/srm.cfg'
-SRM_GUARD = SRM_DIR + '/libnbt_aa_guard.so'
-SRM_FILES = (SRM_GUARD, SRM_CFG)                # global; the hook lives in each slot (slot-<x>/libnbt_aa_hook.so)
-SRM_HOOK_LEGACY = SRM_DIR + '/libnbt_aa_hook.so'  # old global location, removed if still present
+SRM_GUARD = SRM_DIR + '/libbimmerconnectlite_guard.so'
+SRM_FILES = (SRM_GUARD, SRM_CFG)                # global; the hook lives in each slot (slot-<x>/libbimmerconnectlite_hook.so)
+SRM_HOOK_LEGACY = SRM_DIR + '/libbimmerconnectlite_hook.so'  # old global location, removed if still present
 SRM_MARK = '/fs/ram3/nbt-aa-srm'                # the guard's marker of this boot, in RAM
 SRM_LOG = '/fs/ram3/nbt-aa-srm-hook.log'        # the hook's fallback log, in RAM
-UPDATE_DIR = '/var/opt/hmi/data/rw/NbtAndroidAutoUpdate'   # staged package + request for the boot service
+UPDATE_DIR = '/var/opt/hmi/data/rw/BimmerConnectLiteUpdate'   # staged package + request for the boot service
 USB_BIN = 'UPD12345.BIN'                        # BMW NBT Settings > Software update looks for UPD*.BIN
 USB_BIN_LEGACY = ('NBT_AACP.BIN', 'NBT_AACP_SRM.BIN', 'NBT_AACP_UNINSTALL.BIN')
 SWIP_PREFIX = 'SWIP_000014AF_002_255_077.xml'
@@ -309,8 +309,8 @@ T = {
     'srm': ('Mit SRM installieren (ohne REMOTE_HMI-Codierung)', 'Install with SRM (without REMOTE_HMI coding)'),
     'srm_none': ('Keine SRM-Dateien im Paket: Installer/Payload neu bauen.',
                  'No SRM files in this package: rebuild the installer/payload.'),
-    'srm_done': ('SRM-Dateien installiert (Slot-Hook, /var/opt/sys/libnbt_aa_guard.so, srm.cfg)',
-                 'SRM files installed (slot hook, /var/opt/sys/libnbt_aa_guard.so, srm.cfg)'),
+    'srm_done': ('SRM-Dateien installiert (Slot-Hook, /var/opt/sys/libbimmerconnectlite_guard.so, srm.cfg)',
+                 'SRM files installed (slot hook, /var/opt/sys/libbimmerconnectlite_guard.so, srm.cfg)'),
     'srm_removed': ('SRM-Dateien entfernt (falls vorhanden).',
                     'SRM files removed (if present).'),
     'method': ('Methode', 'Method'),
@@ -535,14 +535,14 @@ def bootstrap_entries(manifest, srm=False):
             raise InstallError(tr('srm_none'))
         return [(target, found[target]['mode'], found[target]['data']) for target in SRM_FILES]
     plugin = [e for e in manifest['files'] if e['target'].startswith(PLUGIN_DIR + '/')]
-    if not any(e['target'].endswith('/libNbtAndroidAuto.so') for e in plugin) or \
-       not any(e['target'].endswith('/NbtAndroidAuto.manifest') for e in plugin):
+    if not any(e['target'].endswith('/libBimmerConnectLite.so') for e in plugin) or \
+       not any(e['target'].endswith('/BimmerConnectLite.manifest') for e in plugin):
         raise InstallError('payload is missing the loader or its manifest')
     return [(e['target'], e['mode'], e['data']) for e in plugin]
 
 
 def build_swip_update(manifest, slot=None, srm=False, action='install'):
-    """The SWIP tar: staged files under NbtAndroidAutoUpdate, bootstrap files, request last."""
+    """The SWIP tar: staged files under BimmerConnectLiteUpdate, bootstrap files, request last."""
     root_under_var = UPDATE_DIR[len('/var/'):]
     entries = []
     if action == 'uninstall':
@@ -831,8 +831,8 @@ def write_files(nbt, log, entries, force):
 
 
 def install_plugin_folder(nbt, log, root, entries, force):
-    """Plugins/NbtAndroidAuto: the loader and the manifest, nothing else. Left alone when it holds exactly these with
-    the same content; else both are written into NbtAndroidAutoRT/plugin.new and swapped in with one command (two
+    """Plugins/BimmerConnectLite: the loader and the manifest, nothing else. Left alone when it holds exactly these with
+    the same content; else both are written into BimmerConnectLiteRT/plugin.new and swapped in with one command (two
     renames), so iDrive finds the old pair, no folder (it loads nothing) or the new pair, never one of each."""
     folder = root + PLUGIN_DIR
     names = sorted(e['path'].split('/')[-1] for e in entries)
@@ -915,7 +915,7 @@ def reads_requests(nbt, root=''):
     through here: the head unit's own tools are not the same everywhere (the emulator's image has no grep)."""
     if nbt.run("test -f '%s'" % (root + SRM_GUARD), check=False)[0] == 0:
         return True
-    code, data, _ = nbt.run("cat '%s/libNbtAndroidAuto.so'" % (root + PLUGIN_DIR), check=False)
+    code, data, _ = nbt.run("cat '%s/libBimmerConnectLite.so'" % (root + PLUGIN_DIR), check=False)
     return code == 0 and posixpath.basename(UPDATE_DIR).encode('ascii') in data
 
 
@@ -1512,7 +1512,7 @@ def main():
     parser.add_argument('--slot', type=str.lower, choices=['a', 'b', 'auto'],
                         help='install: slot A, B or auto (the one not in use/default)')
     parser.add_argument('--srm', action='store_true',
-                        help='install: also write the SRM support (/var/opt/sys/libnbt_aa_guard.so, srm.cfg; hook is in the slot)')
+                        help='install: also write the SRM support (/var/opt/sys/libbimmerconnectlite_guard.so, srm.cfg; hook is in the slot)')
     parser.add_argument('--drive',
                         help='USB method: target drive root (E:) or folder to receive the generated update file')
     parser.add_argument('--format', action='store_true',

@@ -41,7 +41,7 @@ NBT_IMPORT int mkfifo(const char *path, unsigned mode);
 #define INPUT_RETRY 70u        /* loops between attempts to make / open the FIFO: about 1 s */
 #define INPUT_DIR "/fs/ram3/nbt-aa-native"
 #define INPUT_FIFO INPUT_DIR "/input.fifo"
-#define RT_DIR "/var/opt/hmi/data/rw/NbtAndroidAutoRT"
+#define RT_DIR "/var/opt/hmi/data/rw/BimmerConnectLiteRT"
 #define Q_O_RDWR 2             /* QNX <fcntl.h> */
 #define Q_O_NONBLOCK 0200
 

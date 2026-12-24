@@ -1,13 +1,13 @@
 #!/bin/sh
 # Android Auto and CarPlay on the original NBT: start the service from the persistent package.
-# Started by the HMI plugin (libNbtAndroidAutoMain.so) as soon as the HMI created it, and again when the page is opened
+# Started by the HMI plugin (libBimmerConnectLiteMain.so) as soon as the HMI created it, and again when the page is opened
 # while the service is not running. The plugin runs the boot.sh of the slot it was loaded from (user 2026-12-06:
-# NbtAndroidAutoRT/slot-a or slot-b, each a complete version; the loader libNbtAndroidAuto.so picks one, see
+# BimmerConnectLiteRT/slot-a or slot-b, each a complete version; the loader libBimmerConnectLite.so picks one, see
 # src/idrive/aa_loader.c): the programs come from this script's own folder ($S), the settings from the package folder
-# ($P), shared by both slots. By hand: sh /var/opt/hmi/data/rw/NbtAndroidAutoRT/slot-a/boot.sh
+# ($P), shared by both slots. By hand: sh /var/opt/hmi/data/rw/BimmerConnectLiteRT/slot-a/boot.sh
 # Hardware video path (VideoApp, car-proven 2026-11-07), iDrive controller (nbt_knob), RAM only at runtime.
-# Disable everything: touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/disabled (the loader then loads no plugin either)
-P=/var/opt/hmi/data/rw/NbtAndroidAutoRT
+# Disable everything: touch /var/opt/hmi/data/rw/BimmerConnectLiteRT/disabled (the loader then loads no plugin either)
+P=/var/opt/hmi/data/rw/BimmerConnectLiteRT
 case $0 in */*) S=${0%/*} ;; *) S=. ;; esac
 R=/fs/ram3/nbt-aa-native
 LOG=/fs/ram3/nbt-aa-boot.log

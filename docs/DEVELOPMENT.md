@@ -74,12 +74,12 @@ mkdir local\hmi-libs
 ### `pem\`: the Android Auto identity
 
 The three files are in `payload/rt/` of an official release of the project this fork is based on, e.g.
-[NBT-AndroidAuto-Python-2026.11.28.zip](https://github.com/JayJay3071/nbt-android-auto/releases/download/v2026.11.28/NBT-AndroidAuto-Python-2026.11.28.zip)
+[BimmerConnectLite-Python-2026.11.28.zip](https://github.com/JayJay3071/nbt-android-auto/releases/download/v2026.11.28/BimmerConnectLite-Python-2026.11.28.zip)
 from [JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-android-auto/releases).
 
 1. Download it:
 ```
-curl -L -o local\jayjay.zip https://github.com/JayJay3071/nbt-android-auto/releases/download/v2026.11.28/NBT-AndroidAuto-Python-2026.11.28.zip
+curl -L -o local\jayjay.zip https://github.com/JayJay3071/nbt-android-auto/releases/download/v2026.11.28/BimmerConnectLite-Python-2026.11.28.zip
 ```
 2. Make the folder:
 ```
@@ -87,7 +87,7 @@ mkdir local\pem
 ```
 3. Take the three files out of it:
 ```
-tar -xf local\jayjay.zip -C local\pem --strip-components=3 NBT-AndroidAuto-Python-2026.11.28/payload/rt/cert.pem NBT-AndroidAuto-Python-2026.11.28/payload/rt/key.pem NBT-AndroidAuto-Python-2026.11.28/payload/rt/ca.pem
+tar -xf local\jayjay.zip -C local\pem --strip-components=3 BimmerConnectLite-Python-2026.11.28/payload/rt/cert.pem BimmerConnectLite-Python-2026.11.28/payload/rt/key.pem BimmerConnectLite-Python-2026.11.28/payload/rt/ca.pem
 ```
 
 ### `password.txt`: the car's SSH password
@@ -136,7 +136,7 @@ qcc -V4.4.2,gcc_ntox86 -O2 -Wall -Wextra src\hello_nbt.c -o hello_nbt
 `.github/workflows/build.yml` builds everything on each push on a GitHub-hosted Windows runner (not when a push only
 changes docs, Markdown or the issue and discussion templates; `installer/README.md` still counts) and uploads the
 programs, the plugin resources and the build log as an artifact (the run's page, "Artifacts"), and the Windows installer
-of that build as another, `NBT-AndroidAuto-Installer-<run>-<commit>` (GitHub packs it into a ZIP). The runner fills
+of that build as another, `BimmerConnectLite-Installer-<run>-<commit>` (GitHub packs it into a ZIP). The runner fills
 `local/` from one encrypted archive, `local.7z`, and runs `scripts/build_all.py`, as on a PC.
 
 `local.7z` holds the files of [The local folder](#the-local-folder) (not in the repository; at the top of the
@@ -161,7 +161,7 @@ Actions > Secrets):
 | `RES_7Z_PASSWORD` | its password |
 
 On the default branch the workflow also publishes a release `v<date>.<run number>-<first 8 characters of the commit>`:
-the Windows installer `NBT-AndroidAuto-Installer-<version>.exe` (one file, the payload inside; built with
+the Windows installer `BimmerConnectLite-Installer-<version>.exe` (one file, the payload inside; built with
 `installer/build_windows.ps1`), the Python installer (`nbt_aa_installer.py`, `requirements.txt`, its README and
 the `payload/` made by `installer/make_payload.py --built`) as one ZIP, and `SHA256SUMS.txt`. The description links every commit since the previous release of the workflow.
 GitHub adds the source archives to every release itself.
@@ -313,14 +313,14 @@ emulator runs no Connectivity (so `ENT_BTAS_IAP` does nothing there).
 - In the emulator, HmiMain3D's threads run at priority 12 and keep the CPU busy: a program started at the default 10
   gets no CPU after a moment. nbt_knob, the session loop and the shells that wait to start them or to copy the logs
   are started with `on -p 13` (at 10 those shells woke only after about 94 s).
-- The plugin goes in as the installer puts it (2026-12-06): the loader and the manifest in `Plugins/NbtAndroidAuto`,
-  the real plugin, its XML and texts in `NbtAndroidAutoRT/slot-a`, the slot file `a`. `NBT_EMULATOR_SETUP` (shell
+- The plugin goes in as the installer puts it (2026-12-06): the loader and the manifest in `Plugins/BimmerConnectLite`,
+  the real plugin, its XML and texts in `BimmerConnectLiteRT/slot-a`, the slot file `a`. `NBT_EMULATOR_SETUP` (shell
   commands, run right after that) sets up other cases. Emulator 2026-12-06: the loader loaded slot A; About showed the
   slots; "Reboot and use slot A" wrote the slot file; with slot B selected
-  and marked, A started and About said so; with a stick file (`/fs/usb0` linked to a folder) `disable_aacp.txt` no
+  and marked, A started and About said so; with a stick file (`/fs/usb0` linked to a folder) `disable_bimmerconnectlite.txt` no
   plugin was loaded and iDrive ran on normally (its menus, Telephone):
 ```
-set NBT_EMULATOR_SETUP=/boot/bin/cp -r /var/opt/hmi/data/rw/NbtAndroidAutoRT/slot-a /var/opt/hmi/data/rw/NbtAndroidAutoRT/slot-b; echo x > /var/opt/hmi/data/rw/NbtAndroidAutoRT/slot-b/unproven; echo b > /var/opt/hmi/data/rw/NbtAndroidAutoRT/slot;
+set NBT_EMULATOR_SETUP=/boot/bin/cp -r /var/opt/hmi/data/rw/BimmerConnectLiteRT/slot-a /var/opt/hmi/data/rw/BimmerConnectLiteRT/slot-b; echo x > /var/opt/hmi/data/rw/BimmerConnectLiteRT/slot-b/unproven; echo b > /var/opt/hmi/data/rw/BimmerConnectLiteRT/slot;
 ```
 - The head unit's own diagnostic server (`NbtDiagHuHighApp`, port 6801), which nbt_reset (System > Reboot) talks
   to, does not run in the emulator. `scripts/emulator/fake_diag.c` plays it: a reset that is answered but not done.
@@ -350,11 +350,11 @@ What `build_all.py` puts together and `scripts/build_qnx.py` compiles:
 | `accessory_window` | C, no optimisation (as shipped) |
 | `nbt_knob`, `nbt_cluster` | C++ `-O1`, with the MOST/DSI client from `knob/ref/` |
 | `nbt_keygen` | C, `-O2` + Mbed TLS's crypto, with its own copies of `bignum.c` and `bignum_core.c` (`scripts/mbedtls_fast_primes.py`); every other program has the unchanged ones |
-| `libNbtAndroidAutoMain.so` | the iDrive plugin (in a slot): C++ shared library without exceptions/RTTI, linked against the two HMI libraries |
-| `libNbtAndroidAuto.so` | the loader iDrive loads (`src/idrive/aa_loader.c`): C, `-nostdlib`, no library named; `build_qnx.py` stops if it names one or imports more than `LOADER_IMPORTS` from the libc iDrive runs on |
+| `libBimmerConnectLiteMain.so` | the iDrive plugin (in a slot): C++ shared library without exceptions/RTTI, linked against the two HMI libraries |
+| `libBimmerConnectLite.so` | the loader iDrive loads (`src/idrive/aa_loader.c`): C, `-nostdlib`, no library named; `build_qnx.py` stops if it names one or imports more than `LOADER_IMPORTS` from the libc iDrive runs on |
 
 **Verified on 2026-11-11** against installer 2026.11.10.2: `native_service`, `decode_runner`, `fifo_http`,
-`accessory_window`, `nbt_knob`, `nbt_cluster` and `libNbtAndroidAuto.so` are byte-identical, `oneplus_native` is
+`accessory_window`, `nbt_knob`, `nbt_cluster` and `libBimmerConnectLite.so` are byte-identical, `oneplus_native` is
 identical apart from the symbol table (file names). `nbt_hwvideo` differs on purpose: the source has one more
 read-only diagnostic option (`--registry-all`, 2026-11-08) than the shipped program.
 
@@ -379,7 +379,7 @@ the offline TLS and protocol tests (simulated phone) in the VM.
 Some 6WA cars (an F15 and an F11 with the colour windscreen HUD, an F10 2012 in the cluster itself) draw from other MOST
 areas than the standard 6WA cluster (`docs/CLUSTER-GUIDANCE.md`). For a manual test, use `nbt_cluster --f15-hud --demo --seconds 20`
 with the normal cluster process stopped. In the car the cluster is asked at the start and the layout
-chosen by its answer; `touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-f15-hud` forces it: boot.sh then starts nbt_cluster with `--f15-hud` from the next
+chosen by its answer; `touch /var/opt/hmi/data/rw/BimmerConnectLiteRT/cluster-f15-hud` forces it: boot.sh then starts nbt_cluster with `--f15-hud` from the next
 reboot. 6WA / 6WB is still detected (or set with `cluster-6wa` / `cluster-6wb`); the layout is used on a 6WA only.
 
 ## Working on the car

@@ -22,7 +22,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define NBT_DEV_DIR "/var/opt/hmi/data/rw/NbtAndroidAutoRT"
+#define NBT_DEV_DIR "/var/opt/hmi/data/rw/BimmerConnectLiteRT"
 #define NBT_USB_DIR NBT_DEV_DIR "/usb"
 #define NBT_USB_ID_MAX 64
 #define NBT_NAME_MAX 64

@@ -810,7 +810,7 @@ const char* const kInputFifo = "/fs/ram3/nbt-aa-native/input.fifo";
 // '{"headlights":N}'; 0 = day, anything else = night. Returns 1 night, 0 day, -1 unknown (Automatic without the
 // headlights' value, or an error answer: keep what the phone has). Checked once a second, so a change applies at once.
 const char* const kHeadlightsFile = "/fs/ram3/nbt-aa-headlights";
-const char* const kColorSchemeFile = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/color-scheme";
+const char* const kColorSchemeFile = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/color-scheme";
 int car_night()
 {
     char b[96];

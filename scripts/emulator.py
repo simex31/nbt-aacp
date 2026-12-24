@@ -5,15 +5,15 @@ modules/BMW-NBT-Emulator, checked out, its image fetched and our patches/emulato
 The emulator boots the original NBT firmware image in QEMU, with nothing on disk and no network, so nothing can be
 installed into it the usual way. Instead this builds a copy of its native-profile image with the plugin inside:
 
-  - the plugin's six files go into the image under /boot/aa/NbtAndroidAuto: the loader and the manifest
+  - the plugin's six files go into the image under /boot/aa/BimmerConnectLite: the loader and the manifest
     (installer/payload/plugin/), the real plugin, its XML and its texts and images (installer/payload/slot/);
   - the startup script copies them as the installer does on the car, right before HmiMain3D starts (its RAM disk):
-    the loader and the manifest to /var/opt/hmi/data/rw/Plugins/NbtAndroidAuto, the others to slot a
-    (NbtAndroidAutoRT/slot-a, with the payload's version in its version file; the slot file says a), and creates
+    the loader and the manifest to /var/opt/hmi/data/rw/Plugins/BimmerConnectLite, the others to slot a
+    (BimmerConnectLiteRT/slot-a, with the payload's version in its version file; the slot file says a), and creates
     /fs/ram3;
   - NBT_EMULATOR_SETUP (environment): shell commands run right after that, to test the slots (a second slot, a mark,
-    the slot file) and the stick (/fs/usb0/disable_aacp.txt), e.g.
-      /boot/bin/cp -r /var/opt/hmi/data/rw/NbtAndroidAutoRT/slot-a /var/opt/hmi/data/rw/NbtAndroidAutoRT/slot-b;
+    the slot file) and the stick (/fs/usb0/disable_bimmerconnectlite.txt), e.g.
+      /boot/bin/cp -r /var/opt/hmi/data/rw/BimmerConnectLiteRT/slot-a /var/opt/hmi/data/rw/BimmerConnectLiteRT/slot-b;
   - the plugin's log (/fs/ram3/nbt-aa-plugin.log) is a link to the serial port: each line is in the run's
     serial_com1.log as the plugin writes it (emulator 2026-12-07; the plugin opens the file for each line);
   - 45 s after the HMI start it copies /fs/ram3's listing, the slot info and the HMI's trace file into
@@ -46,7 +46,7 @@ The emulator plays the car's parts our programs talk to (user 2026-12-06: emulat
     (default: the emulated phone's);
   - iDrive's own trace (HmiMain3D's OTF output, filtered by the emulator's libnbt_otf_quiet.so) unfiltered
     (libnbt_otf_platform_debug.so, also in its image), copied into serial_com1.log again 260 s after the HMI start.
-  - made-up devices for the Connections pages (devices_script: NbtAndroidAutoRT/usb/<id> and the ticked ones'
+  - made-up devices for the Connections pages (devices_script: BimmerConnectLiteRT/usb/<id> and the ticked ones'
     .on files; wired only, no Bluetooth phone list), listed in serial_com1.log after NBT_EMULATOR_DEVICES; NBT_EMULATOR_DEVICES=none: none;
   - NBT_EMULATOR_FEED=<script>: scripted guidance for nbt_cluster (scripts/emulator/nav_feed.c: nav.state and the
     speed sign's files step by step, the cluster's drawing after each step in serial_com1.log), instead of nav_emu;
@@ -86,14 +86,14 @@ from pathlib import Path
 NATIVE_IFS = "work/bridge-v2/ifs/walthread_keyboard_dma_v2_native.ifs"
 RUNNER = "work/graphics-port/hmi-runner"
 # the plugin's files in the payload (installer/payload/<folder>/<name>), as the installer places them: the loader and
-# the manifest in Plugins/NbtAndroidAuto, the rest in a slot (user 2026-12-06)
-PLUGIN_FILES = ("libNbtAndroidAuto.so", "NbtAndroidAuto.manifest")
-SLOT_FILES = ("libNbtAndroidAutoMain.so", "NbtAndroidAuto.xml", "NbtAndroidAuto_ALL_Texts.zip",
-              "NbtAndroidAuto_ALL_Images.zip")
+# the manifest in Plugins/BimmerConnectLite, the rest in a slot (user 2026-12-06)
+PLUGIN_FILES = ("libBimmerConnectLite.so", "BimmerConnectLite.manifest")
+SLOT_FILES = ("libBimmerConnectLiteMain.so", "BimmerConnectLite.xml", "BimmerConnectLite_ALL_Texts.zip",
+              "BimmerConnectLite_ALL_Images.zip")
 FILES = tuple(("slot", name) for name in SLOT_FILES) + tuple(("plugin", name) for name in PLUGIN_FILES)
-IMAGE_DIR = "/boot/aa/NbtAndroidAuto"
-PLUGIN_DIR = "/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto"
-RT_DIR = "/var/opt/hmi/data/rw/NbtAndroidAutoRT"
+IMAGE_DIR = "/boot/aa/BimmerConnectLite"
+PLUGIN_DIR = "/var/opt/hmi/data/rw/Plugins/BimmerConnectLite"
+RT_DIR = "/var/opt/hmi/data/rw/BimmerConnectLiteRT"
 ANCHOR = b"echo HMI_ORIGINAL_RUN_TEST;"   # in the startup-script record that starts HmiMain3D
 ROOT = Path(__file__).resolve().parent.parent
 BRIDGE = "work/bridge-v2"
@@ -168,13 +168,13 @@ def emulated_steps():
         return EMULATED_STEPS["carplay"] + EMULATED_STEPS["android"]
     return EMULATED_STEPS.get(which, [])
 HMI_TRACE = (b"/boot/lib/libnbt_otf_quiet.so", b"/boot/lib/libnbt_otf_platform_debug.so")   # preload swapped
-# deploy(hook=...): libnbt_aa_guard.so (src/srm) first in HmiMain3D's preload list, libnbt_aa_hook.so where the guard
+# deploy(hook=...): libbimmerconnectlite_guard.so (src/srm) first in HmiMain3D's preload list, libbimmerconnectlite_hook.so where the guard
 # loads it from. The car's srm does the preload with its EnvSpec; the emulator runs no srm, so this tests the guard, the
 # hook and the plugin's start through them, not srm or the update.
 HMI_PRELOAD = b"LD_PRELOAD=/boot/lib/libnbt_offline_syset.so:"
-GUARD_LIB = "boot/aa/libnbt_aa_guard.so"
-HOOK_LIB = "boot/aa/libnbt_aa_hook.so"
-HOOK_DIR = RT_DIR + "/slot-a"   # aa_guard.c loads libnbt_aa_hook.so from the chosen slot folder
+GUARD_LIB = "boot/aa/libbimmerconnectlite_guard.so"
+HOOK_LIB = "boot/aa/libbimmerconnectlite_hook.so"
+HOOK_DIR = RT_DIR + "/slot-a"   # aa_guard.c loads libbimmerconnectlite_hook.so from the chosen slot folder
 HOOK = False
 DSI_LIB = "/boot/lib/libsys_dsi_colibry.so.3"   # the emulator's DSI library (the car's is in /opt/sys/lib)
 # the C++ runtime nbt_knob's MOST client needs: the car has it, the emulator's image only libcpp-ne.so.4 (emulator
@@ -338,7 +338,7 @@ NET_PROGRAMS = ("route_emu", "nav_emu", "nav_feed")
 # ("[feed] scene ..."), with any emulated phone, and no nav_emu then
 FEED = os.environ.get("NBT_EMULATOR_FEED", "").strip()
 FEED_FILE = "nav-feed.txt"                # in TFTP_DIR
-# made-up devices for the Connections pages (wave 1 contract: NbtAndroidAutoRT/usb/<id>, usb/<id>.on; wired only, so
+# made-up devices for the Connections pages (wave 1 contract: BimmerConnectLiteRT/usb/<id>, usb/<id>.on; wired only, so
 # no Bluetooth list), created at every boot: a ticked and an unticked one of each kind, a long serial, a device without
 # name or serial. NBT_EMULATOR_DEVICES=none: no devices
 DEVICES_SCRIPT = "/boot/aa/emu-devices.sh"
@@ -907,9 +907,9 @@ def deploy(emulator, payload, folder, phone=None, overlay=True, coding=None, cha
     EMULATED_PHONE); overlay: the stability notice over iDrive's frame (the GL bridge's overlay, nbt_decoder); coding:
     ["NAME=VALUE", ...] changed in the emulator's coding for this run (write_coding); chairplay_at: ChairPlay on
     another PC (chairplay()); headless: no window (the web page shows and drives it; stop() ends it); hook: this
-    libnbt_aa_hook.so, with the libnbt_aa_guard.so next to it preloaded into HmiMain3D (HMI_PRELOAD)."""
+    libbimmerconnectlite_hook.so, with the libbimmerconnectlite_guard.so next to it preloaded into HmiMain3D (HMI_PRELOAD)."""
     global EMULATED_PHONE, HOOK
-    guard = Path(hook).with_name("libnbt_aa_guard.so") if hook else None
+    guard = Path(hook).with_name("libbimmerconnectlite_guard.so") if hook else None
     for file in (hook, guard) if hook else ():
         if not Path(file).is_file():
             raise SystemExit("emulator: %s is not there" % file)

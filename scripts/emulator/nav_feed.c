@@ -13,7 +13,7 @@
  *                            is no longer rewritten during the step)
  *   N TEXT                   a line of nav.state ("N -": no nav.state at all)
  *   S TEXT                   a line of the speed sign's file /fs/ram3/nbt-aa-speedlimit ("S -": removed)
- *   W TEXT                   the word of NbtAndroidAutoRT/decoder.speedlimit ("W -": removed)
+ *   W TEXT                   the word of BimmerConnectLiteRT/decoder.speedlimit ("W -": removed)
  *   F PATH TEXT              another file's one line (e.g. /fs/ram3/nbt-aa-headlights on)
  * A step without S / W lines leaves those files alone. nav.state is rewritten every second, as a guiding phone does.
  * Output: "[feed] step N of M: LABEL" at a step's start, "[feed] scene N LABEL | JSON" at its end, "[feed] done".
@@ -30,7 +30,7 @@
 #define NAV_DIR "/fs/ram3/nbt-aa-native"
 #define NAV NAV_DIR "/nav.state"
 #define SPEED "/fs/ram3/nbt-aa-speedlimit"
-#define WORD "/var/opt/hmi/data/rw/NbtAndroidAutoRT/decoder.speedlimit"
+#define WORD "/var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.speedlimit"
 #define SCENE "/fs/ram3/nbt-cluster-scene"
 
 struct step { long ticks; char flags[8]; char label[160]; char nav[1200], speed[200], word[40], path[120], text[80];

@@ -264,7 +264,7 @@ int main(int argc, char** argv)
     g_opt.width_mm = 243;     /* 10.25 inch, 8:3 */
     g_opt.height_mm = 91;
     g_opt.seconds = 15;
-    g_opt.state_dir = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/carplay";
+    g_opt.state_dir = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay";
     g_opt.fifo = "/fs/ram3/nbt-aa-native/annexb.fifo";
     g_opt.input = "/fs/ram3/nbt-aa-native/input.fifo";
     g_opt.audio = g_opt.mic = 1;
@@ -275,10 +275,10 @@ int main(int argc, char** argv)
     g_opt.right_hand_drive = getenv("NBT_DRIVE_SIDE") && !strcmp(getenv("NBT_DRIVE_SIDE"), "right");
     /* "Prefer rounded corners" (iDrive's Advanced page, 2026-12-03): read once per run, so it applies at the next
      * connection (cp_airplay.c, info_plist) */
-    g_opt.rounded = access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/carplay.rounded", F_OK) == 0;
+    g_opt.rounded = access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay.rounded", F_OK) == 0;
     /* "Enable MINI screen": not in split screen; the safe area is left out, the MINI's corners are in the black margins */
-    g_opt.mini = access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/mini-screen", F_OK) == 0 &&
-                 access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/split800", F_OK) != 0;
+    g_opt.mini = access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/mini-screen", F_OK) == 0 &&
+                 access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/split800", F_OK) != 0;
     if (g_opt.mini)
         g_opt.rounded = 0;
     for (i = 1; i < argc; ++i) {

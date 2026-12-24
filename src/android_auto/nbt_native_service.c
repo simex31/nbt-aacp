@@ -1,4 +1,4 @@
-/* native_service: the supervisor of Android Auto on the NBT (installed as NbtAndroidAutoRT/native_service).
+/* native_service: the supervisor of Android Auto on the NBT (installed as BimmerConnectLiteRT/native_service).
  *
  * Started by boot.sh in /fs/ram3/nbt-aa-native (RAM). It owns only its own child processes and RAM files; the stock
  * io-nme media service and the HMI are never signalled.
@@ -891,7 +891,7 @@ static int decoder_ready(Child* ndec, char** ndargv, unsigned session)
  * then "from=..."), where nbt_decoder places its overlays clear of the bar. */
 #define DRIVE_SIDE_FILE "/fs/ram3/nbt-aa-drive-side"
 #define DRIVE_SIDE_CAR "/fs/ram3/nbt-aa-drive-side-car"
-#define DRIVE_SIDE_PKG "/var/opt/hmi/data/rw/NbtAndroidAutoRT/drive-side"
+#define DRIVE_SIDE_PKG "/var/opt/hmi/data/rw/BimmerConnectLiteRT/drive-side"
 static int g_side_env = -1;   /* NBT_DRIVE_SIDE as native_service was started with it (read once: we set it after) */
 
 /* 0 left, 1 right, -1 neither */
@@ -962,7 +962,7 @@ static void drive_side(void)
  * from it, layout_poll), Android Auto's video (NBT_VID_RES / INSETS / PAR, as main's decoder mode) and nbt_carplay's
  * --size. Only with the car's hardware decoder (nbt_decoder --hw: its stream is reconfigured in place for the new size);
  * decoding in software, a stream's size is fixed for the boot, so the boot's layout stays (logged). */
-#define PKG_DIR "/var/opt/hmi/data/rw/NbtAndroidAutoRT/"
+#define PKG_DIR "/var/opt/hmi/data/rw/BimmerConnectLiteRT/"
 static int g_dmode;              /* decoder mode (main) */
 static int g_dmode_sharp = 1;    /* decoder mode: full width (1280x720 canvas, top 480 rows); 0: 800x480 */
 static int g_layout_hw;          /* nbt_decoder decodes on the car's hardware (main): the layout follows each session */
@@ -1047,7 +1047,7 @@ static Child carplay_spawn(int sharp, int want60, unsigned session, const char* 
  * environment set below, so a change applies after a reboot (or a service restart). Variables set by the caller win, as
  * before. With F6 (Online Entertainment 2 / OE_2) the plugin still takes over Multimedia's Online Entertainment row and
  * registers OE_2 with CHmiBestStateService, so PDC return, MEDIA, and the checkmark behave like F3. */
-#define AUDIO_SOURCE_PKG "/var/opt/hmi/data/rw/NbtAndroidAutoRT/audio-source"
+#define AUDIO_SOURCE_PKG "/var/opt/hmi/data/rw/BimmerConnectLiteRT/audio-source"
 
 static int audio_source_f6(void)
 {
@@ -1069,7 +1069,7 @@ static int audio_source_f6(void)
  * classic picture mode, or mode.dpi / vid.dpi). The phone takes it only when it connects, so a change during an Android
  * Auto session comes with RECONNECT_FILE (the plugin): the session ends and the phone connects again (see main). CarPlay
  * takes no DPI (user 2026-12-08: Android Auto only). */
-#define DPI_PKG "/var/opt/hmi/data/rw/NbtAndroidAutoRT/interface-dpi"
+#define DPI_PKG "/var/opt/hmi/data/rw/BimmerConnectLiteRT/interface-dpi"
 #define RECONNECT_FILE "/fs/ram3/nbt-aa-reconnect"
 static char g_dpi_env[16];   /* NBT_VID_DPI as native_service was started with it (read once: we set it after) */
 
@@ -1587,7 +1587,7 @@ int main(int argc, char** argv)
                 interface_dpi();
                 drive_side();
                 if (dmode && g_dmode_sharp)   /* "Enable MINI screen": 40 px side insets (1200x480), per session */
-                    setenv("NBT_VID_INSETS", access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/mini-screen", F_OK) == 0
+                    setenv("NBT_VID_INSETS", access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/mini-screen", F_OK) == 0
                                                  ? "0,240,40,40" : "0,240,0,0", 1);
                 step("Android Auto: connecting");   /* oneplus_native goes on (aa_video_capture.cpp, the core) */
                 capture = spawn(args, 0, capname);

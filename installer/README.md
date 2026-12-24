@@ -21,8 +21,8 @@ Unlocking SSH changes the head unit's configuration. Like everything here, you d
 
 1. Connect the laptop to the car with the ENET cable, ignition on. The NBT usually answers at `169.254.199.99`.
 2. Start the installer:
-   - Windows: `NBT-AndroidAuto-Installer.exe`
-   - macOS: `NBT-AndroidAuto-Installer.app`; the first time open it with right-click → Open (the app is not signed).
+   - Windows: `BimmerConnectLite-Installer.exe`
+   - macOS: `BimmerConnectLite-Installer.app`; the first time open it with right-click → Open (the app is not signed).
 3. Choose **Method** **SSH (head unit)** or **USB stick**.
    - SSH: enter the IP address and password, optionally choose a slot, click **Install / Update**.
    - USB: choose the slot (the one not in use by default, or A/B), select the USB drive or folder (or browse to it), optionally tick **Install with SRM**
@@ -31,8 +31,8 @@ Unlocking SSH changes the head unit's configuration. Like everything here, you d
    - In iDrive, **Settings > System > Uninstall** asks for confirmation and queues the same uninstall request before
      rebooting the head unit (removed on the next start).
    Tick **Install with SRM** when the head unit does not have `REMOTE_HMI` / `TERMINAL_UI` coded; the installer then
-   also writes `/var/opt/sys/srm.cfg` and `libnbt_aa_guard.so` so SRM preloads the guard into `HmiMain3D` before
-   iDrive starts. The hook is part of the slot (`slot-<a|b>/libnbt_aa_hook.so`).
+   also writes `/var/opt/sys/srm.cfg` and `libbimmerconnectlite_guard.so` so SRM preloads the guard into `HmiMain3D` before
+   iDrive starts. The hook is part of the slot (`slot-<a|b>/libbimmerconnectlite_hook.so`).
 4. Restart iDrive — click **Reboot head unit** or hold the power button for about 30 s.
 5. Plug in the phone: it comes up by itself at the first connection after the car starts; later hold BACK.
 
@@ -57,8 +57,8 @@ run 2 minutes, this check is over for that version: later short starts (the car 
 do not count. Installing into the slot starts the check again.
 
 If iDrive does not come up properly, a **USB stick** (FAT32) switches this project off without a laptop: put a file
-named `disable_aacp.txt` at its root (its content does not matter; Windows Explorer, when it hides extensions, shows it
-as `disable_aacp`), plug the stick into the car's USB port and restart iDrive. While the stick is in, nothing of this
+named `disable_bimmerconnectlite.txt` at its root (its content does not matter; Windows Explorer, when it hides extensions, shows it
+as `disable_bimmerconnectlite`), plug the stick into the car's USB port and restart iDrive. While the stick is in, nothing of this
 project is loaded (no page, no service), whatever else is set. The stick is only looked at, never written to. Take it
 out and restart: everything is as before. Not tried in the car yet: whether the NBT has mounted the stick
 (`/fs/usb0`) by the time iDrive loads the plugin.
@@ -67,13 +67,13 @@ out and restart: everything is as before. Not tried in the car yet: whether the 
 
 | Folder | Content |
 |---|---|
-| `/var/opt/hmi/data/rw/NbtAndroidAutoRT/` | Settings files, CarPlay pairing (`carplay/`), `logs/`, `snapshots/`, the slot file `slot`, and the two slots `slot-a/` and `slot-b/`: each a complete version (the iDrive plugin and its pages, its `libnbt_aa_hook.so`, `boot.sh`, the programs, the certificates) |
-| `/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto/` | The small loader iDrive loads, which loads the plugin of a slot, and its manifest |
-| `/var/opt/sys/` (only with **Install with SRM**) | `srm.cfg`, `libnbt_aa_guard.so`: SRM's config and global preload guard; the matching hook is in the slot |
-| `/var/opt/hmi/data/rw/NbtAndroidAutoUpdate/` | transient staged package + request applied by the boot service on the next start, then removed |
+| `/var/opt/hmi/data/rw/BimmerConnectLiteRT/` | Settings files, CarPlay pairing (`carplay/`), `logs/`, `snapshots/`, the slot file `slot`, and the two slots `slot-a/` and `slot-b/`: each a complete version (the iDrive plugin and its pages, its `libbimmerconnectlite_hook.so`, `boot.sh`, the programs, the certificates) |
+| `/var/opt/hmi/data/rw/Plugins/BimmerConnectLite/` | The small loader iDrive loads, which loads the plugin of a slot, and its manifest |
+| `/var/opt/sys/` (only with **Install with SRM**) | `srm.cfg`, `libbimmerconnectlite_guard.so`: SRM's config and global preload guard; the matching hook is in the slot |
+| `/var/opt/hmi/data/rw/BimmerConnectLiteUpdate/` | transient staged package + request applied by the boot service on the next start, then removed |
 
 Every SSH file is written as `.tmp` first, read back, compared byte by byte and only then renamed. Installs are
-staged under `NbtAndroidAutoUpdate/` and the `request` file is written last, so a lost connection or interrupted USB
+staged under `BimmerConnectLiteUpdate/` and the `request` file is written last, so a lost connection or interrupted USB
 extraction is never applied; on the next start, the boot service swaps the target slot as a whole, leaving the other
 slot untouched as fallback, and swaps the loader and manifest together. No other system file is changed. In memory only,
 gone at the next reboot: the loader's link `/fs/ram3/nbt-aa-slot` to the running slot; at every boot `boot.sh` links the CarPlay call library as the car's

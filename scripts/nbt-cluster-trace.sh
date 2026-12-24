@@ -4,8 +4,8 @@
 # created/moved/visible/z-order, desktop geometry), the navigation guidance viewer and anything cluster/APIX related,
 # plus the process list of the navigation. Writes only $P/logs/cluster-trace.txt (capped at 2 MB). Nothing else.
 # Started by boot.sh when $P/trace-cluster exists (remove that file to stop it at the next start), or by hand:
-#   sh /var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-trace.sh [seconds, default 3600]
-P=/var/opt/hmi/data/rw/NbtAndroidAutoRT
+#   sh /var/opt/hmi/data/rw/BimmerConnectLiteRT/cluster-trace.sh [seconds, default 3600]
+P=/var/opt/hmi/data/rw/BimmerConnectLiteRT
 OUT=$P/logs/cluster-trace.txt
 T=/fs/ram3/nbt-cluster-trace
 SECONDS_MAX=${1:-3600}

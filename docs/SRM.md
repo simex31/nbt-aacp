@@ -6,10 +6,10 @@ install/update/uninstall service:
 
 - `src/srm/aa_service.h` – the boot service shared by `aa_guard.c` (SRM) and `aa_loader.c` (normal). Installers only
   stage files and write a request; the service applies install/update/uninstall before the plugin is loaded.
-- `src/srm/aa_guard.c` – `libnbt_aa_guard.so`, the tiny global library SRM's `<EnvSpec>` preloads into
+- `src/srm/aa_guard.c` – `libbimmerconnectlite_guard.so`, the tiny global library SRM's `<EnvSpec>` preloads into
   `HmiMain3D`; it processes the service request, picks the slot, marks a non-proven slot `unproven`, writes
   `/fs/ram3/nbt-aa-srm` and loads the hook from the chosen slot.
-- `src/srm/aa_hook.c` – per-slot `libnbt_aa_hook.so` (`slot-a/libnbt_aa_hook.so` or `slot-b/libnbt_aa_hook.so`),
+- `src/srm/aa_hook.c` – per-slot `libbimmerconnectlite_hook.so` (`slot-a/libbimmerconnectlite_hook.so` or `slot-b/libbimmerconnectlite_hook.so`),
   `dlopen`ed by the guard.
 - `installer/nbt_aa_installer.py` – the single installer (SSH or USB method). In USB mode it builds a SWIP update
   from its bundled payload: staged files + bootstrap + request; uninstall writes a small request-only update.
@@ -24,28 +24,28 @@ payload under that path. The extractor follows the symlink and writes under `/va
 
 | Path under `/var` | Content |
 |---|---|
-| `opt/hmi/data/rw/NbtAndroidAutoUpdate/{slot,plugin,rt,sys}/...` | staged package files; `request` is written last (`install a\|b` or `uninstall`) |
-| `opt/hmi/data/rw/Plugins/NbtAndroidAuto/...` | normal mode bootstrap: loader + manifest, so the loader can run the service next boot |
-| `opt/sys/libnbt_aa_guard.so`, `opt/sys/srm.cfg` | SRM mode bootstrap: guard + config, so the guard can run the service next boot |
+| `opt/hmi/data/rw/BimmerConnectLiteUpdate/{slot,plugin,rt,sys}/...` | staged package files; `request` is written last (`install a\|b` or `uninstall`) |
+| `opt/hmi/data/rw/Plugins/BimmerConnectLite/...` | normal mode bootstrap: loader + manifest, so the loader can run the service next boot |
+| `opt/sys/libbimmerconnectlite_guard.so`, `opt/sys/srm.cfg` | SRM mode bootstrap: guard + config, so the guard can run the service next boot |
 
 The installers stage a complete slot (including `slot/version` and the slot hook) under
-`NbtAndroidAutoUpdate/slot/`, plugin files under `plugin/`, shared RT files under `rt/`, and SRM global files under
+`BimmerConnectLiteUpdate/slot/`, plugin files under `plugin/`, shared RT files under `rt/`, and SRM global files under
 `sys/`. The request is last so an interrupted extraction never gets applied. On the next boot:
 
-- normal mode: `Plugins/NbtAndroidAuto/libNbtAndroidAuto.so` checks the request before its normal slot loading;
+- normal mode: `Plugins/BimmerConnectLite/libBimmerConnectLite.so` checks the request before its normal slot loading;
 - SRM mode: the preloaded guard checks the request before slot checks and hook loading.
 
 The shared service:
 
 - `install <a|b|auto>`: swaps the whole target slot with the staged slot (so old markers and old files are gone, and
-  the other slot remains untouched as fallback), swaps `Plugins/NbtAndroidAuto`, moves shared RT files and global SRM
+  the other slot remains untouched as fallback), swaps `Plugins/BimmerConnectLite`, moves shared RT files and global SRM
   files into place, writes the slot file, removes `disabled`/`gateway`, deletes the staging directory, and `sync()`s.
   To guard against BMW's SWIP daemon automatically re-extracting `UPD12345.BIN` from a USB stick left plugged in, the
   service refuses to overwrite a slot marked `unproven` with the exact same staged `version` (keeping `unproven`
   intact), and `install auto` skips re-installing the same version over an already valid selected slot (unless
   upgrading from non-SRM to SRM).
 - `uninstall`: removes `/var/opt/sys/srm.cfg` first (so a later boot never preloads a missing guard), then the guard
-  and legacy hook, then `Plugins/NbtAndroidAuto`, `NbtAndroidAutoRT`, and finally the staging directory with the
+  and legacy hook, then `Plugins/BimmerConnectLite`, `BimmerConnectLiteRT`, and finally the staging directory with the
   request, followed by `sync()`. No reboot is required for the current boot: the service runs before the plugin is
   loaded, and the next boot has no SRM/plugin files.
 
@@ -56,11 +56,11 @@ starts it and the plugin's 2-minute proof writes `proven`.
 (`procmgr_daemon`). SRM processes `<EnvSpec>` first and writes `/dev/shmem/srm_<srm pid>.env`:
 
 ```
-"TOPS" | u32 count=1 | "LD_PRELOAD_HmiMain3D\t/var/opt/sys/libnbt_aa_guard.so\0" | "SPOT"
+"TOPS" | u32 count=1 | "LD_PRELOAD_HmiMain3D\t/var/opt/sys/libbimmerconnectlite_guard.so\0" | "SPOT"
 ```
 
 `sysinit` reads that file and passes the entry to the launcher (`starter`), whose environment rule
-`LD_PRELOAD_<process name>` turns it into `LD_PRELOAD=/var/opt/sys/libnbt_aa_guard.so` for `HmiMain3D`; `ldqnx` then
+`LD_PRELOAD_<process name>` turns it into `LD_PRELOAD=/var/opt/sys/libbimmerconnectlite_guard.so` for `HmiMain3D`; `ldqnx` then
 preloads the guard into `HmiMain3D`. There is no ToolSpec or StartupSpec in `srm.cfg`.
 
 The risk trade-off: a missing or corrupt `srm.cfg` is harmless (SRM continues without the env file); a missing or
@@ -78,18 +78,18 @@ keep a backup of `/var/opt/sys/` and merge the old ToolSpecs into `srm.cfg` if t
 The guard's constructor runs before `HmiMain3D`'s `main()`:
 
 0. it first runs the shared installer/uninstaller service request if one is staged (uninstall or error stops here);
-1. with `NbtAndroidAutoRT/disabled` or `disable_aacp.txt` on `/fs/usb0` or `/fs/usb1` it does nothing;
-2. it reads the selected slot from `/var/opt/hmi/data/rw/NbtAndroidAutoRT/slot` (default `a`) and uses it when
-   valid, else the other slot when valid. A slot is valid as in the loader: `slot-<x>/libNbtAndroidAutoMain.so`
+1. with `BimmerConnectLiteRT/disabled` or `disable_bimmerconnectlite.txt` on `/fs/usb0` or `/fs/usb1` it does nothing;
+2. it reads the selected slot from `/var/opt/hmi/data/rw/BimmerConnectLiteRT/slot` (default `a`) and uses it when
+   valid, else the other slot when valid. A slot is valid as in the loader: `slot-<x>/libBimmerConnectLiteMain.so`
    exists and `slot-<x>/unproven` is absent;
 3. with no valid slot it does nothing, so normal loader behaviour is untouched;
 4. if the slot is not `proven`, it creates `slot-<x>/unproven` before loading anything (so a crash leaves the mark
    and the slot is not tried again; a proven slot stays proven), writes `/fs/ram3/nbt-aa-srm` (`slot=<x>`) so the loader and plugin know SRM is running, then `dlopen`s
-   the chosen slot's own `slot-<x>/libnbt_aa_hook.so` and calls its exported `nbt_aa_hook_start(slot, slot_dir)`.
+   the chosen slot's own `slot-<x>/libbimmerconnectlite_hook.so` and calls its exported `bimmerconnectlite_hook_start(slot, slot_dir)`.
    A slot that already has `proven` is not marked `unproven`; proven stays proven. No slot/disabled checks are
    repeated in the hook;
 5. if `dlopen` or `dlsym` fails, it removes `/fs/ram3/nbt-aa-srm` and leaves `unproven` on a non-proven slot so the
-   other slot is tried next boot; if `nbt_aa_hook_start` cleanly returns 0 (e.g. build scanner mismatch), it removes
+   other slot is tried next boot; if `bimmerconnectlite_hook_start` cleanly returns 0 (e.g. build scanner mismatch), it removes
    `/fs/ram3/nbt-aa-srm` and undoes an `unproven` mark made here so switching `srm-mode` or using the coded loader can
    still start the slot. `HmiMain3D` still starts. When the hook starts normally on a non-proven slot, `unproven` stays
    and the real plugin removes it and writes `proven` after 2 minutes of running, as before.
@@ -97,10 +97,10 @@ The guard's constructor runs before `HmiMain3D`'s `main()`:
 The loader (`aa_loader.c`) and plugin (`aa_entry_plugin.cpp`) see `/fs/ram3/nbt-aa-srm`: the loader uses the
 guard's slot instead of the normal slot selection/validity check (the guard created `unproven` if the slot was not proven), and the
 plugin's `slotFind()` reads the SRM marker instead of `/fs/ram3/nbt-aa-slot-info`. Without the marker, both behave
-as before. The hook's log is `/var/opt/hmi/data/rw/NbtAndroidAutoRT/logs/srm-hook.log` (fallback
+as before. The hook's log is `/var/opt/hmi/data/rw/BimmerConnectLiteRT/logs/srm-hook.log` (fallback
 `/fs/ram3/nbt-aa-srm-hook.log`).
 
-The mode is read from `/var/opt/hmi/data/rw/NbtAndroidAutoRT/srm-mode`: `1` or `coding` selects avenue 1; absent,
+The mode is read from `/var/opt/hmi/data/rw/BimmerConnectLiteRT/srm-mode`: `1` or `coding` selects avenue 1; absent,
 `2` or `direct` selects avenue 2 (the default).
 
 ### Avenue 1 – coding override (`srm-mode` contains `1` or `coding`)
@@ -125,14 +125,14 @@ write protection through `mprotect` (EACCES); the hook then replaces the page wi
 the same address (the technique of the emulator's `work/bridge-v2/guest/native_patch.c`). No file on disk is
 changed; the override is gone at the next boot.
 
-With these bits answered as coded, `HmiMain3D` loads `Plugins/NbtAndroidAuto` (the slot loader and the real plugin)
+With these bits answered as coded, `HmiMain3D` loads `Plugins/BimmerConnectLite` (the slot loader and the real plugin)
 as on a coded head unit.
 
 Verified in the emulator with all four codings switched off (`--coding REMOTE_HMI=nicht_aktiv TERMINAL_UI=nicht_aktiv
 A4A=nicht_aktiv A4A_REMOTE_APPS=nicht_aktiv`), plugin preloaded through the emulator's `LD_PRELOAD` list (the hook
 logic was tested directly then; the guard/SRM split has not been retested in the emulator yet): the plugin
 was created 0.02 s after the HMI start (`app start at create 1`, `loaded from slot a`) and the Online Entertainment
-takeover ran (`oe takeover: ...`, `oe plugin: app='NbtAndroidAuto'...`). Without the hook the same run creates no
+takeover ran (`oe takeover: ...`, `oe plugin: app='BimmerConnectLite'...`). Without the hook the same run creates no
 plugin and no slot info.
 
 ### Avenue 2 – direct attach (default; `srm-mode` absent or `2` / `direct`)
@@ -144,12 +144,12 @@ features that gate A4A and Remoting in `CHmiMainProcess::init` (which shift acro
 ids are resolved dynamically at start-up from `CHmiMainProcess::init` right before `"NULL != m_pA4AProcUnit"` and
 cross-checked against `CSpecialAppsHelper::allow` (RTTI `18CSpecialAppsHelper` vtable slot +8); if unresolved or
 mismatched, the hook leaves `HmiMain3D` untouched. With those answered true, `HmiMain3D` builds its remote-UI
-infrastructure and scans `/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto` itself (creating the real
+infrastructure and scans `/var/opt/hmi/data/rw/Plugins/BimmerConnectLite` itself (creating the real
 `ManagedPluginApp` with the parsed config/parameters bundles, connector settings and listener). Without this step
 `PluginApp::start`'s connector activation faults because `CRemotingProcUnit` does not exist.
 
 The hook worker then makes the loader's RAM state (`/fs/ram3/nbt-aa-slot` link and `/fs/ram3/nbt-aa-slot-info`),
-loads the slot's `libNbtAndroidAutoMain.so` and calls its `nbt_aa_direct_attach()` export. After a 500 ms startup
+loads the slot's `libBimmerConnectLiteMain.so` and calls its `nbt_aa_direct_attach()` export. After a 500 ms startup
 delay (letting `ldqnx` finish pre-main constructors), the plugin polls every 250 ms (up to 45 s) for the live
 `CAppManager` (`11CAppManager`) and its `ManagedPluginApp` (`16ManagedPluginApp`) by RTTI, and dynamically
 resolves `ManagedPluginApp::createConnector(mpa)` and the `ManagedPluginApp` / `CAppManager` field offsets from
@@ -173,7 +173,7 @@ over:
 
 Verified in the emulator with all four codings off and **no** `srm-mode` file (default mode): the plugin logged
 `app start at create 1`, `loaded from slot a`, the OE takeover (`oe takeover: vtables swapped ...`),
-`oe plugin: app='NbtAndroidAuto' hold state 13 -> HmiId 70001`, `oe register: addMainTableState(cmd=4, HmiId=70001)
+`oe plugin: app='BimmerConnectLite' hold state 13 -> HmiId 70001`, `oe register: addMainTableState(cmd=4, HmiId=70001)
 + row visible` and `oe label: row 2 col 0 ...`; `HmiMain3D` stayed up. If the variant-server patch or derived ids
 cannot be resolved, the hook skips direct attach; if `CRemotingProcUnit` is missing the plugin skips the start.
 
@@ -183,7 +183,7 @@ three real `HmiMain3D` builds (`003_005_001`, `003_012_003`, and the emulator's 
 
 ## The installer
 
-`installer/nbt_aa_installer.py` (Windows .exe: `installer\dist\NBT-AndroidAuto-Installer.exe`, built with
+`installer/nbt_aa_installer.py` (Windows .exe: `installer\dist\BimmerConnectLite-Installer.exe`, built with
 `installer\build_windows.ps1`) has a **Method** choice:
 
 - **SSH (head unit):** uploads the staged package + request over SSH and writes the bootstrap files (loader/manifest

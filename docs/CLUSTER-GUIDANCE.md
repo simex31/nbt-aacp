@@ -115,7 +115,7 @@ area's size, or not at all. If the line is wrong for your car, decide it yoursel
 
 ## Options
 
-Files in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/`, read at the start of the service. Create one over SSH with `touch`,
+Files in `/var/opt/hmi/data/rw/BimmerConnectLiteRT/`, read at the start of the service. Create one over SSH with `touch`,
 remove it with `rm`, then restart the head unit.
 
 | File | Effect |

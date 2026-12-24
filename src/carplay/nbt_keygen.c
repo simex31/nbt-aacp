@@ -35,7 +35,7 @@
 
 #define LIMIT_S 300   /* 99.9 % are done in 45 s; by then something is wrong: ended, so that nobody waits for good */
 
-static const char* g_dir = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/carplay";
+static const char* g_dir = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay";
 
 static long long now_ms(void)
 {

@@ -12,7 +12,7 @@
 # few MB once per hang): $P/freeze-<date-time>/<time>/ with every thread's
 # state (pidin: who waits for whom), the processes' command lines, the whole system log, the newest nbt_decoder /
 # CarPlay logs, native.log, the plugin log, the service state and whether our page was on screen
-P=/var/opt/hmi/data/rw/NbtAndroidAutoRT
+P=/var/opt/hmi/data/rw/BimmerConnectLiteRT
 R=/fs/ram3/nbt-aa-native
 mkdir /fs/ram3/nbt-gpu-watch.lock 2>/dev/null || exit 0
 

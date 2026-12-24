@@ -160,7 +160,7 @@ void* g_consumedUser = 0;
 const char* const kSourceFile = "/fs/ram3/nbt-aa-source";       // nbt_knob: main source (hex) or "none"
 const char* const kPromptReq = "/fs/ram3/nbt-aa-prompt";         // here: a prompt waits, b8 wanted
 const char* const kPromptReady = "/fs/ram3/nbt-aa-prompt-ready"; // nbt_knob: b8 is built
-const char* const kPromptMuteFile = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/prompts-mute"; // Advanced: always mute via b8
+const char* const kPromptMuteFile = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/prompts-mute"; // Advanced: always mute via b8
 const long long kPromptWaitMs = 2500, kPromptTailMs = 800;
 unsigned g_aaSource = 0xf3;        // NBT_AUX_SOURCE: Android Auto's source (f6 until 2026-12-06)
 bool g_elsewhere = false;          // prompts go to the prompt output (decided between prompts), under g_mx
@@ -188,7 +188,7 @@ void clamp(int& v) { if (v > 32767) v = 32767; else if (v < -32768) v = -32768; 
 // from mids/highs, compresses each band stereo-linked at 2:1 (instant attack / 40 ms release) into smooth per-band
 // tanh saturation (20k bass / 24k highs) and a -0.34 dBFS (31500) output ceiling so every +3 dB step from 0 to +24 dB
 // raises perceived loudness cleanly without bass-on-vocal intermodulation.
-const char* const kGainFile = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/audio-gain";
+const char* const kGainFile = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/audio-gain";
 const char* const kGainLive = "/fs/ram3/nbt-aa-gain";
 const int kGainQ12[17] = {
     258, 365, 516, 728, 1029, 1453, 2053, 2900, 4096,

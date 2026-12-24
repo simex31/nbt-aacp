@@ -1,4 +1,4 @@
-// settings.hpp - the settings of the menu (NbtAndroidAuto.xml): which file each control writes. One list for both that show the
+// settings.hpp - the settings of the menu (BimmerConnectLite.xml): which file each control writes. One list for both that show the
 // menu, the plugin in iDrive (aa_entry_plugin.cpp). Until the wired-only branch dropped the web server (2026-12-24) the
 // Settings page of nbt_remote showed it too; test_settings_host.cpp holds the XML and this list against each other.
 // SPDX-License-Identifier: GPL-3.0-only
@@ -24,8 +24,8 @@ static inline void ramFile(const char* path,bool there) {
     if(!there){unlink(p);return;}
     const int fd=open(p,O_WRONLY|O_CREAT|O_TRUNC,0644);if(fd>=0)close(fd);
 }
-const char* const kPkgDir="/var/opt/hmi/data/rw/NbtAndroidAutoRT/";
-const char* const kSlotMain="libNbtAndroidAutoMain.so";
+const char* const kPkgDir="/var/opt/hmi/data/rw/BimmerConnectLiteRT/";
+const char* const kSlotMain="libBimmerConnectLiteMain.so";
 const char* const kSlotMark="unproven";
 // Written by the SRM guard (aa_guard.c) with the slot it chose and started the hook for ("slot=a"); there while the
 // plugin runs through it.
@@ -141,7 +141,7 @@ const int kGreyedCount=sizeof(kGreyed)/sizeof(kGreyed[0]);
 // [Full screen]"); its push opens a page with a list of the options, each a row of two lines (its name, and under it
 // what it does) with a check mark at the chosen one, as iDrive's Settings >
 // Time/date > Time zone. A pick writes the package file (none for the default); the page stays until the driver's
-// BACK (owner 2026-12-23; stays: no longer read). Ids from base (NbtAndroidAuto.xml): the row's list base, its raListModel base + 1, its raAction
+// BACK (owner 2026-12-23; stays: no longer read). Ids from base (BimmerConnectLite.xml): the row's list base, its raListModel base + 1, its raAction
 // base + 2, the action event that opens the page base + 3 (its combined action's raAction base + 5); the page's list
 // base + 7, its raListModel base + 8, its raAction base + 9 (its value: the row). name and shown: the row's two
 // texts (the box has room for about 15 letters: emulator 2026-12-22, see rules_patch.hpp); titles and about: an option's two lines (a line of about has room for

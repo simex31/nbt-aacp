@@ -37,7 +37,7 @@
 namespace rulespatch {
 
 const char* const kBaseHint="HeaderAndDetail";
-const char* const kChoiceHint="Choice";              // the raListModels' modelType in NbtAndroidAuto.xml
+const char* const kChoiceHint="Choice";              // the raListModels' modelType in BimmerConnectLite.xml
 const char* const kChoiceWidget="listc2type2d";
 const char* const kTickHint="Tick";
 const char* const kPlainWidget="column7listrowdyn2d";

@@ -3,9 +3,9 @@
 # "Restart service" (no argument) or a picture mode change ($1 = new mode flag: split800 | anamorph).
 # First a diagnostic snapshot (car 2026-11-09: rarely "connected" but the picture does not come; sometimes the media tab
 # has no sound after switching between media and radio) into $P/snapshots, the newest 5 are kept.
-P=/var/opt/hmi/data/rw/NbtAndroidAutoRT
+P=/var/opt/hmi/data/rw/BimmerConnectLiteRT
 R=/fs/ram3/nbt-aa-native
-# boot.sh from this script's own slot (NbtAndroidAutoRT/slot-a or slot-b, 2026-12-06), as the plugin runs it
+# boot.sh from this script's own slot (BimmerConnectLiteRT/slot-a or slot-b, 2026-12-06), as the plugin runs it
 case $0 in */*) SLOT=${0%/*} ;; *) SLOT=`pwd` ;; esac
 cd $P || exit 1
 D=$P/snapshots

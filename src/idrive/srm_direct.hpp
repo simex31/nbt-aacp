@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Valentin Radu
 /* SRM hook direct attach (avenue 2): start the plugin in HmiMain3D without the plugin manager's coding-gated start.
  *
- * Included at the end of aa_entry_plugin.cpp (after pluginAppInfo). libnbt_aa_hook.so dlopens the slot's
- * libNbtAndroidAutoMain.so and calls nbt_aa_direct_attach(slotDir). The hook has already made the loader's RAM
+ * Included at the end of aa_entry_plugin.cpp (after pluginAppInfo). libbimmerconnectlite_hook.so dlopens the slot's
+ * libBimmerConnectLiteMain.so and calls nbt_aa_direct_attach(slotDir). The hook has already made the loader's RAM
  * link/info, so slotFind() and the slot programs work as with the loader.
  *
  * The hook (mode 2) answers the two dynamically resolved derived coding features in CHmiVariantServer::getVariant,
- * so HmiMain3D itself creates its A4A/Remoting proc units and parses Plugins/NbtAndroidAuto into a real
+ * so HmiMain3D itself creates its A4A/Remoting proc units and parses Plugins/BimmerConnectLite into a real
  * ManagedPluginApp (config/parameters bundles, Etch connector settings, listener). HmiMain3D does not start that
  * app while the raw REMOTE_HMI / A4A_REMOTE_APPS coding bits are off, so this code finds the live CAppManager and
  * its ManagedPluginApp by Itanium RTTI, dynamically resolves ManagedPluginApp::createConnector and the relevant
@@ -649,8 +649,8 @@ static int srmPluginScanner(const OeMap *maps, int n, unsigned long capp, const 
         unsigned long lf = ls ? oeFuncByPushRef(maps, n, ls) : 0;
         if (lf) {
             dir.p = 0; file.p = 0;
-            srm_basicstring_ctor(&dir, "/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto");
-            srm_basicstring_ctor(&file, "NbtAndroidAuto.manifest");
+            srm_basicstring_ctor(&dir, "/var/opt/hmi/data/rw/Plugins/BimmerConnectLite");
+            srm_basicstring_ctor(&file, "BimmerConnectLite.manifest");
             swapped = srmProvSwapOn(maps, n, capp, lay);
             ((void (*)(void *, void *, void *))lf)((void *)(unsigned long)capp, &dir, &file);
             if (swapped) srmProvSwapOff();
@@ -701,7 +701,7 @@ static int srmPollStep(OeMap *maps, SrmPollState *st, int *doScan, int *ready, i
                         if (!pl || !oeInMaps(maps, st->n, pl, 0) ||
                             !oeInMaps(maps, st->n, pl + st->lay.mpaOffName, 0)) continue;
                         nm = srmStrAt(maps, st->n, *(const unsigned int *)(pl + st->lay.mpaOffName), 80);
-                        if (nm && strstr(nm, "NbtAndroidAuto")) st->mpa = pl;
+                        if (nm && strstr(nm, "BimmerConnectLite")) st->mpa = pl;
                     }
                 }
             }
@@ -712,7 +712,7 @@ static int srmPollStep(OeMap *maps, SrmPollState *st, int *doScan, int *ready, i
                     for (k = 0; k <= 0xb0; k += 4) {
                         unsigned long p = *(const unsigned int *)(o + (unsigned long)k);
                         char *s = srmStrAt(maps, st->n, p, 80);
-                        if (s && strstr(s, "NbtAndroidAuto")) {
+                        if (s && strstr(s, "BimmerConnectLite")) {
                             st->mpa = o;
                             break;
                         }
@@ -919,7 +919,7 @@ static void srmDirectAttach(const char *slotDir)
                 srmLog("srm direct: config bundle insert failed", 0);
                 return;
             }
-            if (!appName || !*appName) appName = (char *)"NbtAndroidAuto";
+            if (!appName || !*appName) appName = (char *)"BimmerConnectLite";
             srmLog("srm direct: calling plugin create", 0);
             {
                 bmw::IPluginApp *app = createImpl(*(bmw::IDispatcher *)(unsigned long)disp, appName,

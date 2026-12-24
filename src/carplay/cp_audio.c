@@ -53,7 +53,7 @@ static int g_rate = 48000;
 #define SOURCE_FILE "/fs/ram3/nbt-aa-source"
 #define PROMPT_REQUEST "/fs/ram3/nbt-aa-prompt"
 #define PROMPT_READY "/fs/ram3/nbt-aa-prompt-ready"
-#define PROMPT_MUTE_FILE "/var/opt/hmi/data/rw/NbtAndroidAutoRT/prompts-mute"
+#define PROMPT_MUTE_FILE "/var/opt/hmi/data/rw/BimmerConnectLiteRT/prompts-mute"
 
 int a2i_load(struct a2i* a)
 {
@@ -675,7 +675,7 @@ static void clamp(int* v)
  *     per band (20k bass / 24k highs) and a -0.34 dBFS (31500) output ceiling raises perceived loudness cleanly at
  *     every +3 dB step from 0 to +24 dB while cutting bass-on-vocal intermodulation distortion ~8-15x compared to a
  *     wideband waveshaper. */
-#define GAIN_FILE "/var/opt/hmi/data/rw/NbtAndroidAutoRT/audio-gain"
+#define GAIN_FILE "/var/opt/hmi/data/rw/BimmerConnectLiteRT/audio-gain"
 #define GAIN_LIVE "/fs/ram3/nbt-aa-gain"
 static const int k_gain_q12[17] = {
     258, 365, 516, 728, 1029, 1453, 2053, 2900, 4096,

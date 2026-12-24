@@ -62,10 +62,10 @@ MBEDTLS_DISABLED = ["MBEDTLS_AESNI_C", "MBEDTLS_HAVE_ASM", "MBEDTLS_PADLOCK_C"]
 # payload binaries built here (installer/payload/<name>)
 PROGRAMS = {"oneplus_native": "slot", "native_service": "slot",
             "accessory_window": "slot", "nbt_knob": "slot", "nbt_cluster": "slot",
-            "libNbtAndroidAuto.so": "plugin", "libNbtAndroidAutoMain.so": "slot", "nbt_reset": "slot", "nbt_key": "test",
+            "libBimmerConnectLite.so": "plugin", "libBimmerConnectLiteMain.so": "slot", "nbt_reset": "slot", "nbt_key": "test",
             "nbt_a2i_beep": "test", "nbt_decoder": "slot",
             "nbt_carplay": "slot", "libnbt_a2i_shim.so": "slot",
-            "nbt_keygen": "slot", "libnbt_aa_hook.so": "slot", "libnbt_aa_guard.so": "srm"}
+            "nbt_keygen": "slot", "libbimmerconnectlite_hook.so": "slot", "libbimmerconnectlite_guard.so": "srm"}
 
 
 def git(*args, cwd=None):
@@ -209,7 +209,7 @@ def main():
                         help="--emulator: no window; the web page (port 8000) shows and drives it; "
                              "python scripts/emulator.py --stop ends it")
     parser.add_argument("--hook", action="store_true",
-                        help="--emulator: libnbt_aa_guard.so (src/srm) preloaded into HmiMain3D, as the car's srm does "
+                        help="--emulator: libbimmerconnectlite_guard.so (src/srm) preloaded into HmiMain3D, as the car's srm does "
                              "it: the plugin without REMOTE_HMI (with --coding REMOTE_HMI=nicht_aktiv ...)")
     parser.add_argument("--phone", choices=emulator.PHONES,
                         help="--emulator: the phone session it plays (default carplay; none = no phone connected)")
@@ -243,7 +243,7 @@ def main():
     if args.emulator:
         emulator.deploy(args.emulator, ROOT / "installer/payload", local_setup.LOCAL / "emulator",
                         phone=args.phone, coding=args.coding, chairplay_at=args.chairplay, headless=args.headless,
-                        hook=out / "programs/libnbt_aa_hook.so" if args.hook else None)
+                        hook=out / "programs/libbimmerconnectlite_hook.so" if args.hook else None)
     print("done in", build_qnx.duration(time.monotonic() - started))
     return 0
 

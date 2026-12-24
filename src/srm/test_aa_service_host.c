@@ -9,10 +9,10 @@
 #include <unistd.h>
 
 #define ROOT "/tmp/nbt-aa-svc-host-test"
-#define AA_SVC_DIR ROOT "/var/opt/hmi/data/rw/NbtAndroidAutoUpdate"
+#define AA_SVC_DIR ROOT "/var/opt/hmi/data/rw/BimmerConnectLiteUpdate"
 #define AA_SVC_REQUEST AA_SVC_DIR "/request"
-#define AA_SVC_RT ROOT "/var/opt/hmi/data/rw/NbtAndroidAutoRT"
-#define AA_SVC_PLUGIN ROOT "/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto"
+#define AA_SVC_RT ROOT "/var/opt/hmi/data/rw/BimmerConnectLiteRT"
+#define AA_SVC_PLUGIN ROOT "/var/opt/hmi/data/rw/Plugins/BimmerConnectLite"
 #define AA_SVC_PLUGINS_PARENT ROOT "/var/opt/hmi/data/rw/Plugins"
 #define AA_SVC_SRM ROOT "/var/opt/sys"
 
@@ -73,15 +73,15 @@ static void reset_root(void)
 
 static void stage_package(const char *ver, int with_srm)
 {
-    write_str(AA_SVC_DIR "/slot/libNbtAndroidAutoMain.so", ver, 0755);
+    write_str(AA_SVC_DIR "/slot/libBimmerConnectLiteMain.so", ver, 0755);
     write_str(AA_SVC_DIR "/slot/boot.sh", ver, 0700);
     write_str(AA_SVC_DIR "/slot/version", ver, 0644);
-    write_str(AA_SVC_DIR "/plugin/libNbtAndroidAuto.so", "loader", 0755);
-    write_str(AA_SVC_DIR "/plugin/NbtAndroidAuto.manifest", "manifest", 0644);
+    write_str(AA_SVC_DIR "/plugin/libBimmerConnectLite.so", "loader", 0755);
+    write_str(AA_SVC_DIR "/plugin/BimmerConnectLite.manifest", "manifest", 0644);
     write_str(AA_SVC_DIR "/rt/wifi.conf.default", "wifi", 0644);
     write_str(AA_SVC_DIR "/rt/wifi-firmware/fw.bin", "fwdata", 0644);
     if (with_srm) {
-        write_str(AA_SVC_DIR "/sys/libnbt_aa_guard.so", "guard", 0755);
+        write_str(AA_SVC_DIR "/sys/libbimmerconnectlite_guard.so", "guard", 0755);
         write_str(AA_SVC_DIR "/sys/srm.cfg", "cfg", 0644);
     }
 }
@@ -93,17 +93,17 @@ int main(void)
     check("no request", aa_service_process() == AA_SVC_NONE);
 
     /* 2. Fresh non-SRM install auto -> slot-a, bootstrap plugin already there */
-    write_str(AA_SVC_PLUGIN "/libNbtAndroidAuto.so", "boot-loader", 0755);
-    write_str(AA_SVC_PLUGIN "/NbtAndroidAuto.manifest", "boot-manifest", 0644);
+    write_str(AA_SVC_PLUGIN "/libBimmerConnectLite.so", "boot-loader", 0755);
+    write_str(AA_SVC_PLUGIN "/BimmerConnectLite.manifest", "boot-manifest", 0644);
     stage_package("v1\n", 0);
     write_str(AA_SVC_REQUEST, "install auto\n", 0644);
     check("fresh auto install", aa_service_process() == AA_SVC_INSTALLED);
     check("fresh slot file is a", file_eq(AA_SVC_RT "/slot", "a\n"));
-    check("fresh slot-a main", file_eq(AA_SVC_RT "/slot-a/libNbtAndroidAutoMain.so", "v1\n"));
+    check("fresh slot-a main", file_eq(AA_SVC_RT "/slot-a/libBimmerConnectLiteMain.so", "v1\n"));
     check("fresh slot-a boot mode", file_mode(AA_SVC_RT "/slot-a/boot.sh") == 0700);
     check("fresh vid.dpi created", file_eq(AA_SVC_RT "/vid.dpi", "100\n"));
     check("fresh rt firmware moved", file_eq(AA_SVC_RT "/wifi-firmware/fw.bin", "fwdata"));
-    check("fresh plugin swapped", file_eq(AA_SVC_PLUGIN "/libNbtAndroidAuto.so", "loader"));
+    check("fresh plugin swapped", file_eq(AA_SVC_PLUGIN "/libBimmerConnectLite.so", "loader"));
     check("fresh staging removed", !aa_svc_exists(AA_SVC_DIR));
     check("fresh no srm files", !aa_svc_exists(AA_SVC_SRM "/srm.cfg"));
 
@@ -126,17 +126,17 @@ int main(void)
     /* 4. SRM install when /var/opt/sys is a symlink to another directory (regression test for lstat bug) */
     (void)aa_svc_mkdir_p(ROOT "/real_sys");
     check("symlink /var/opt/sys", symlink(ROOT "/real_sys", AA_SVC_SRM) == 0);
-    write_str(AA_SVC_SRM "/libnbt_aa_hook.so", "legacy-hook", 0755);
+    write_str(AA_SVC_SRM "/libbimmerconnectlite_hook.so", "legacy-hook", 0755);
     stage_package("v3\n", 1);
     write_str(AA_SVC_REQUEST, "install a\n", 0644);
     check("srm install through symlinked sys", aa_service_process() == AA_SVC_INSTALLED);
     check("slot file now a", file_eq(AA_SVC_RT "/slot", "a\n"));
-    check("srm guard installed", file_eq(AA_SVC_SRM "/libnbt_aa_guard.so", "guard"));
-    check("srm guard mode 755", file_mode(AA_SVC_SRM "/libnbt_aa_guard.so") == 0755);
+    check("srm guard installed", file_eq(AA_SVC_SRM "/libbimmerconnectlite_guard.so", "guard"));
+    check("srm guard mode 755", file_mode(AA_SVC_SRM "/libbimmerconnectlite_guard.so") == 0755);
     check("srm.cfg installed", file_eq(AA_SVC_SRM "/srm.cfg", "cfg"));
-    check("legacy global hook removed", !aa_svc_exists(AA_SVC_SRM "/libnbt_aa_hook.so"));
+    check("legacy global hook removed", !aa_svc_exists(AA_SVC_SRM "/libbimmerconnectlite_hook.so"));
 
-    /* 5. Corrupt/incomplete staging (missing libNbtAndroidAutoMain.so) fails safely and clears request */
+    /* 5. Corrupt/incomplete staging (missing libBimmerConnectLiteMain.so) fails safely and clears request */
     write_str(AA_SVC_DIR "/slot/version", "broken\n", 0644);
     write_str(AA_SVC_REQUEST, "install b\n", 0644);
     check("incomplete staging returns error", aa_service_process() == AA_SVC_ERROR);
@@ -187,7 +187,7 @@ int main(void)
     write_str(AA_SVC_REQUEST, "uninstall\n", 0644);
     check("uninstall", aa_service_process() == AA_SVC_UNINSTALLED);
     check("srm.cfg gone", !aa_svc_exists(AA_SVC_SRM "/srm.cfg"));
-    check("guard gone", !aa_svc_exists(AA_SVC_SRM "/libnbt_aa_guard.so"));
+    check("guard gone", !aa_svc_exists(AA_SVC_SRM "/libbimmerconnectlite_guard.so"));
     check("plugin gone", !aa_svc_exists(AA_SVC_PLUGIN));
     check("rt gone", !aa_svc_exists(AA_SVC_RT));
     check("update dir gone", !aa_svc_exists(AA_SVC_DIR));

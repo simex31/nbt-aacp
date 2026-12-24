@@ -485,22 +485,22 @@ def compile_all(b, work, out, hmi_libs):
         except SystemExit as error:
             b.say("SKIPPED: FFmpeg build failed (%s)" % error)
 
-    b.section("HMI plugin: the real plugin libNbtAndroidAutoMain.so (in a slot) and its loader libNbtAndroidAuto.so")
+    b.section("HMI plugin: the real plugin libBimmerConnectLiteMain.so (in a slot) and its loader libBimmerConnectLite.so")
     b.must([b.qcc, "-V4.4.2,gcc_ntox86_cpp-ne", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC", "-fno-exceptions",
-            "-fno-rtti", "-Wl,-z,defs", "aa_entry_plugin.cpp", "-o", o("libNbtAndroidAutoMain.so"),
+            "-fno-rtti", "-Wl,-z,defs", "aa_entry_plugin.cpp", "-o", o("libBimmerConnectLiteMain.so"),
             "-L" + hmi_libs.as_posix(), "-lAppFramework.A", "-lCoreFramework.A"], w / "src/idrive")
     # the loader (src/idrive/aa_loader.c): no library at all, no start files; its few functions come from the libc
     # iDrive runs on
-    b.must(loader_command(b.qcc, o("libNbtAndroidAuto.so")), w / "src/idrive")
-    check_loader(out / "libNbtAndroidAuto.so")
+    b.must(loader_command(b.qcc, o("libBimmerConnectLite.so")), w / "src/idrive")
+    check_loader(out / "libBimmerConnectLite.so")
 
-    b.section("SRM update: libnbt_aa_guard.so (tiny LD_PRELOAD guard) and libnbt_aa_hook.so")
+    b.section("SRM update: libbimmerconnectlite_guard.so (tiny LD_PRELOAD guard) and libbimmerconnectlite_hook.so")
     # SRM's EnvSpec preloads the tiny guard into HmiMain3D; the guard checks the slot, marks it unproven and
     # dlopens the slot hook (src/srm)
     b.must([b.qcc, "-V4.4.2,gcc_ntox86", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC",
-            "aa_guard.c", "-o", o("libnbt_aa_guard.so")], w / "src/srm")
+            "aa_guard.c", "-o", o("libbimmerconnectlite_guard.so")], w / "src/srm")
     b.must([b.qcc, "-V4.4.2,gcc_ntox86", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC",
-            "aa_hook.c", "-o", o("libnbt_aa_hook.so")], w / "src/srm")
+            "aa_hook.c", "-o", o("libbimmerconnectlite_hook.so")], w / "src/srm")
 
     b.section("nbt_reset (Reboot: UDS 11 01 to the head unit's own diagnostic server)")
     b.must(b.cc("-O2", "-Wall", "-Wextra", "nbt_reset.c", "-lsocket", "-o", o("nbt_reset")), w / "src/idrive/reboot")

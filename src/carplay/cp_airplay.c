@@ -522,7 +522,7 @@ static void format(struct bp* list, int type, const char* audio_type, unsigned l
  * the first there is: carplay.oem-icon.png in the package (a PNG of at most 192 x 192 and 200 KB); the car's own logo
  * (oem_icon_car: the NBT's iPod logo, read from the head unit at each start; no picture is shipped); a plain round
  * one drawn here. Not car-tested. */
-#define OEM_DIR "/var/opt/hmi/data/rw/NbtAndroidAutoRT/"
+#define OEM_DIR "/var/opt/hmi/data/rw/BimmerConnectLiteRT/"
 
 /* Wired media formats (2026-12-13). The main output on input_multich_0 (f3) plays 16-bit 44.1 kHz, and with both rates
  * offered the iPhone sent music at 44.1 kHz mostly, but at times at 48 kHz (a user's log, 2026-12-12: media switched
@@ -802,10 +802,10 @@ static struct bp* info_plist(const struct session* s)
          * leaves it. The package file
          * carplay.no-car-btid leaves it out. 2026-12-03, not car-tested. */
         char own[24];
-        const int use = tel_mode() && access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/carplay.no-car-btid", F_OK) != 0;
+        const int use = tel_mode() && access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay.no-car-btid", F_OK) != 0;
         int n = use ? file_read("/fs/ram3/nbt-bt-own-addr", own, sizeof(own) - 1) : 0;
         if (use && n < 17)   /* not read yet this boot (car 2026-12-03: /info can come first): the one kept before */
-            n = file_read("/var/opt/hmi/data/rw/NbtAndroidAutoRT/bt-own-addr", own, sizeof(own) - 1);
+            n = file_read("/var/opt/hmi/data/rw/BimmerConnectLiteRT/bt-own-addr", own, sizeof(own) - 1);
         if (n >= 17) {
             own[17] = 0;
             if (strcmp(own, BT_ID)) {
@@ -1366,7 +1366,7 @@ void airplay_request_ui(const char* url)
 {
     struct bp* p = bp_dict();
     char how[16] = {0};
-    const int show = file_read("/var/opt/hmi/data/rw/NbtAndroidAutoRT/carplay.ui-command", how, sizeof(how) - 1) > 0 &&
+    const int show = file_read("/var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay.ui-command", how, sizeof(how) - 1) > 0 &&
                      !strncmp(how, "showUI", 6);
     if (show)
         bp_set(p, "uuid", bp_str(MAIN_UUID));
@@ -1383,7 +1383,7 @@ void airplay_request_ui(const char* url)
  * second, airplay_night_poll from nbt_carplay's watch thread), as ChairPlay (GPL-3.0, upstream AirPlaySession
  * setNightMode: a pending value sent when the event channel is ready) does; /info declares the automatic UI and map
  * appearance it needs (the display's uiAppearance* / mapAppearance* keys). Not car-tested here. */
-#define COLOR_SCHEME_FILE "/var/opt/hmi/data/rw/NbtAndroidAutoRT/color-scheme"
+#define COLOR_SCHEME_FILE "/var/opt/hmi/data/rw/BimmerConnectLiteRT/color-scheme"
 #define HEADLIGHTS_FILE "/fs/ram3/nbt-aa-headlights"
 static int g_night_told = -1;   /* what the iPhone was told on this event connection; -1 nothing yet */
 

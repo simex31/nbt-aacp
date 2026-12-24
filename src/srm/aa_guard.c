@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Valentin Radu
-/* libnbt_aa_guard.so: the tiny global library srm.cfg puts into HmiMain3D's LD_PRELOAD through <EnvSpec>.
+/* libbimmerconnectlite_guard.so: the tiny global library srm.cfg puts into HmiMain3D's LD_PRELOAD through <EnvSpec>.
  *
  * It runs before HmiMain3D's main() and decides whether the chosen slot's hook may be loaded:
- *   - with NbtAndroidAutoRT/disabled or a USB stick carrying disable_aacp.txt it does nothing;
- *   - it reads NbtAndroidAutoRT/slot and takes that slot when it is valid, else the other one when valid;
- *     valid means slot-<x>/libNbtAndroidAutoMain.so exists and slot-<x>/unproven is absent (as aa_loader.c);
+ *   - with BimmerConnectLiteRT/disabled or a USB stick carrying disable_bimmerconnectlite.txt it does nothing;
+ *   - it reads BimmerConnectLiteRT/slot and takes that slot when it is valid, else the other one when valid;
+ *     valid means slot-<x>/libBimmerConnectLiteMain.so exists and slot-<x>/unproven is absent (as aa_loader.c);
  *   - with no valid slot it does nothing, normal loader behaviour is untouched;
  *   - if the chosen slot has no `proven` mark it creates `unproven` before loading anything, so a crash in
  *     the hook or plugin leaves the mark and the slot is not tried again; a proven slot is not marked (it
@@ -13,7 +13,7 @@
  *   - first it applies a pending install/uninstall request through the shared aa_service.h (the same service
  *     aa_loader.c runs in normal coded mode);
  *   - it writes /fs/ram3/nbt-aa-srm (slot=<x>, tells the loader and the plugin that SRM is running),
- *     dlopens the slot's own libnbt_aa_hook.so and calls its nbt_aa_hook_start(slot, slot_dir) entry.
+ *     dlopens the slot's own libbimmerconnectlite_hook.so and calls its bimmerconnectlite_hook_start(slot, slot_dir) entry.
  * If the hook cannot be loaded or its entry fails, the SRM marker is removed; an unproven mark made here
  * stays. The real plugin's 2-minute proof removes unproven and writes proven (aa_entry_plugin.cpp).
  *
@@ -27,10 +27,10 @@
 #include <dlfcn.h>
 #include "aa_service.h"
 
-#define RT "/var/opt/hmi/data/rw/NbtAndroidAutoRT/"
+#define RT "/var/opt/hmi/data/rw/BimmerConnectLiteRT/"
 #define MARK "/fs/ram3/nbt-aa-srm"
-#define HOOK_NAME "libnbt_aa_hook.so"
-#define MAIN "libNbtAndroidAutoMain.so"
+#define HOOK_NAME "libbimmerconnectlite_hook.so"
+#define MAIN "libBimmerConnectLiteMain.so"
 
 static int exists(const char *path) { return access(path, F_OK) == 0; }
 
@@ -98,7 +98,7 @@ __attribute__((constructor)) static void nbt_aa_srm_guard_init(void)
     unlink(MARK);
     svc = aa_service_process();
     if (svc == AA_SVC_UNINSTALLED || svc == AA_SVC_ERROR) return;
-    if (exists(RT "disabled") || exists("/fs/usb0/disable_aacp.txt") || exists("/fs/usb1/disable_aacp.txt"))
+    if (exists(RT "disabled") || exists("/fs/usb0/disable_bimmerconnectlite.txt") || exists("/fs/usb1/disable_bimmerconnectlite.txt"))
         return;
 
     sel = selected_slot();
@@ -125,7 +125,7 @@ __attribute__((constructor)) static void nbt_aa_srm_guard_init(void)
     snprintf(hookpath, sizeof(hookpath), "%s%s", slotdir, HOOK_NAME);
     hook = dlopen(hookpath, RTLD_NOW | RTLD_LOCAL);
     if (!hook) { unlink(MARK); return; }
-    start = (start_fn)dlsym(hook, "nbt_aa_hook_start");
+    start = (start_fn)dlsym(hook, "bimmerconnectlite_hook_start");
     if (!start) { unlink(MARK); return; }
     if (!start(run, slotdir)) {
         unlink(MARK);

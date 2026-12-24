@@ -37,7 +37,7 @@ them. Until it is known, native_service takes the side from `NBT_DRIVE_SIDE`, th
 ```
 5. Only for a right-hand drive car, the override (applies at the next session):
 ```
-%CAR% "echo right > /var/opt/hmi/data/rw/NbtAndroidAutoRT/drive-side"
+%CAR% "echo right > /var/opt/hmi/data/rw/BimmerConnectLiteRT/drive-side"
 ```
 
 **Send back:** the output of steps 1 to 4, and whether the car is left- or right-hand drive. If step 3 or 4 names a
@@ -55,7 +55,7 @@ wider than it looks so that nothing covers it). `decoder.cpbar` in the package o
    at the dock's edge (140 px from the driver's side).
 2. Try a width, e.g. 120 (the box moves within a second):
 ```
-%CAR% "echo 120 > /var/opt/hmi/data/rw/NbtAndroidAutoRT/decoder.cpbar"
+%CAR% "echo 120 > /var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.cpbar"
 ```
 3. Repeat step 2 with other numbers until the box's edge just touches the dock's edge without covering it. Then the
    log line with the places:
@@ -64,7 +64,7 @@ wider than it looks so that nothing covers it). `decoder.cpbar` in the package o
 ```
 4. Back to the built-in value:
 ```
-%CAR% "rm /var/opt/hmi/data/rw/NbtAndroidAutoRT/decoder.cpbar"
+%CAR% "rm /var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.cpbar"
 ```
 
 **Send back:** the number from step 3 (and whether the dock looked the same on the home screen, in Maps and in Music),
@@ -79,7 +79,7 @@ or a photo of the screen with the box at a known width.
 1. iDrive: Settings > Display > Overlay: tick "Show frame rate" and "Show overlay on the left side".
 2. Try a width, e.g. 90:
 ```
-%CAR% "echo 90 > /var/opt/hmi/data/rw/NbtAndroidAutoRT/decoder.aabar"
+%CAR% "echo 90 > /var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.aabar"
 ```
 3. Repeat step 2 until the box just clears the rail; then:
 ```
@@ -87,7 +87,7 @@ or a photo of the screen with the box at a known width.
 ```
 4. Back to the built-in value:
 ```
-%CAR% "rm /var/opt/hmi/data/rw/NbtAndroidAutoRT/decoder.aabar"
+%CAR% "rm /var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.aabar"
 ```
 
 **Send back:** the number from step 3 (full screen display; it may differ in split screen, where there are no overlays).
@@ -146,7 +146,7 @@ address out again.
 3. On the iPhone, Settings > Bluetooth: is the car connected? In iDrive, Settings > Mobile devices: is the iPhone?
 4. If wireless CarPlay no longer starts: switch it off and reboot (then send step 1 and 2 of the run before):
 ```
-%CAR% "touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/carplay.no-car-btid"
+%CAR% "touch /var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay.no-car-btid"
 ```
 
 **Send back:** the outputs of steps 1 and 2 and what step 3 showed.
@@ -178,7 +178,7 @@ voice, if the links take it).
 
 1. A call at 8 kHz first, as a reference; then the switch (applies at the next CarPlay connection):
 ```
-%CAR% "touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/nad-16k"
+%CAR% "touch /var/opt/hmi/data/rw/BimmerConnectLiteRT/nad-16k"
 ```
 2. Unplug and plug in the iPhone, make a call, both sides talk. Then the call lines of the CarPlay log:
 ```
@@ -186,7 +186,7 @@ voice, if the links take it).
 ```
 3. Back to 8 kHz:
 ```
-%CAR% "rm /var/opt/hmi/data/rw/NbtAndroidAutoRT/nad-16k"
+%CAR% "rm /var/opt/hmi/data/rw/BimmerConnectLiteRT/nad-16k"
 ```
 
 **Send back:** the output of step 2, and how both sides sounded at 8 and at 16 kHz (or that the call path failed at 16
@@ -313,15 +313,15 @@ the controller's TEL key, with "Maintain Bluetooth" unticked and "TEL to CarPlay
 ```
 2. If the Phone app did not open, try another URL and press TEL again (then step 1 again):
 ```
-%CAR% "echo mobilephone://recents > /var/opt/hmi/data/rw/NbtAndroidAutoRT/carplay.tel-url"
+%CAR% "echo mobilephone://recents > /var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay.tel-url"
 ```
 3. Afterwards, remove the file again:
 ```
-%CAR% "rm /var/opt/hmi/data/rw/NbtAndroidAutoRT/carplay.tel-url"
+%CAR% "rm /var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay.tel-url"
 ```
 4. If nothing opened with `requestUI`, try `showUI` (then step 1 again):
 ```
-%CAR% "echo showUI > /var/opt/hmi/data/rw/NbtAndroidAutoRT/carplay.ui-command"
+%CAR% "echo showUI > /var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay.ui-command"
 ```
 
 **Send back:** the output of step 1 and what CarPlay showed (Phone app? home screen? nothing?).
@@ -336,7 +336,7 @@ line) replaces the URL without a new build, e.g. `waze://`.
 1. Tick "NAV to CarPlay" in Advanced, open Waze in CarPlay once, go to iDrive's radio, press NAV.
 2. If Apple Maps opened instead of Waze:
 ```
-%CAR% "echo waze:// > /var/opt/hmi/data/rw/NbtAndroidAutoRT/carplay.nav-url"
+%CAR% "echo waze:// > /var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay.nav-url"
 ```
 3. Press NAV again.
 
@@ -374,7 +374,7 @@ CarPlay's Now Playing URL). The package file `carplay.media-url` (one line) repl
 1. Tick MEDIA on the redirect page, play music in CarPlay, open another CarPlay app, go to iDrive's radio, press MEDIA.
 2. If the Music app did not open, try another URL and press MEDIA again:
 ```
-%CAR% "echo nowplaying: > /var/opt/hmi/data/rw/NbtAndroidAutoRT/carplay.media-url"
+%CAR% "echo nowplaying: > /var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay.media-url"
 ```
 
 **Send back:** what CarPlay showed each time, and:
@@ -420,10 +420,10 @@ to 120 x 120 at each start), a plain round icon.
 ## usb-stick
 
 **Unknown:** where the NBT mounts a USB stick and whether it is mounted by the time iDrive creates our plugin. The
-loader (`src/idrive/aa_loader.c`) looks for `disable_aacp.txt` in `/fs/usb0` and `/fs/usb1` (`/fs/usb0` is where a
+loader (`src/idrive/aa_loader.c`) looks for `disable_bimmerconnectlite.txt` in `/fs/usb0` and `/fs/usb1` (`/fs/usb0` is where a
 stick's video file was played from, 2026-11-06) when iDrive creates the plugin, and only then.
 
-**In the car,** with a FAT32 stick that has a file `disable_aacp.txt` at its root, plugged in, and iDrive restarted
+**In the car,** with a FAT32 stick that has a file `disable_bimmerconnectlite.txt` at its root, plugged in, and iDrive restarted
 (the page's Reboot):
 
 1. Where the stick is:
@@ -505,11 +505,11 @@ FORK-CHANGES.md "Logs"), and the storage's size and free space there.
    again and note its grey lines.
 3. The files:
 ```
-%CAR% "ls -l /var/opt/hmi/data/rw/NbtAndroidAutoRT/logs"
+%CAR% "ls -l /var/opt/hmi/data/rw/BimmerConnectLiteRT/logs"
 ```
 4. The first line of each session log (the version line):
 ```
-%CAR% "cd /var/opt/hmi/data/rw/NbtAndroidAutoRT/logs && for f in carplay-*.log nbt_decoder-*.log capture-*.log; do sed -n 1p $f; done"
+%CAR% "cd /var/opt/hmi/data/rw/BimmerConnectLiteRT/logs && for f in carplay-*.log nbt_decoder-*.log capture-*.log; do sed -n 1p $f; done"
 ```
 
 **Send back:** the page's grey lines, and the output of steps 3 and 4.

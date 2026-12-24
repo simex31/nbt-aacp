@@ -14,7 +14,7 @@ static bool has(const std::string& path) { return access(path.c_str(),F_OK)==0; 
 int main() {
     using namespace devices;
     char base[]="/tmp/nbt-devices-XXXXXX";
-    const std::string at=mkdtemp(base), pkg=at+"/var/opt/hmi/data/rw/NbtAndroidAutoRT", ram=at+"/fs/ram3";
+    const std::string at=mkdtemp(base), pkg=at+"/var/opt/hmi/data/rw/BimmerConnectLiteRT", ram=at+"/fs/ram3";
     if(system(("mkdir -p "+pkg+"/usb "+ram).c_str())!=0)return 2;
     settings::g_top=at.c_str();
     Usb u[kMaxUsb];char label[128];

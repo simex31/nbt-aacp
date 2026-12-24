@@ -12,7 +12,7 @@ decodes an 800x480 picture in about 7 ms on the car.
 ## Settings
 
 Used whenever `nbt_decoder` is installed, at 60 fps; no file is needed. Optional files in
-`/var/opt/hmi/data/rw/NbtAndroidAutoRT`, read at boot:
+`/var/opt/hmi/data/rw/BimmerConnectLiteRT`, read at boot:
 
 | File | Effect |
 |---|---|
@@ -404,7 +404,7 @@ The message will auto dismiss in 0:10.
 - DejaVu Sans Bold 32 px, the lines centred in a box centred 20 px above the bottom edge (about 900x150). Text and
   drawing: `src/android_auto/decoder/nbt_notice.h`. The font is not in the program (user 2026-12-11: the decoder grew
   by about 75 KB with it): `nbt_notice.font` lies next to `nbt_decoder` in the slot (`scripts/gen_notice_font.py`
-  makes it) and is read from there (`NbtAndroidAutoRT/$NBT_AA_SLOT/`) only when a check runs; no font, no notice.
+  makes it) and is read from there (`BimmerConnectLiteRT/$NBT_AA_SLOT/`) only when a check runs; no font, no notice.
 - The drawing is quick (car 2026-12-11: CarPlay / Android Auto stuttered while the notice was up: each second the
   rounded panel was sampled 32 times per pixel, about 4 million samples, while the main thread waited on the lock).
   The panel's coverage is worked out once per box width and only near its corners; each second only the text is

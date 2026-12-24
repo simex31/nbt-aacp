@@ -1,9 +1,9 @@
-// Host test of settings.hpp against NbtAndroidAuto.xml: every checkbox of the list is in the menu with its action and
+// Host test of settings.hpp against BimmerConnectLite.xml: every checkbox of the list is in the menu with its action and
 // model, every checkbox of the menu has its entry, and a flag's file goes and comes. Until 2026-12-24 the web server's
 // test (src/remote/test_remote_host.cpp) covered settings.hpp; the wired-only branch has no web server.
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Valentin Radu
-//   g++ -Wall -Wextra -Isrc/idrive src/idrive/test_settings_host.cpp -o /tmp/tset && /tmp/tset src/idrive/NbtAndroidAuto.xml
+//   g++ -Wall -Wextra -Isrc/idrive src/idrive/test_settings_host.cpp -o /tmp/tset && /tmp/tset src/idrive/BimmerConnectLite.xml
 #include "settings.hpp"
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,7 +23,7 @@ static std::string attr(const std::string& tag, const char* name) {
 }
 
 int main(int argc, char** argv) {
-    const char* xmlPath = argc > 1 ? argv[1] : "src/idrive/NbtAndroidAuto.xml";
+    const char* xmlPath = argc > 1 ? argv[1] : "src/idrive/BimmerConnectLite.xml";
     FILE* f = fopen(xmlPath, "rb");
     if (!f) { printf("FAIL no %s\n", xmlPath); return 1; }
     std::string xml;

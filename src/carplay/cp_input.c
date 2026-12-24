@@ -165,7 +165,7 @@ static void line(const char* l)
                      * (nowplaying:, the current music / audio app; carplay.media-url replaces it). */
         if (value) {
             char url[96] = "nowplaying:", b[96];
-            const int k = file_read("/var/opt/hmi/data/rw/NbtAndroidAutoRT/carplay.media-url", b, sizeof(b) - 1);
+            const int k = file_read("/var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay.media-url", b, sizeof(b) - 1);
             if (k > 0) {
                 b[k] = 0;
                 b[strcspn(b, "\r\n")] = 0;
@@ -179,7 +179,7 @@ static void line(const char* l)
     case 65538:   /* NAVIGATION (nbt_knob, "NAV to CarPlay / Android Auto"): the navigation app, requestUI maps: */
         if (value) {
             char url[96] = "maps:", b[96];
-            const int k = file_read("/var/opt/hmi/data/rw/NbtAndroidAutoRT/carplay.nav-url", b, sizeof(b) - 1);
+            const int k = file_read("/var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay.nav-url", b, sizeof(b) - 1);
             if (k > 0) {
                 b[k] = 0;
                 b[strcspn(b, "\r\n")] = 0;

@@ -771,7 +771,7 @@ The phone endpoint was never opened by our diagnostic. The next transport test
 must address stock-client contention as well as the BMW accessory identity;
 simply launching the session on `/dev/oap02` is not a controlled AA test.
 
-scripts/Inspect-NbtAndroidAuto.sh is a read-only inventory of device names,
+scripts/Inspect-BimmerConnectLite.sh is a read-only inventory of device names,
 selected process arguments, candidate library metadata and USB enumeration
 configuration. It does not read device streams, change USB mode or stop a
 driver. Local sh -n syntax validation and target execution passed. Save its output only under
@@ -780,7 +780,7 @@ local because process arguments/configuration may identify the vehicle.
 Using the existing local SSH queue helper with a ready session:
 
 ```powershell
-& $python C:\NBT-Project\local\nbt_request.py 'sh -s' --input-file C:\NBT-Project\scripts\Inspect-NbtAndroidAuto.sh --output-file C:\NBT-Project\local\aa-inventory.txt
+& $python C:\NBT-Project\local\nbt_request.py 'sh -s' --input-file C:\NBT-Project\scripts\Inspect-BimmerConnectLite.sh --output-file C:\NBT-Project\local\aa-inventory.txt
 ```
 
 Here $python is the actual Python executable, not the Windows Store alias.

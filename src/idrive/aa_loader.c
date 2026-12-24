@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Valentin Radu
-/* libNbtAndroidAuto.so: the small loader iDrive loads from Plugins/NbtAndroidAuto (user 2026-12-06).
+/* libBimmerConnectLite.so: the small loader iDrive loads from Plugins/BimmerConnectLite (user 2026-12-06).
  *
- * The plugin and everything it starts live in two slots, NbtAndroidAutoRT/slot-a and slot-b, each a complete set:
- * the real plugin libNbtAndroidAutoMain.so, its XML and texts, boot.sh and the programs. The file NbtAndroidAutoRT/slot
+ * The plugin and everything it starts live in two slots, BimmerConnectLiteRT/slot-a and slot-b, each a complete set:
+ * the real plugin libBimmerConnectLiteMain.so, its XML and texts, boot.sh and the programs. The file BimmerConnectLiteRT/slot
  * ("a" or "b") says which one to use. At each start of iDrive this loader:
- *   1. loads nothing when a USB stick with disable_aacp.txt is in the car (below), or NbtAndroidAutoRT/disabled is there;
+ *   1. loads nothing when a USB stick with disable_bimmerconnectlite.txt is in the car (below), or BimmerConnectLiteRT/disabled is there;
  *   2. takes the selected slot when it is valid, else the other one when that is valid, else nothing. Valid: the real
  *      plugin is there and the slot has no "unproven" mark. The mark is set here before the real plugin is loaded and
  *      removed by it after 2 minutes of running (and by nbt_reset before a reboot of ours), so a slot whose start
@@ -23,7 +23,7 @@
  *      DynamicLibrary::load) and passes create() and destroy() on to it.
  * When nothing is loaded, create() returns no app.
  *
- * The stick (user 2026-12-06): a file disable_aacp.txt at the root of a USB stick (/fs/usb0, where a stick appeared in
+ * The stick (user 2026-12-06): a file disable_bimmerconnectlite.txt at the root of a USB stick (/fs/usb0, where a stick appeared in
  * the car; /fs/usb1 for a second one), whatever its content, overrides everything else: nothing is loaded at this
  * start. The file is only looked for, never opened, and nothing is written about it: the first start without the stick
  * is as before. CAR-INPUT(usb-stick): whether the car has mounted the stick by the time iDrive creates the plugin
@@ -40,13 +40,13 @@
 #include <sys/pathmgr.h>
 #include "../srm/aa_service.h"
 
-#define RT "/var/opt/hmi/data/rw/NbtAndroidAutoRT/"
+#define RT "/var/opt/hmi/data/rw/BimmerConnectLiteRT/"
 #define LINK "/fs/ram3/nbt-aa-slot"
 #define INFO "/fs/ram3/nbt-aa-slot-info"
-#define MAIN "libNbtAndroidAutoMain.so"
+#define MAIN "libBimmerConnectLiteMain.so"
 #define MARK "unproven"
 #define PROVEN "proven"
-#define STICK "disable_aacp.txt"
+#define STICK "disable_bimmerconnectlite.txt"
 #define SRM "/fs/ram3/nbt-aa-srm"
 
 /* as aa_entry_plugin.cpp's PluginAppInfo (20 bytes): the symbol iDrive looks up */
@@ -180,4 +180,4 @@ static void destroy(void *app)
     if (g_real && g_real->destroy) g_real->destroy(app);
 }
 
-const struct PluginAppInfo pluginAppInfo = { 1, 0, "NbtAndroidAuto", "NBT-Project", create, destroy };
+const struct PluginAppInfo pluginAppInfo = { 1, 0, "BimmerConnectLite", "NBT-Project", create, destroy };

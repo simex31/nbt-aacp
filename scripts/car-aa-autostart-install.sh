@@ -4,10 +4,10 @@
 # unchanged helpers/certificates of the older persistent package into a NEW directory; nothing else is touched.
 # Send with: python tools\nbt_request.py "tr -d '\015' | sh -s" --input-file scripts\car-aa-autostart-install.sh
 # The boot script itself is uploaded separately as /fs/ram3/nbt-aa-boot.sh.
-# Remove: rm -r /var/opt/hmi/data/rw/NbtAndroidAutoRT   (disable only: touch .../NbtAndroidAutoRT/disabled)
+# Remove: rm -r /var/opt/hmi/data/rw/BimmerConnectLiteRT   (disable only: touch .../BimmerConnectLiteRT/disabled)
 T=/fs/ram3/nbt-video-test
 O=/var/opt/hmi/data/rw/NbtNativePrototype
-P=/var/opt/hmi/data/rw/NbtAndroidAutoRT
+P=/var/opt/hmi/data/rw/BimmerConnectLiteRT
 for f in $T/native_service_live $T/oneplus_native $T/nbt_knob $T/nbt_hwvideo $T/decode_runner \
          $O/accessory_window $O/fifo_http $O/cert.pem $O/key.pem $O/ca.pem /fs/ram3/nbt-aa-boot.sh; do
   if test ! -s $f; then echo "MISSING $f - nothing installed"; exit 2; fi

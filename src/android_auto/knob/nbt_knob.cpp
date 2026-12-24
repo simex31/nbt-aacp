@@ -59,7 +59,7 @@
 // source may be wanted. NBT_AUX_FAVORITE now defaults to 0 (set it to 7 for the old AUX press).
 // Switch (2026-11-12, "Start at boot" in the Android Auto menu): only once per boot (marker /fs/ram3/nbt-aa-fav-done,
 // so restarting Android Auto presses nothing), and not while the file start-at-boot.off exists in the package
-// (/var/opt/hmi/data/rw/NbtAndroidAutoRT; the menu creates / deletes it, read when the session starts).
+// (/var/opt/hmi/data/rw/BimmerConnectLiteRT; the menu creates / deletes it, read when the session starts).
 // 2026-11-17: no favourite button any more (user: free favourite 8). nbt_knob creates /fs/ram3/nbt-aa-show and the HMI
 // plugin brings the picture to the front with its focus event (car 2026-11-17: works while another screen is in front).
 // The favourite code stays for NBT_AUX_FAVORITE (off by default).
@@ -237,7 +237,7 @@ void padIfNeeded(nbt::most::Client& most) {
     const bool now = !flagHas("/fs/ram3/nbt-aa-hidden") && sessionRunning();
     if (now != shown) {
         shown = now;
-        g_padOn = now && access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/touchpad", F_OK) == 0;
+        g_padOn = now && access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/touchpad", F_OK) == 0;
         next = sent = 0;
     }
     if (!g_padOn || !g_selfDev) return;
@@ -456,7 +456,7 @@ void wheelValue(uint16_t fkt, uint8_t v) {
 // is the phone's home key (3: CarPlay's and Android Auto's home screen) and its release does nothing; a shorter one
 // is the select it always was, sent at its release (down and up together), since the press alone does not say which
 // it will be. Without the file a push goes to the phone as it comes, as before. Not car-tested.
-const char* const kPushLongHome = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/push-long-home";
+const char* const kPushLongHome = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/push-long-home";
 bool g_pushHeld = false;          // under g_backMx: the knob is down, nothing sent yet
 bool g_pushLong = false;          // ... and was held long enough: home went out
 long long g_pushDownMs = 0;
@@ -825,13 +825,13 @@ void onSourceResult(const nbt::most::View& m, void*) {
 //   - after every give-back (a session's end, a start's): the phone connected (BTDConnectAs, its telephone / audio
 //     bits) when no phone is the car's telephone 5 s later (btEnsureIfNeeded; until now only in the CarPlay-only mode,
 //     right after the give-back). A CarPlay session that comes drops it again as before.
-const char* const kBtUser = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/bt-user";
+const char* const kBtUser = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/bt-user";
 uint8_t g_btUserAddr[6];              // under g_btMx: the driver's choice seen on 54/00 (MOST thread), to be kept
 unsigned g_btUserSel = 0;
 bool g_btUserNew = false;
 long long g_btEnsureAt = 0, g_btEnsureAskMs = 0;   // main thread: btEnsureIfNeeded
 const char* const kBtOff = "/fs/ram3/nbt-aa-bt-off";
-const char* const kBtRestore = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/bt-audio-restore";
+const char* const kBtRestore = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/bt-audio-restore";
 bool g_btAudio = true;
 unsigned g_btSelOff = 0x01, g_btSelOn = 0x03;
 // the CarPlay-only call mode for this boot: /fs/ram3/nbt-cp-bt-mode "off" (boot.sh, from "Maintain Bluetooth")
@@ -906,7 +906,7 @@ const char* const kBtOwn = "/fs/ram3/nbt-bt-own-addr";
 // the same, kept in the package (car 2026-12-03: some boots the iPhone left the car's Bluetooth, some not; CarPlay's
 // /info can come before 204C answers, so the address is kept from the first answer on and boot.sh-independent:
 // nbt_carplay reads the RAM file, else this one). Rewritten only when it differs.
-const char* const kBtOwnKept = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/bt-own-addr";
+const char* const kBtOwnKept = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/bt-own-addr";
 bool g_btOwnSeen = false;             // under g_btMx
 int g_btOwnAsks = 0;
 long long g_btOwnNextMs = 0;
@@ -1419,7 +1419,7 @@ bool telModeOn() { return g_telMode; }
 // jumps to its Telephone menu, and the plugin takes it off again (nbt-aa-phone-back): CarPlay in front "5", BACK as
 // soon as our page loses the focus (iDrive's history goes straight back to CarPlay); hidden "3", MENU, then the show
 // request. Not car-tested.
-const char* const kTelToCp = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/tel-to-carplay";
+const char* const kTelToCp = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/tel-to-carplay";
 // "Redirect these buttons to CarPlay / Android Auto" (Features > its page: MEDIA, TEL, NAV; media-to-phone,
 // tel-to-carplay, nav-to-phone; user 2026-12-06; TEL and NAV were Advanced rows of their own before). With a session,
 // the key opens the phone's own app at once, as OrpheeGT's build does:
@@ -2538,8 +2538,8 @@ const char* const kFavDone = "/fs/ram3/nbt-aa-fav-done";                        
 //   - NBT_AUX_FAVORITE (by hand, off by default): favourite button N, as before.
 const char* const kSessionDone = "/fs/ram3/nbt-aa-session-done";
 const char* const kStepFile = "/fs/ram3/nbt-aa-step";
-const char* const kOpenOnConnect = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/open-on-connect";
-const char* const kResumeOff = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/resume-off";
+const char* const kOpenOnConnect = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/open-on-connect";
+const char* const kResumeOff = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/resume-off";
 
 
 void pressFavourite(nbt::most::Client& most, uint16_t src, uint16_t dst, unsigned button) {
@@ -2578,7 +2578,7 @@ void playSwitchIfNeeded(nbt::most::Client& most) {
 // removes Android Auto's source (054) when there was none. A session that drops for less than 5 s and comes back (USB
 // reconnect) is the same session. Not when the session started on Android Auto's source already, nor when the driver
 // chose another source meanwhile. On by default; unticked: restore-source-off in the package (the plugin's checkbox).
-const char* const kRestoreSourceOff = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/restore-source-off";
+const char* const kRestoreSourceOff = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/restore-source-off";
 bool g_sessionUp = false;               // the last state seen (sessionRunning)
 long long g_sessionDownMs = -100000;    // when it went down (0 while up)
 int g_sourceAtStart = -1;               // the main source when the session started (-1 unknown / nothing to restore)
@@ -2892,7 +2892,7 @@ void listenIfNeeded(nbt::most::Client& most) {
 // source; when coming back (nbt-aa-hidden removed), if it was playing when we left and is no longer playing (for
 // example because the driver listened to FM Radio / HDD while in iDrive), switch the car's audio source back to ours
 // and resume playback. Not while a call is up, and never resumes a manual pause if the audio source never left ours.
-const char* const kResumeBack = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/resume-back";
+const char* const kResumeBack = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/resume-back";
 bool g_wasVisible = false;
 bool g_playingWhenLeft = false;
 void resumeBackIfNeeded(nbt::most::Client& most) {
@@ -3002,7 +3002,7 @@ void favouritesIfNeeded(nbt::most::Client& most) {
         static long long minUp = -1;
         if (minUp < 0) {
             minUp = 40;
-            if (FILE* d = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/decoder.showdelay", "r")) {
+            if (FILE* d = fopen("/var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.showdelay", "r")) {
                 long v;
                 if (fscanf(d, "%ld", &v) == 1 && v >= 0 && v <= 300) minUp = v;
                 fclose(d);
@@ -3144,7 +3144,7 @@ void tuiKeysIfNeeded(nbt::most::Client& most) {
 // called MENU here until then, but BACK is what was sent); "menu" = MENU, the way the driver's MENU on our page goes
 // (iDrive's main menu); "fav8" = favourite button 8, whatever the driver has put there; "none" = nothing, the session
 // stays on screen. Not car-tested.
-const char* const kBmwApp = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/bmw-app";
+const char* const kBmwApp = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/bmw-app";
 void oemIfNeeded(nbt::most::Client& most) {
     if (!flagHas("/fs/ram3/nbt-aa-oem") || unlink("/fs/ram3/nbt-aa-oem") != 0) return;
     char what[16] = "";
@@ -3204,7 +3204,7 @@ void onKnob(const nbt::car::CcsEvent& ev, void*) {
     // "Hold voice button for Siri / Google Assistant" is unticked (Advanced, voice-off; user 2026-12-06): then the long
     // press stays with iDrive's voice control, which sees the button anyway
     if (ev.keycode == nbt::AAK_SEARCH && !strcmp(ev.what, "PTT") &&
-        access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/voice-off", F_OK) == 0) {
+        access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/voice-off", F_OK) == 0) {
         if (ev.down) printf("[Knob] voice button held: for iDrive's voice control (Siri / Assistant unticked)\n");
         return;
     }
@@ -3239,7 +3239,7 @@ void onKnob(const nbt::car::CcsEvent& ev, void*) {
         // "Hold BACK button to open CarPlay / Android Auto" (user 2026-12-06): with or without a session (without one the
         // page shows its status); the plugin has no menu entry any more, so this is the driver's way in
         const bool mayShow = ev.down && !ev.cancel && hidden &&
-                             access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/hold-back-off", F_OK) != 0;
+                             access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/hold-back-off", F_OK) != 0;
         pthread_mutex_lock(&g_backMx);
         if (mayShow) { g_backOutHeld = true; g_backOutDownMs = nowMs(); }
         else if (!ev.down) g_backOutHeld = false;
@@ -3284,7 +3284,7 @@ void onKnob(const nbt::car::CcsEvent& ev, void*) {
     // ccs_decoder's names; car 2026-12-03: on this controller the key after NAV is TEL, the one called COM is RADIO;
     // forwarded only when no telephone is connected in iDrive) and NAV open the phone's own app instead of iDrive's
     if (!ev.keycode && ev.kind == 1 && ev.down && !ev.cancel) {
-        if (!strcmp(ev.what, "MEDIA") && access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/media-to-phone", F_OK) == 0 &&
+        if (!strcmp(ev.what, "MEDIA") && access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/media-to-phone", F_OK) == 0 &&
             redirectKey("MEDIA", nbt::AAK_MEDIA)) return;
         if (!strcmp(ev.what, "MAP") && access(kTelToCp, F_OK) == 0) {
             if (carPlaySession() && idriveTelephoneConnected()) {
@@ -3294,7 +3294,7 @@ void onKnob(const nbt::car::CcsEvent& ev, void*) {
                 return;
             }
         }
-        if (!strcmp(ev.what, "NAV") && access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/nav-to-phone", F_OK) == 0 &&
+        if (!strcmp(ev.what, "NAV") && access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/nav-to-phone", F_OK) == 0 &&
             redirectKey("NAV", nbt::AAK_NAVIGATION)) return;
     }
     // a hard key that stays with iDrive (MENU, OPTION, COM, MEDIA, NAV, MAP: keycode 0) while Android Auto is on
@@ -3458,8 +3458,8 @@ int probe() {
 // The HMI's position updates (C03) are left alone.
 namespace {
 namespace kl {
-const char* const kFavFirst = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/favourites-first";
-const char* const kRt = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/";
+const char* const kFavFirst = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/favourites-first";
+const char* const kRt = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/";
 enum Kind { kNone, kRecents, kFavs, kRing, kDial, kCall, kEnded, kMedia, kMenu };
 const char* const kKindName[] = { "none", "recent calls", "favourites", "incoming call", "dialling", "call",
                                   "call ended", "track", "overlay menu" };

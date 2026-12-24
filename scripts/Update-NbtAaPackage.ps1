@@ -1,4 +1,4 @@
-# Update the installed Android Auto package on the car (autostart package NbtAndroidAutoRT + HMI plugin library) through
+# Update the installed Android Auto package on the car (autostart package BimmerConnectLiteRT + HMI plugin library) through
 # the open SSH session (tools\nbt_ssh_session.py + tools\nbt_request.py). Each file: upload to RAM, copy as .tmp,
 # compare, rename. The running service is not touched; the new files are used from the next iDrive start.
 # For end users the installer (installer/) does the same job; this script is the developer shortcut.
@@ -9,8 +9,8 @@ $root = Split-Path -Parent $PSScriptRoot
 $py = if ($Python) { $Python } elseif ($env:NBT_PYTHON) { $env:NBT_PYTHON } else { 'python' }
 $req = Join-Path $root 'tools\nbt_request.py'
 $src = if ($Source) { $Source } else { Join-Path $root 'build\aa-entry-20261106' }
-$P = '/var/opt/hmi/data/rw/NbtAndroidAutoRT'
-$D = '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto'
+$P = '/var/opt/hmi/data/rw/BimmerConnectLiteRT'
+$D = '/var/opt/hmi/data/rw/Plugins/BimmerConnectLite'
 $S = '/fs/ram3/nbt-aa-update'
 & $py $req "mkdir -p $S && test -d $P && test -d $D && echo TARGETS_OK" --timeout 20
 if ($LASTEXITCODE -ne 0) { throw 'package or plugin directory missing' }
@@ -22,9 +22,9 @@ $files = [ordered]@{
     "$src\nbt_hwvideo"                           = "$P/nbt_hwvideo"
     "$src\decode_runner"                         = "$P/decode_runner"
     "$src\nbt_cluster"                           = "$P/nbt_cluster"
-    "$src\NbtAndroidAuto\libNbtAndroidAuto.so"   = "$D/libNbtAndroidAuto.so"
-    "$src\NbtAndroidAuto\NbtAndroidAuto.xml"     = "$D/NbtAndroidAuto.xml"
-    "$src\NbtAndroidAuto\NbtAndroidAuto_ALL_Texts.zip" = "$D/NbtAndroidAuto_ALL_Texts.zip"
+    "$src\BimmerConnectLite\libBimmerConnectLite.so"   = "$D/libBimmerConnectLite.so"
+    "$src\BimmerConnectLite\BimmerConnectLite.xml"     = "$D/BimmerConnectLite.xml"
+    "$src\BimmerConnectLite\BimmerConnectLite_ALL_Texts.zip" = "$D/BimmerConnectLite_ALL_Texts.zip"
 }
 foreach ($local in $files.Keys) {
     $target = $files[$local]
