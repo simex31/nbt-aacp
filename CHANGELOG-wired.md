@@ -162,3 +162,8 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   window server's queue filled up, a hand-over blocked up to 77 ms and the popup jerked (valinet's car log). Its one
   conflict was the removed `display_sync` next to it; the change itself is as upstream. Upstream says host-tested, not
   tried in a car.
+- The installer checks again that the head unit is an original NBT before it writes anything, as valinet's next does:
+  BMW's Cinemo player (`/opt/mm/bin/NmeCmdLine` and `cinemo_classes.xml`) must be there. This branch had dropped these
+  two required checks with the Cinemo picture path, which left only the HMI folder as the test, so an NBT Evo or
+  another QNX unit with that folder could have been written to. No program of ours uses Cinemo; the files are only
+  looked for. (Also on bimmerconnect-lite, 6866de8.)
