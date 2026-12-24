@@ -284,6 +284,8 @@ bool runSlotProgram(const char* name,const char* args,const char* log,const char
 const unsigned kAboutState=52, kSlotAskState=53;
 const unsigned kSlotNo=1055;
 const unsigned kUninstallState=45, kUninstallNo=4474;
+// "Turn off BimmerConnect Lite" (About, owner 2026-12-24): page 47 asks, its No
+const unsigned kDisableState=47, kDisableNo=4484;
 // --- "Logging" (Developer Options, page 56, user 2026-12-07) --------------------------------------------------------------------
 // [ ] Enable persistent logging * (session-logs in the package, off by default; boot.sh reads it at the next start of
 // the service: the session programs' logs go to the package's logs folder instead of RAM, native_service keeps that
@@ -308,6 +310,7 @@ enum { kTxtUseSlotA=150, kTxtUseSlotB=151, kTxtAskSlotA=152, kTxtAskSlotB=153 };
 char g_aboutSlot=0;     // the slot About's button offers: set at About's focus
 char g_pendingSlot=0;   // "Reboot and use slot B / A": set by page 53's focus, cleared by page 33's (plain Reboot)
 bool g_pendingUninstall=false;   // "Uninstall": set by page 45's focus, consumed by page 34's reboot focus
+bool g_pendingDisable=false;     // "Turn off": set by page 47's focus, consumed by page 34's reboot focus
 // text ids in BimmerConnectLite_ALL_Texts.zip (make_aa_entry_resources.py)
 enum { kTxtConnectUsb=2, kTxtNoPhone=3, kTxtStarting=4, kTxtRunning=5, kTxtReplug=6, kTxtUnsupported=7,
        kTxtServiceDown=8, kTxtSeveral=9, kTxt169=11, kTxtWide=12, kTxt169On=16, kTxtWideOn=17,
@@ -1649,6 +1652,14 @@ public:
         e->backAbout.go(300);
         return true;
     }
+    // "Turn off BimmerConnect Lite" (page 47): No = back to About
+    static bool disableNo(void* self,const bmw::Parcel&) {
+        Entry* e=static_cast<Entry*>(self);
+        plog("turn off: no",0);
+        g_pendingDisable=false;
+        e->backAbout.go(300);
+        return true;
+    }
     // "Uninstall" (page 45): No = back to System (program 42)
     static bool uninstallNo(void* self,const bmw::Parcel&) {
         Entry* e=static_cast<Entry*>(self);
@@ -2202,7 +2213,7 @@ void BackTo::run() {
 // nbt_reset's output: /fs/ram3/nbt-reboot.log.
 const unsigned kSysAskState=33, kSysGoState=34, kSysModel=85;
 enum { kTxtSysRestarting=24, kTxtSysTooEarly=25, kTxtSysRunning=26, kTxtSysOpenAgain=27, kTxtSysNoGateway=28,
-       kTxtSysRefused=29, kTxtSysNoAnswer=30, kTxtSysUninstallFailed=302 };
+       kTxtSysRefused=29, kTxtSysNoAnswer=30, kTxtSysUninstallFailed=302, kTxtSysDisableFailed=306 };
 const char* const kSysRc="/fs/ram3/nbt-reboot.rc";
 const char* const kSysLog="/fs/ram3/nbt-reboot.log";
 const long kSysBootGuard=30, kSysAskWindow=120, kSysRepeatGuard=30;
@@ -2289,17 +2300,22 @@ SysPoll g_sysPoll;
 int g_sysHandlerObject=0;   // a null delegate object makes the HMI skip the handler (car 2026-11-12)
 bool sysAskFocus(void*,const bmw::Parcel& p) {
     bool focused=false;p.readBool(focused);
-    if(focused){g_sysAsk=mono_s();g_pendingSlot=0;g_pendingUninstall=false;plog("system restart page focus",1);}
+    if(focused){g_sysAsk=mono_s();g_pendingSlot=0;g_pendingUninstall=false;g_pendingDisable=false;plog("system restart page focus",1);}
     return true;
 }
 bool slotAskFocus(void*,const bmw::Parcel& p) {
     bool focused=false;p.readBool(focused);
-    if(focused){g_sysAsk=mono_s();g_pendingSlot=g_aboutSlot;g_pendingUninstall=false;plog("reboot and use a slot: page focus, slot",g_aboutSlot);}
+    if(focused){g_sysAsk=mono_s();g_pendingSlot=g_aboutSlot;g_pendingUninstall=false;g_pendingDisable=false;plog("reboot and use a slot: page focus, slot",g_aboutSlot);}
     return true;
 }
 bool uninstallAskFocus(void*,const bmw::Parcel& p) {
     bool focused=false;p.readBool(focused);
-    if(focused){g_sysAsk=mono_s();g_pendingSlot=0;g_pendingUninstall=true;plog("uninstall page focus",1);}
+    if(focused){g_sysAsk=mono_s();g_pendingSlot=0;g_pendingUninstall=true;g_pendingDisable=false;plog("uninstall page focus",1);}
+    return true;
+}
+bool disableAskFocus(void*,const bmw::Parcel& p) {
+    bool focused=false;p.readBool(focused);
+    if(focused){g_sysAsk=mono_s();g_pendingSlot=0;g_pendingUninstall=false;g_pendingDisable=true;plog("turn off page focus",1);}
     return true;
 }
 bool sysGoFocus(void*,const bmw::Parcel& p) {
@@ -2319,6 +2335,20 @@ bool sysGoFocus(void*,const bmw::Parcel& p) {
             return true;
         }
         plog("uninstall queued for the next start",0);
+    }
+    if(g_pendingDisable){   // "Turn off": the loader and the boot hook load nothing while this file is there
+        g_pendingDisable=false;
+        char path[160];snprintf(path,sizeof(path),"%sdisabled",kPkgDir);
+        const int fd=open(path,O_WRONLY|O_CREAT|O_TRUNC,0644);
+        if(fd<0||fsync(fd)!=0){
+            if(fd>=0)close(fd);
+            plog("turn off: could not write the disabled file",errno);
+            sysShow(kTxtSysDisableFailed);
+            g_sysLastRun=-100000;
+            return true;
+        }
+        close(fd);
+        plog("turn off: disabled from the next start",0);
     }
     if(g_pendingSlot){   // "Reboot and use slot B / A": from this reboot on (2026-12-06)
         slotChoose(g_pendingSlot);
@@ -4223,6 +4253,8 @@ static bmw::IPluginApp* createImpl(bmw::IDispatcher& d,const char* name,const bm
     app->addHandler(kSlotNo,onSlotNo);
     bmw::ActionDelegate onUninstallNo={&entry,&Entry::uninstallNo};
     app->addHandler(kUninstallNo,onUninstallNo);
+    bmw::ActionDelegate onDisableNo={&entry,&Entry::disableNo};
+    app->addHandler(kDisableNo,onDisableNo);
     bmw::ActionDelegate onLogging={&entry,&Entry::loggingFocus};
     app->addHandler(kLogState,kFocus,onLogging);
     bmw::ActionDelegate onDr={&entry,&Entry::drFocus},onDrYes={&entry,&Entry::drYes},onDrNo={&entry,&Entry::drNo};
@@ -4244,6 +4276,8 @@ static bmw::IPluginApp* createImpl(bmw::IDispatcher& d,const char* name,const bm
     app->addHandler(kSlotAskState,kFocus,onSlotAsk);
     bmw::ActionDelegate onUninstallAsk={&g_sysHandlerObject,&uninstallAskFocus};
     app->addHandler(kUninstallState,kFocus,onUninstallAsk);
+    bmw::ActionDelegate onDisableAsk={&g_sysHandlerObject,&disableAskFocus};
+    app->addHandler(kDisableState,kFocus,onDisableAsk);
     created=true;
     touch(kHidden);   // nothing is shown before the page is opened
     unlink(kBehind);

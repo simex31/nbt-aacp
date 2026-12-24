@@ -176,3 +176,11 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   Valentin Radu, and links to github.com/simex31/nbt-aacp (it said "© 2026 Valentin Radu. All rights reserved." and
   linked valinet's repo; the licence and NOTICE.md keep every copyright as before). `scripts/product.py` now keeps
   each file's line endings when it renames.
+- Branch `bimmerconnect-lite` started from wired-only at ffae5b3 (owner 2026-12-24: wired-only stays as it was before
+  the rename). The rename and the About page lines above are on this branch only. New: Settings > System > About has
+  **Turn off BimmerConnect Lite**. It asks first; Yes writes `BimmerConnectLiteRT/disabled` and reboots, as Reboot
+  does. From then on the loader and the boot hook load nothing, so iDrive runs as if it were not installed. Running
+  the installer again (Install / Update) or deleting that file turns it back on. A USB stick with
+  `disable_bimmerconnectlite.txt` at its root does the same while it is in. Host-checked: the menu file parses and its
+  ids stay unique, the texts build, the settings test passes, and the plug-in compiles here with no new errors (the
+  rest needs QNX headers).
