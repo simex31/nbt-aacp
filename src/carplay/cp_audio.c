@@ -436,6 +436,10 @@ int audio_stream_open(int type, const char* audio_type, unsigned long long forma
     if (pthread_create(&s->thread, 0, stream_thread, s)) {
         net_close(s->data);
         net_close(s->control);
+        if (s->wav) {
+            fclose(s->wav);
+            s->wav = 0;
+        }
         return -1;
     }
     s->on = 1;

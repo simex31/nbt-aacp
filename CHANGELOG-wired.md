@@ -100,3 +100,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - CarPlay's car icon: the size check of BMW's logo file can no longer wrap round. A header with a huge row length made
   `8 + stride * h` overflow to a small number, so the check passed and the logo was read far outside its buffer while
   building the car's info for the iPhone. The check is now `stride <= (n - 8) / h`; a good logo file passes as before.
+- cp_audio.c: when an audio stream's thread can't be started, its WAV dump file (only with `--audio-dump` or the call-
+  dump flag) is closed too, not left open.
