@@ -145,3 +145,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   output and the microphone are stopped before it returns, as at a normal end. Their threads hold the session, which
   goes away on return, so they could touch freed memory until the program exited. This needs the QNX build:
   aa_video_capture.cpp uses NBT-AAD, which is fetched at build time, so it can't be compiled here.
+- nbt_decoder: a start code at the very first byte of the picture stream is found even when the first read brings only
+  one or two bytes. The search started again at byte 1, so a 3-byte start code (00 00 01) at byte 0 was missed and
+  nothing was shown until the next key frame. The phones' 4-byte start codes were found either way. Compile-checked;
+  finding the same start code twice is harmless.

@@ -3515,7 +3515,7 @@ static int read_session(int fd)
             fill -= (size_t)start;
             start = 0;
         }
-        scan = fill > 3 ? fill - 3 : 1;
+        scan = fill > 3 ? fill - 3 : 0;   /* 0: a start code at the very first byte (00 00 01) is still found */
     }
     return -1;
 }
