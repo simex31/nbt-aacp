@@ -74,12 +74,12 @@ mkdir local\hmi-libs
 ### `pem\`: the Android Auto identity
 
 The three files are in `payload/rt/` of an official release of the project this fork is based on, e.g.
-[BimmerConnectLite-Python-2026.11.28.zip](https://github.com/JayJay3071/nbt-android-auto/releases/download/v2026.11.28/BimmerConnectLite-Python-2026.11.28.zip)
+[NBT-AndroidAuto-Python-2026.11.28.zip](https://github.com/JayJay3071/nbt-android-auto/releases/download/v2026.11.28/NBT-AndroidAuto-Python-2026.11.28.zip)
 from [JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-android-auto/releases).
 
 1. Download it:
 ```
-curl -L -o local\jayjay.zip https://github.com/JayJay3071/nbt-android-auto/releases/download/v2026.11.28/BimmerConnectLite-Python-2026.11.28.zip
+curl -L -o local\jayjay.zip https://github.com/JayJay3071/nbt-android-auto/releases/download/v2026.11.28/NBT-AndroidAuto-Python-2026.11.28.zip
 ```
 2. Make the folder:
 ```
@@ -87,7 +87,7 @@ mkdir local\pem
 ```
 3. Take the three files out of it:
 ```
-tar -xf local\jayjay.zip -C local\pem --strip-components=3 BimmerConnectLite-Python-2026.11.28/payload/rt/cert.pem BimmerConnectLite-Python-2026.11.28/payload/rt/key.pem BimmerConnectLite-Python-2026.11.28/payload/rt/ca.pem
+tar -xf local\jayjay.zip -C local\pem --strip-components=3 NBT-AndroidAuto-Python-2026.11.28/payload/rt/cert.pem NBT-AndroidAuto-Python-2026.11.28/payload/rt/key.pem NBT-AndroidAuto-Python-2026.11.28/payload/rt/ca.pem
 ```
 
 ### `password.txt`: the car's SSH password

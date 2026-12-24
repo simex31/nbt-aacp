@@ -276,3 +276,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   valinet tested it in the emulator only. Host test: devices 17 checks, 0 failed.
 - Shorter left and right swipes on the controller's touchpad count too: the threshold is 600 units instead of 900
   (valinet's a3cb109 by ghreyy59). Host test: touchpad checks pass.
+- docs/DEVELOPMENT.md: the rename had also changed the name of JayJay's release file (NBT-AndroidAuto-
+  Python-2026.11.28.zip), which holds the three pem files the build needs, so its link and the tar line pointed to a
+  file that doesn't exist. Restored.
