@@ -270,3 +270,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Save diagnostic logs takes every session's CarPlay, decoder and capture log from this start, not only the newest two
   of each, so the session that went wrong is in the zip (the installer part of valinet's c00a408 by ghreyy59; its Wi-
   Fi log part is wireless-only and left out).
+- Phone and USB device names in Chinese, Cyrillic and other scripts show properly in Connections > Wired (uses USB)
+  and Manage USB devices instead of "??": the list cells are iDrive's wide strings now (UTF-16), as are the Forward
+  buttons and choice lists (valinet's c473c78 by ghreyy59, its wired part; its Wireless list is not on this branch).
+  valinet tested it in the emulator only. Host test: devices 17 checks, 0 failed.

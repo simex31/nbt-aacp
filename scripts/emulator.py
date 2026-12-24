@@ -703,7 +703,7 @@ def build_image(emulator, payload, folder, knob=None, extra=None, guest=None, li
     add.update(extra or {})
     if devices_script():
         devices = folder / "emu-devices.sh"
-        devices.write_text(devices_script(), encoding="ascii", newline="\n")
+        devices.write_text(devices_script(), encoding="utf-8", newline="\n")
         add[DEVICES_SCRIPT.lstrip("/")] = devices
     if NET:
         net = folder / "emu-net.sh"
