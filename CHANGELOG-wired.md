@@ -257,3 +257,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   names it. Before, a failed srm.cfg rewrite (for example /var full) or an unreadable srm.cfg left srm.cfg preloading
   a deleted library, and iDrive would not start. The guard that stays refuses again at the next start. Two new boot
   service cases (68 checks, 0 failed).
+- Installer texts name the product: "Really remove BimmerConnect Lite from the NBT?" (was "Android Auto"), the log
+  line "stopping the BimmerConnect Lite service" and the file's description. scripts/product.py: its description
+  matches what it skips (the changelogs and docs/history whole), it keeps its own replacements when it writes the new
+  NAME, and it now also renames the patches.

@@ -8,8 +8,8 @@ the name in lower case (bcl), is the prefix of the RAM files (/fs/ram3/bcl-*), t
 variables (BCL_*), the C names (bcl_*) and two scripts (Update-BclPackage.ps1, Upload-BclTest.ps1).
 
 To rename the product: python3 scripts/product.py "New Name"
-It replaces the current names everywhere in the repository (except upstream's history: CHANGELOG.md, docs/history,
-and the dated lines of CHANGELOG-wired.md), renames the files that carry them, and writes the new name here. Then
+It replaces the current names everywhere in the repository (except the histories: CHANGELOG.md, docs/history and
+CHANGELOG-wired.md, which keep the names they had), renames the files that carry them, and writes the new name here. Then
 rebuild. A car with the old name installed keeps it as a separate install: uninstall that with its own installer.
 """
 import re
@@ -56,7 +56,7 @@ def main(argv):
         for old, rep in pairs:
             out = out.replace(old, rep)
         if rel == 'scripts/product.py':
-            out = re.sub(r"^NAME = '.*'$", "NAME = '%s'" % argv[1].replace("'", ""), text, count=1, flags=re.M)
+            out = re.sub(r"^NAME = '.*'$", "NAME = '%s'" % argv[1].replace("'", ""), out, count=1, flags=re.M)
         if out != text:
             path.write_bytes(out.encode('utf-8'))
             changed += 1

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """BimmerConnect Lite installer.
 
-Installs the Android Auto package (service + iDrive's "BimmerConnect Lite" page, opened by holding BACK) on a
+Installs the BimmerConnect Lite package (service + iDrive's "BimmerConnect Lite" page, opened by holding BACK) on a
 BMW NBT head unit either over SSH or by writing a generated USB SWIP update file (for a slot A/B, optionally with
 SRM support). In SSH mode the user enters the head unit's IP address and root password; nothing is stored on the
 computer. In USB mode the installer builds the SWIP tar from its bundled payload and writes it to a USB drive or
@@ -270,7 +270,7 @@ T = {
     'reboot': ('Head Unit neu starten', 'Reboot head unit'),
     'intro': ('Laptop per Ethernet (ENET) mit dem Auto verbinden, Zuendung an, IP und root-Passwort eingeben.',
               'Connect the laptop to the car via Ethernet (ENET), ignition on, enter IP and root password.'),
-    'confirm_uninstall': ('Android Auto wirklich vom NBT entfernen?', 'Really remove Android Auto from the NBT?'),
+    'confirm_uninstall': ('BimmerConnect Lite wirklich vom NBT entfernen?', 'Really remove BimmerConnect Lite from the NBT?'),
     'confirm_reboot': ('Head Unit wirklich neu starten?', 'Really reboot the head unit?'),
     'done_install': ('Fertig. Jetzt das iDrive neu starten (Knopf "Head Unit neu starten" oder Ein/Aus-Knopf ca. 30 s '
                      'halten). Danach: BACK gedrueckt halten oeffnet BimmerConnect Lite.',
@@ -945,7 +945,7 @@ def uninstall(nbt, log, root=''):
     if nbt.run("test -d '%s'" % preflight_root, check=False)[0] != 0:
         raise InstallError('HMI data directory not found.')
     if not root:
-        log('  stopping the Android Auto service')
+        log('  stopping the BimmerConnect Lite service')
         nbt.run('slay -f -Q -s TERM native_service', check=False)
         nbt.run('slay -f -Q -s TERM nbt_cluster', check=False)
         nbt.run('slay -f -Q -s TERM nbt_remote', check=False)   # an older package's; wired-only has none
