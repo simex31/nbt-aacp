@@ -476,3 +476,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   label, as the Developer Options rows do; boot.sh reads car-gps-on only at the start. The checkbox texts are English
   in the menu file, as all of them. Menu XML parses; not seen on a screen, so whether the longer label fits the row is
   not checked.
+- README settings table checked against the code: Driver side's Automatic means left-hand drive for now (nothing reads
+  the car's side yet); Always resume playback is off by default; during CarPlay TEL stays with iDrive while a phone is
+  connected over Bluetooth; Dead reckoning is CarPlay only; with persistent logging off only lum.log (up to 32 KB) is
+  kept on flash; new rows for Turn off all logs and Uninstall; the Rounded corners row is gone with the option.
