@@ -22,7 +22,6 @@ of the car. Unplugging it ends the session; plugging it in again starts a new on
 |---|---|
 | `carplay.off` | Apple devices are left to the car's own iPod / USB audio support, as before |
 | `carplay/` | The pairing with the iPhone (`pair-*`) and the car's AirPlay identity and paired iPhones (`airplay-*`). Deleting it makes the iPhone ask "Trust" again |
-| `carplay.rounded` | "Prefer rounded corners" (Advanced): CarPlay's own rounded corners; without it (the default) square ones, from the next connection on (2026-12-03, not car-tested) |
 | `carplay.media-48k` | Wired music offered at 44.1 and 48 kHz, as before 2026-12-13. Without it (the default, on `f3`) only 44.1 kHz, the amplifier's own rate, so the music arrives bit for bit (see Sound below; not car-tested) |
 | `audio-linear` | Both programs convert other rates by a straight line between two samples, as before 2026-12-13, instead of the filter (Sound below): only if the head unit's CPU struggles |
 
@@ -458,11 +457,10 @@ full-speed link, a read that times out staying with the stack, odd completion st
   ones.
 - No AAC is offered to the iPhone (audio type 102 is left out): the sound comes as LPCM.
 - `primaryInputDevice` is 3 (knob); xcertplay uses 1 (touch).
-- Corners: unticked "Prefer rounded corners" (the default) sends `cornerMasks` true in the display's description and
-  no safe area in its view area (the screen masks its own corners, the iPhone draws none: square corners); ticked,
-  neither, with a full-screen safe area (the iPhone's rounded default, as before). The keys as ChairPlay (GPL-3.0,
-  `display.corners`) sends them, written here again. The CarPlay log's `/info corners:` line says which.
-  Unticked, nothing is added, as before. CarPlay only: Android Auto's service discovery here has no such field.
+- Corners: always square (the "Rounded corners in CarPlay" option, off by default, is gone since 2026-12-25):
+  `cornerMasks` true in the display's description and no safe area in its view area, so the screen masks its own
+  corners and the iPhone draws none. The keys as ChairPlay (GPL-3.0, `display.corners`) sends them, written here
+  again. CarPlay only: Android Auto's service discovery here has no such field.
 - `rightHandDrive` in /info follows the car's driving side (2026-12-03, not car-tested; before, always false): the
   dock goes to the driver's side. native_service decides the side before every session (`NBT_DRIVE_SIDE`, the package
   file `drive-side` with `left` / `right`, the car once its source is known, else left: see

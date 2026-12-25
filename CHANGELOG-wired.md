@@ -468,3 +468,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   the prompt output. Adapted: only the file's header comment conflicted (it describes the wired-only streams). Costs a
   second 3 s queue, about 576 KB more RAM in nbt_carplay. Host tests: test_audio_rate_host 38 of 38 (the Siri check
   failed on the old code), all others as before. Not built with qcc or tried on a car.
+- CarPlay always has square corners, and the Developer Options row "Rounded corners in CarPlay" is gone (owner
+  2026-12-25). It was off by default, so nothing changes unless it was ticked. carplay.rounded is now in Reset's list
+  of old files, so Reset still deletes a leftover one. docs/CARPLAY.md updated. Menu XML parses; nbt_carplay's files
+  syntax-checked with host gcc.

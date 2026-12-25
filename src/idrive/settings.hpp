@@ -66,12 +66,12 @@ static inline void slotVersion(char slot,char* out,size_t size) {
     for(char* c=out;*c;++c)if(*c=='\n'||*c=='\r'){*c=0;break;}
 }
 enum Flag { kFlagSplit,kFlagBackOff,kFlagPanelAuto,kFlagLarge,kFlagSw,kFlag30,kFlagNoVolume,
-            kFlagRestoreSource,kFlagAltOverlay,kFlagRounded,kFlagBtOn,kFlagTelCp,kFlagFavFirst,kFlagNavPhone,
+            kFlagRestoreSource,kFlagAltOverlay,kFlagBtOn,kFlagTelCp,kFlagFavFirst,kFlagNavPhone,
             kFlagResumeOff,kFlagVoiceOff,kFlagMediaPhone,kFlagSessionLogs,kFlagResumeBack,kFlagPromptsMute,
             kFlagNavOff,kFlagMini,kFlagCarGps,kFlagPushHome,kFlagPanelPage2,kFlagTouchpad,kFlagLogsOff,kFlags };
 const char* const kFlagFile[kFlags]={"split800","hold-back-off","panel-at-start","decoder.panelsize",
                                      "decoder.sw","decoder.30fps","decoder.novolume","restore-source-off",
-                                     "decoder.altoverlay","carplay.rounded","maintain-bt-on","tel-to-carplay",
+                                     "decoder.altoverlay","maintain-bt-on","tel-to-carplay",
                                      "favourites-first","nav-to-phone","resume-off","voice-off","media-to-phone",
                                      "session-logs","resume-back","prompts-mute","cluster-nav-off","mini-screen",
                                      "car-gps-on","push-long-home","decoder.panelpage2","touchpad","logs-off"};
@@ -81,13 +81,13 @@ const char* const kFlagFile[kFlags]={"split800","hold-back-off","panel-at-start"
 // hud-top-mode, nav-street-name and decoder.screennav; since 2026-12-22 wifi-aa (the wireless program is chosen by
 // the phone that comes); since 2026-12-23 resume-back-off (now resume-back, off by default); since 2026-12-25 the
 // settings removed on this branch: decoder.showfps, decoder.debuginteraction, decoder.speedlimit, carplay.500ma,
-// web-server and ssh-server.
+// web-server and ssh-server; carplay.rounded (CarPlay always has square corners: owner 2026-12-25).
 const char* const kOldFlags[]={"anamorph","center800","classic","decoder.hw","start-at-boot.off","nav-off","maintain-bt-off",
                                "call-to-carplay","carplay.480","audio-resample","wifi-onboard.off",
                                "gate-on","wifi.off","wifi-onboard.on","bmw-to-fav8","hud-lanes","hud.on","hud-modern-3d",
                                "hud-top-mode","nav-street-name","decoder.screennav","wifi-aa","resume-back-off",
                                "decoder.showfps","decoder.debuginteraction","decoder.speedlimit","carplay.500ma",
-                               "web-server","ssh-server"};
+                               "web-server","ssh-server","carplay.rounded"};
 static inline void pkgPath(const char* name,char* out,size_t size) { snprintf(out,size,"%s%s%s",g_top,kPkgDir,name); }
 // a flag is its file; one says it in the file: decoder.panelsize "full" (the large overlay)
 static inline bool flagSet(Flag f) {
@@ -112,7 +112,6 @@ static inline void flagWrite(Flag f,bool on) {
 struct Box { unsigned action,model; Flag flag; bool tickedWhenSet; };
 const Box kBoxes[]={{712,793,kFlagBackOff,false},{721,796,kFlagSw,true},{722,797,kFlag30,true},
                     {733,786,kFlagRestoreSource,false},
-                    {736,788,kFlagRounded,true},
                     {739,782,kFlagFavFirst,true},
                     {903,904,kFlagResumeOff,false},{906,907,kFlagVoiceOff,false},{909,910,kFlagTouchpad,true},
                     {1092,1093,kFlagSessionLogs,true},{1108,1109,kFlagResumeBack,true},

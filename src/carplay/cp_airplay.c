@@ -508,12 +508,10 @@ static void format(struct bp* list, int type, const char* audio_type, unsigned l
 #define F_8K_MONO 0x04ULL    /* the CarPlay-only call mode: telephony at the NAD links' rate (cp_tel.c) */
 #define F_16K_MONO 0x10ULL
 
-/* "Prefer rounded corners" (Advanced, carplay.rounded; user 2026-12-03): unticked (the default) square corners, ticked
- * CarPlay's own rounded ones. The keys are those ChairPlay (GPL-3.0, its display.corners, square by default; car-proven
- * there) sends, written here again: square = cornerMasks true in the main display's description (the screen masks its
- * corners itself, so the iPhone draws none) and no safe area in the view area when none is set; rounded = neither, a
- * full-screen safe area drawn over, which is what this code sent before (the iPhone's rounded default). A guessed
- * cornerRadius key, sent for "rounded" until now, did nothing (car 2026-12-03: rounded either way) and is gone. */
+/* Square corners, always (owner 2026-12-25: the "Rounded corners in CarPlay" option is gone; it was off by default).
+ * The keys are those ChairPlay (GPL-3.0, its display.corners, square by default; car-proven there) sends, written here
+ * again: cornerMasks true in the main display's description (the screen masks its corners itself, so the iPhone draws
+ * none) and no safe area in the view area. */
 
 /* The car's own icon in CarPlay (user 2026-12-03, as Android Auto's "BMW"): oemIconVisible, oemIconLabel and oemIcons
  * (PNG data, its size, prerendered) in /info, the keys ChairPlay (GPL-3.0) sends, written here again. Pressing it, the
@@ -777,7 +775,7 @@ static struct bp* info_plist(const struct session* s)
 {
     struct bp* d = bp_dict();
     (void)s;   /* the session's second screen went with the Waze readers; the caller still gives it */
-    struct bp *modes, *list, *disp, *area, *safe;
+    struct bp *modes, *list, *disp, *area;
     const unsigned long long mic = !g_opt.mic ? 0 : F_MIC;
     const unsigned long long assistant = F_ASSISTANT, navigation = F_NAVIGATION;
     /* "Maintain Bluetooth" unticked: telephony and its microphone only at the car's NAD rate, 8 kHz mono (16 kHz with
@@ -887,22 +885,10 @@ static struct bp* info_plist(const struct session* s)
         bp_set(area, "viewAreaTransitionControl", bp_int(0));
         bp_set(area, "viewAreaStatusBarEdge", bp_int(0));
         bp_set(area, "viewAreaSupportsFocusTransfer", bp_bool(0));
-        if (g_opt.rounded) {   /* rounded corners: safe area over the visible view area */
-            safe = bp_set(area, "safeArea", bp_dict());
-            bp_set(safe, "widthPixels", bp_int(g_opt.width));
-            bp_set(safe, "heightPixels", bp_int(vh));
-            bp_set(safe, "originXPixels", bp_int(0));
-            bp_set(safe, "originYPixels", bp_int(0));
-            /* drawUIOutsideSafeArea=0 when the view area is shorter than the stream canvas (1280x480 inside 1280x720)
-             * so all four corners round cleanly to black without wallpaper bleeding behind the dock */
-            bp_set(safe, "drawUIOutsideSafeArea", bp_bool(vh == g_opt.height ? 1 : 0));
-        }
     }
     bp_set(disp, "initialViewArea", bp_int(0));
     bp_set(disp, "adjacentViewAreas", bp_array());
-    if (!g_opt.rounded)   /* square corners: the screen masks its own (see above) */
-        bp_set(disp, "cornerMasks", bp_bool(1));
-    say("airplay: /info corners: %s", g_opt.rounded ? "rounded (Prefer rounded corners)" : "square (cornerMasks)");
+    bp_set(disp, "cornerMasks", bp_bool(1));   /* square corners: the screen masks its own (see above) */
     /* no second screen (AltScreen): the wired-only branch has no Waze reader for the cluster (CHANGELOG-wired.md) */
     list = bp_set(d, "hidDevices", bp_array());
     bp_add(list, hid_device(HID_KNOB, "BMW iDrive Controller", KNOB_DESCRIPTOR, sizeof(KNOB_DESCRIPTOR)));

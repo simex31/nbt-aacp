@@ -126,7 +126,6 @@
       <raAction id="721"/>
       <raAction id="722"/>
       <raAction id="1105"/>
-      <raAction id="736"/>
       <raAction id="739"/>
     </actions>
     <models>
@@ -264,7 +263,6 @@
       <textIdModel id="6073" textId="303" preinst="false"/>
       <raBoolModel id="796"/>
       <raBoolModel id="797"/>
-      <raBoolModel id="788"/>
       <raBoolModel id="782"/>
     </models>
     <events>
@@ -481,8 +479,6 @@
           <button id="1088" action="1089" model="1090" text="Logging"/>
           <checkbox id="831" action="721" model="796" text="Decode picture in software *"/>
           <checkbox id="832" action="722" model="797" text="Limit display rate to 30 FPS *"/>
-          <!-- carplay.rounded, from the next connection -->
-          <checkbox id="838" action="736" model="788" text="Rounded corners in CarPlay"/>
           <!-- favourites-first: the CarPlay-only call mode's PHONE key; greyed out while the telephone is always kept -->
           <checkbox id="845" action="739" model="782" text="Phone button shows Favourites first"/>
           <!-- Android Auto's DPI, 100 .. 200 in steps of 10, text by the value; a change connects the phone again -->

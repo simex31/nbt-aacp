@@ -78,7 +78,6 @@ struct cp_options {
     char car_name[33];                 /* what the iPhone calls the car ("": "BMW NBT") */
     char device_id[18], bt_id[18];     /* AirPlay deviceID (car_id) and bluetoothIDs (bt_id stays empty: a fixed one) */
     int right_hand_drive;              /* /info rightHandDrive: NBT_DRIVE_SIDE=right (native_service, the car's side) */
-    int rounded;                       /* "Prefer rounded corners" (carplay.rounded in the package): else square ones */
     int mini;                          /* "Enable MINI screen" (mini-screen): view area 1200 wide, 40 px in */
 };
 extern struct cp_options g_opt;

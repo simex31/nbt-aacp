@@ -211,7 +211,7 @@ unsigned holdText(unsigned text) {
 //     Navigation (58): Show directions in cluster / HUD (no cluster-nav-off; no "Show speed limit" on wired-only),
 //       the car's GPS (car-gps-on, see CdsSubscribe; after a reboot), Dead reckoning (61, see kDrState)
 //     System (42): Developer Options (77: Logging, 56; no web server or SSH on wired-only; software decoding and 30 FPS, after a reboot; Android Auto DPI, a gauge,
-//       kDpi; rounded corners; Favourites first), Reset (44: every setting to its default, no device used),
+//       kDpi; Favourites first), Reset (44: every setting to its default, no device used),
 //       Reboot (33 / 34), About (52: the slots, Reboot and use slot B / A, 53)
 //   A row with a value is a list of one row, drawn as two plain columns (no rule of ours); its push opens
 //   the selection page (choiceRowAction), a list of the options (choiceTable, choiceListAction). The device lists are lists with a tick as their first column (deviceTable).

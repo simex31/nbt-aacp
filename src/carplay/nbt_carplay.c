@@ -273,14 +273,9 @@ int main(int argc, char** argv)
     g_opt.aux_source = getenv("NBT_AUX_SOURCE") ? (unsigned)strtoul(getenv("NBT_AUX_SOURCE"), 0, 16) : 0xf3;
     g_opt.knob_invert = getenv("NBT_KNOB_INVERT") && !strcmp(getenv("NBT_KNOB_INVERT"), "1");
     g_opt.right_hand_drive = getenv("NBT_DRIVE_SIDE") && !strcmp(getenv("NBT_DRIVE_SIDE"), "right");
-    /* "Prefer rounded corners" (iDrive's Advanced page, 2026-12-03): read once per run, so it applies at the next
-     * connection (cp_airplay.c, info_plist) */
-    g_opt.rounded = access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay.rounded", F_OK) == 0;
     /* "Enable MINI screen": not in split screen; the safe area is left out, the MINI's corners are in the black margins */
     g_opt.mini = access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/mini-screen", F_OK) == 0 &&
                  access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/split800", F_OK) != 0;
-    if (g_opt.mini)
-        g_opt.rounded = 0;
     for (i = 1; i < argc; ++i) {
         const char* a = argv[i];
         const char* v = i + 1 < argc ? argv[i + 1] : 0;
