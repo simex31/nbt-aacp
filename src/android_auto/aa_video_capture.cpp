@@ -461,8 +461,9 @@ struct LiveQueue {
     std::deque<bool> frame;                  // per item: a video frame (true) or codec config (video flow control)
     size_t bytes;                            // total size of items
     bool stop, dropping;                     // dropping: skipping frames until the next IDR / config
+    bool current;                            // the last picture given to the decoder is the phone's last (live_alive)
     unsigned dropped, drops;                 // dropped frames, number of drop runs
-    LiveQueue() : bytes(0), stop(false), dropping(false), dropped(0), drops(0)
+    LiveQueue() : bytes(0), stop(false), dropping(false), current(false), dropped(0), drops(0)
     {
         pthread_mutex_init(&m, 0);
         pthread_cond_init(&cv, 0);
@@ -502,12 +503,13 @@ struct Capture {
 };
 
 // a still screen (car 2026-12-26: the phone list went after 5 s): nbt_decoder told that the last picture stands. Not a
-// video frame for the flow control; not needed while pictures wait in the queue
+// video frame for the flow control; not needed while pictures wait in the queue. Never for a picture that is not the
+// phone's last: frames dropped since, or the page was away (live_away) and the phone's new one has not come
 void live_alive(Capture* c)
 {
     LiveQueue& q = c->queue;
     pthread_mutex_lock(&q.m);
-    if (q.items.empty()) {
+    if (q.items.empty() && q.current) {
         static const uint8_t alive[] = CP_ALIVE;
         q.items.push_back(std::vector<uint8_t>(alive, alive + sizeof(alive) - 1));
         q.frame.push_back(false);
@@ -515,6 +517,14 @@ void live_alive(Capture* c)
         pthread_cond_signal(&q.cv);
     }
     pthread_mutex_unlock(&q.m);
+}
+
+// the phone gets the screen back: until its next frame the decoder has the picture from before
+void live_away(Capture* c)
+{
+    pthread_mutex_lock(&c->queue.m);
+    c->queue.current = false;
+    pthread_mutex_unlock(&c->queue.m);
 }
 
 // Annex-B access unit contains an IDR slice (NAL type 5)?
@@ -549,6 +559,7 @@ void live_enqueue(Capture* c, const uint8_t* p, size_t n, bool config)
     if (q.bytes + n > kLiveBudget) {
         if (!restart) {
             q.dropping = true;
+            q.current = false;
             ++q.drops;
             ++q.dropped;
             pthread_mutex_unlock(&q.m);
@@ -568,6 +579,8 @@ void live_enqueue(Capture* c, const uint8_t* p, size_t n, bool config)
     q.dropping = false;
     q.items.push_back(std::vector<uint8_t>(p, p + n));
     q.frame.push_back(!config);
+    if (!config)
+        q.current = true;
     // BCL_PAD (bytes, car 2026-11-07): a static Android Auto screen is only ~600 bytes per frame (~16 KB/s), so any
     // byte-sized input buffer of the decoder chain (HTTP client, demuxer) delays the picture by seconds. Each access
     // unit is padded with one H.264 filler NAL (type 12, ignored by decoders) up to this size.
@@ -1062,6 +1075,8 @@ extern "C" int nbt_video_capture_run(nbt_capture_transfer transfer, void* contex
     }
     long long next_night_check = 0;
     unsigned alive_at = 0;
+    const char* own = getenv("BCL_DECODER");   // native_service: nbt_decoder reads the FIFO, not the stock player
+    const bool keep_still = c.live && own && !strcmp(own, "1");
     const char* gps = getenv("NBT_CAR_GPS");
     const bool car_gps = c.live && gps && !strcmp(gps, "1");
     printf("AA_VIDEO_CAPTURE_BEGIN max_seconds=%u max_bytes=8388608 max_frames=%u no_display=1 no_audio_playback=1\n",
@@ -1142,12 +1157,13 @@ extern "C" int nbt_video_capture_run(nbt_capture_transfer transfer, void* contex
         }
         if (!bye_until && g_refocus_at && now_ms() >= g_refocus_at) {
             g_refocus_at = 0;
+            live_away(&c);
             session.postVideoFocus(true);
             printf("AA_FOCUS projection given back to the phone\n");
         }
         if (c.live)
             nav_keep(now_ms());
-        if (!bye_until && c.live && shown_state && alive_due((unsigned)now_ms(), alive_at, c.from_phone)) {
+        if (!bye_until && keep_still && shown_state && alive_due((unsigned)now_ms(), alive_at, c.from_phone)) {
             alive_at = (unsigned)now_ms();
             live_alive(&c);
         }
@@ -1168,6 +1184,7 @@ extern "C" int nbt_video_capture_run(nbt_capture_transfer transfer, void* contex
                                 access("/fs/ram3/bcl-behind", F_OK) == 0;   // behind: seen under iDrive's popup
             if (visible != shown_state) {
                 shown_state = visible;
+                live_away(&c);
                 session.postVideoFocus(visible != 0);
                 printf("AA_VIDEO_FOCUS %s\n", visible ? "PROJECTED (page on screen)" : "NATIVE (iDrive on screen)");
             }

@@ -20,7 +20,7 @@
 #define CP_ALIVE "\0\0\0\1\x0c"
 
 /* Android Auto has no such message: on a still screen (its phone list, car 2026-12-26) the window went by the 5 s rule
- * below, as no frames come (car log: "no picture for 5000 ms, hidden" after each return). The phone pings once a second
+ * below, as no frames come (car log: "no picture for 5000 ms, hidden"). The phone pings once a second
  * though, so aa_video_capture writes the keep-alive itself: every ALIVE_EVERY_MS while something came from the phone
  * within ALIVE_PHONE_MS. ms counters that may wrap. A phone that is gone still loses its window, ALIVE_PHONE_MS later. */
 #define ALIVE_EVERY_MS 1000u

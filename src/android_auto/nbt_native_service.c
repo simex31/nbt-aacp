@@ -1404,6 +1404,11 @@ int main(int argc, char** argv)
         setenv("BCL_BG_FOCUS", "1", 1);
     else
         unsetenv("BCL_BG_FOCUS");
+    /* aa_video_capture.cpp: its keep-alive for a still screen (CP_ALIVE) is for nbt_decoder only */
+    if (dmode)
+        setenv("BCL_DECODER", "1", 1);
+    else
+        unsetenv("BCL_DECODER");
     if (dmode) {
         int n = 0;
         const int gsplit = split800;

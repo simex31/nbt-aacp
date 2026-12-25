@@ -615,3 +615,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   (Lite's home for CP_ALIVE since the speed sign reader went) includes it; nbt_sn_readback.h stays deleted. This entry
   also gives the file its 2026-12-26 heading, for these picks and the 15 before them. Host tests:
   test_picture_stale_host 11 of 11; aa_video_capture.cpp not compiled here (QNX headers). Not tried on a car.
+- Android Auto's still-screen keep-alive only for the phone's last picture and only to nbt_decoder, from valinet/nbt-aacp
+  fef3eee2 (Eduard Krajčír, the review of PR 318). Back from iDrive, or after dropped frames, the old picture could stay
+  for as long as the phone kept sending data; the keep-alive now waits for its next frame (LiveQueue.current, live_away).
+  With decoder.off the stock player reads the FIFO, and none is written there: native_service sets BCL_DECODER=1 in
+  decoder mode (NBT_AA_DECODER in valinet, renamed as Lite's other variables). Host tests: test_picture_stale_host 11 of
+  11; aa_video_capture.cpp and nbt_native_service.c not compiled here (QNX headers). Not tried on a car.

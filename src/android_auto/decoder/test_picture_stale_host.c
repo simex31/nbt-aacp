@@ -46,11 +46,14 @@ int main(void)
     {
         long long seen = 100000, gone = 0;
         unsigned written = 100000, ping = 100000;
+        int waiting = 0;
         for (unsigned t = 100000; t < 170000; t += 100) {
             if (t <= 160000 && t % 1000 == 0)
                 ping = t;
             if (alive_due(t, written, ping)) {
-                seen = written;   /* the decoder knows a NAL unit is whole only when the next one starts */
+                if (waiting)
+                    seen = t;   /* the decoder knows a NAL unit is whole only when the next one starts */
+                waiting = 1;
                 written = t;
             }
             if (!gone && picture_stale(t, seen, 0, 5000))

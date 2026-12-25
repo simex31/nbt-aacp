@@ -2779,7 +2779,7 @@ static void window_policy_locked(void)
     int show = g_win.last_picture && (page || behind) && session_running(now) && camera != 2;
     if (!page && !behind)
         g_win.away_at = now;
-    /* a still screen: the phone's keep-alive (CP_ALIVE, CarPlay) counts as its picture once one has come */
+    /* a still screen: the phone's keep-alive (CP_ALIVE) counts as its picture once one has come */
     const long long seen = g_win.last_alive > g_win.last_picture ? g_win.last_alive : g_win.last_picture;
     /* back from the camera: BMW closes its stream a moment after our page is back, and a picture of ours before that
      * close stops the window server (buffer[curr].m_bufLock, the head unit resets; DECODER.md). 3 s at most, for a
