@@ -522,3 +522,12 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   the boot service, as before: an install or uninstall staged while BimmerConnect Lite is turned off must still run
   (the install removes "disabled"). Same in valinet's next before: the staged request ran first. Loader import check
   passes; not built with qcc or tried on a car.
+- Two small guards (owner 2026-12-25). cp_usb.c: a USB out pipe that reports a packet size below 8 counts as 512 (was:
+  only 0), so a broken device reporting 1 cannot make cp_lockdown.c's split of a frame of whole packets recurse for
+  ever; no real bulk pipe is smaller than 8 (8 to 64 at full speed, 512 at high speed), so nothing changes for a real
+  iPhone. aa_entry_plugin.cpp (valinet 8b241e0's side view and night vision fix): the open over our page sets the
+  active application only when there is one to give back at the close (g_appBefore no longer -1); before, a first open
+  seen while iDrive still reported a park display could later restore application -1. The assignment of g_appBefore
+  moves one line up so a first open counts. In that case the display behaves as before the pick. Host tests:
+  test_mux_host passes; the plugin's host syntax check gives the same QNX-only errors as before. Not built with qcc or
+  tried on a car.

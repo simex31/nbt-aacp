@@ -376,7 +376,8 @@ static int open_bulk(struct usbd_device* dev, unsigned cfg, unsigned ifc, unsign
     p_out->ep = bout->endpoint.bEndpointAddress;
     p_in->packet = bin->endpoint.wMaxPacketSize & 0x7ff;
     p_out->packet = bout->endpoint.wMaxPacketSize & 0x7ff;
-    if (!p_out->packet)   /* never 0: the senders take a block modulo it; 512 as before 2026-12-25 */
+    if (p_out->packet < 8)   /* never 0 (the senders take a block modulo it) nor 1 (cp_lockdown.c's split of a frame of
+                              * whole packets would never end): no USB bulk pipe is smaller than 8; 512 as before */
         p_out->packet = 512;
     p_in->max_in = usb_fs_read(p_in->packet, size);
     if (p_in->max_in != size)

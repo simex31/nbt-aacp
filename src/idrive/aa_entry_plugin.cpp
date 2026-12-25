@@ -3198,8 +3198,9 @@ static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
             if(!g_pdcActive)pdcFile(1);
             pdcOn("parking assistant: iDrive opens its display, picture hidden at once, Android Auto was on screen");
         }
-        const bool overOurs=!isPark&&g_oeMacroSavedHold&&g_pageEvent&&g_lumObj;
         if(!inMacro)g_appBefore=curApp;
+        // only with an application to give back at the close (-1: none seen yet; the display then behaves as before)
+        const bool overOurs=!isPark&&g_oeMacroSavedHold&&g_pageEvent&&g_lumObj&&g_appBefore>=0;
         if(overOurs){g_appThread=pthread_self();g_appOver=1;}
         if(g_oeOrigActivateMacroApp)
             ((void(*)(void*,int,bool))g_oeOrigActivateMacroApp)(self,macroApp,open);
