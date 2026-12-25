@@ -1401,7 +1401,8 @@ def save_logs(nbt, log, target_zip, root=''):
             sources += [directory + '/' + name for name in listing(nbt, directory)]
     sources += ['/fs/ram3/bcl-plugin.log', '/fs/ram3/bcl-boot.log', '/fs/ram3/bcl-state', '/fs/ram3/nbt-cluster.log',
                 NATIVE_DIR + '/native.log', '/fs/ram3/nbt-keygen.log', SLOT_INFO, root + SRM_CFG, root + SLOT_FILE, root + RT_DIR + '/slot-a/version',
-                root + RT_DIR + '/slot-b/version', root + UPDATE_DIR + '/request', root + UPDATE_DIR + '/slot/version', root + RT_DIR + '/vid.dpi', '/fs/ram3/nbt-reboot.log']
+                root + RT_DIR + '/slot-b/version', root + UPDATE_DIR + '/request', root + UPDATE_DIR + '/slot/version', root + RT_DIR + '/vid.dpi', '/fs/ram3/nbt-reboot.log',
+                root + RT_DIR + '/boot.guard', root + RT_DIR + '/boot.guard.log']   # boot.sh's restart guard
     # this boot's session logs as they are now, from RAM (2026-12-13): logs/ has only the copy boot.sh makes when the
     # state changes (<kind>-last.log: not the end of a session still running, and of two sessions only the last), and
     # knob-tail.log 200 lines, often only MOST traffic. Every session's still in RAM (until 2026-12-24 the two

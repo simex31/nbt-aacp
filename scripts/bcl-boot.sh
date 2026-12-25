@@ -34,6 +34,40 @@ if test -e $P/logs-off; then
   echo off > /fs/ram3/bcl-logs-off
   echo 'logs: off (logs-off)'
 fi
+# Restart guard (owner 2026-12-25: "auto-disable after 3 reboots"; JayJay3071's guard from his nbt-android-auto
+# boot.sh, 2026-12-07 / 2026-12-10, GitHub #82: a head unit that restarted about 6 s after every CarPlay session start,
+# every 40 s with the iPhone plugged in, so nobody got a command in by SSH in between). Before the shim's link below: a
+# head unit in such a loop must not get that either. Counted per start of the head unit (/fs/ram3 is empty then), not
+# per run of this script, which also runs for "Restart service" and when the page is opened. A start counts once a
+# phone is there (JayJay's car logs 2026-12-10: a head unit only woken for a moment, the car opened and locked again,
+# counted as well; car 2026-12-10 here too, aa_loader.c), and is forgotten when the head unit is still up 3 minutes
+# after that. After 3 such starts in a row this start goes without the service (iDrive and the plugin as without a
+# phone), so the phone can be unplugged in peace; the count starts again and the next start tries again. Nothing is
+# switched off for good: a door that only wakes the head unit must never turn BimmerConnect Lite off.
+# boot.guard: the starts counted in a row. boot.guard.log: one line per start without the service.
+G=$P/boot.guard
+GR=/fs/ram3/bcl-guard
+if test -e $GR; then
+  if test "`cat $GR`" = blocked; then echo 'restart guard: no service in this start of the head unit'; exit 0; fi
+else
+  fast=0
+  if test -f $G; then read fast rest < $G; fi
+  case "$fast" in ''|*[!0-9]*) fast=0 ;; esac
+  if test $fast -ge 3; then
+    echo 0 > $G.tmp && mv $G.tmp $G
+    echo blocked > $GR
+    echo "`date` 3 starts of the head unit in a row ended within 3 minutes of a phone being there: this start without the service" >> $P/boot.guard.log
+    echo 'restart guard: 3 starts of the head unit in a row ended within 3 minutes of a phone being there. This start goes without the service; unplug the phone. The next start tries again.'
+    exit 0
+  fi
+  echo ok > $GR
+  echo "restart guard: starts in a row that ended soon after a phone was there: $fast"
+  ( until grep -q '^phone=1' /fs/ram3/bcl-state 2>/dev/null; do sleep 3; done
+    echo $((fast+1)) > $G.tmp && mv $G.tmp $G
+    sleep 180
+    echo 0 > $G.tmp && mv $G.tmp $G ) </dev/null >/dev/null 2>&1 &
+fi
+# end of the restart guard
 # CarPlay calls in the car's call audio (docs/CARPLAY.md): at every boot the shim is linked as natp's liba2i_client.so
 # (process manager link, memory only) before the starter launches natp, which waits for the HMI. Guard: a2i-shim.trying
 # is written before the link and removed once natp has run 60 s with the shim; still there at a boot (that boot did not

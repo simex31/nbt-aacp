@@ -495,3 +495,15 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Cluster, in a CarPlay call: turning the roller brings the call's list (Hang up) back, as a push already did; iDrive
   also got the turn and showed its own track list, now ours goes over it. From valinet/nbt-aacp 991de96 (ghreyy59;
   dontpannic88, discussion 40). Not built with qcc or tried on a car.
+- Restart guard (owner 2026-12-25: "auto-disable after 3 reboots"), JayJay3071's guard from his nbt-android-auto boot.sh
+  (GitHub #82), in bcl-boot.sh right after the disabled check, before the shim's link. A start of the head unit counts
+  once a phone is there (/fs/ram3/bcl-state phone=1) and is forgotten when the head unit is still up 3 minutes later;
+  after 3 such starts in a row that start goes without the service (iDrive and the plugin run as without a phone), the
+  count starts again and the next start tries again. Nothing is switched off for good, as in JayJay's car-tested
+  version: a door that only wakes the head unit for a moment (car 2026-12-10, aa_loader.c) must never turn
+  BimmerConnect Lite off. It covers a restart soon after a phone starts its session (#82); a crash much later in a
+  drive (more than 3 minutes after the phone) is not counted. Files: $P/boot.guard (the count), $P/boot.guard.log (one
+  line per start without the service), /fs/ram3/bcl-guard (this start: ok / blocked; no .log, so the RAM log limits
+  leave it alone). Save logs now takes boot.guard and boot.guard.log too. Host-tested with dash in a stand-in folder:
+  three starts killed within 3 minutes of a phone block the fourth, a start that runs 3 minutes resets the count, a
+  service restart in the same start is not counted again, a bad count reads as 0. Not tried on a car.
