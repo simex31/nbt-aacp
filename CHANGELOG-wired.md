@@ -336,3 +336,8 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Text 303 "(no entries)", the line of an empty device list, gets its German: "(keine Eintraege)", spelt without
   umlauts like the other German texts. German cars showed the English line (valinet's has the same gap). Every text
   now has both languages; the texts build.
+- The installer shows whether HU Tool's USB SSH unlock is on the head unit (Boris): the start-up entry its NBT-SSH
+  stick puts into /var/opt/sys (srm.cfg naming libsrm, libsrm.so with "pfctl -d" and "sshd -p 31", the empty empty.so;
+  checked against the stick file kdrcoding ships). New button Check HU Tool unlock and --cli hutool-check; install and
+  update print the same line, and an install with SRM says that it replaces HU Tool's srm.cfg (SSH on
+  port 31 then stops from the next start). Reads only. Test: installer/test_hutool_unlock.py (also in CI).

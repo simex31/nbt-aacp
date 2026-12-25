@@ -22,7 +22,7 @@ The slot's "unproven"/"proven" 2-minute proof then works as before. Every SSH fi
 back and compared, and renamed; USB updates are written atomically with SHA-256 read-back.
 
 GUI:  python3 bimmerconnectlite_installer.py
-CLI:  python3 bimmerconnectlite_installer.py --cli install|uninstall|logs|reboot [--method ssh|usb] [--host 169.254.199.99]
+CLI:  python3 bimmerconnectlite_installer.py --cli install|uninstall|logs|reboot|hutool-check [--method ssh|usb] [--host 169.254.199.99]
           [--slot a|b] [--srm] [--drive E:|folder] [--format] [--dry-run]
 Needs: Python 3.8+ with tkinter (GUI) and paramiko (pip install paramiko) for SSH mode. The release builds bundle both.
 """
@@ -72,6 +72,21 @@ SRM_GUARD = SRM_DIR + '/libbimmerconnectlite_guard.so'
 SRM_FILES = (SRM_GUARD, SRM_CFG)                # global; the hook lives in each slot (slot-<x>/libbimmerconnectlite_hook.so)
 SRM_MARK = '/fs/ram3/bcl-srm'                # the guard's marker of this boot, in RAM
 SRM_LOG = '/fs/ram3/bcl-srm-hook.log'        # the hook's fallback log, in RAM
+# HU Tool's NBT-SSH unlock (HU Tool: Patching > NBT-SSH > Generate; the stick file UPD12345.bin), as its file unpacks
+# (kdrcoding/bmw-headunit-carplay unlock/NBT_SSH.BIN, sha256 7cb83e55..., read 2026-12-25): a SWIP tar whose link
+# 423/114 -> /var puts three files into /var/opt/sys: libsrm.so (4421 bytes, an SRM start-up plugin that runs
+# "/bin/pfctl -d" and "/bin/sshd -p 31"), srm.cfg (267 bytes, below: SRM loads libsrm at every start) and empty.so
+# (0 bytes). kdrcoding's "BMW online fix" moves srm.cfg to srm.cfg.off (same text). Found by the same test as
+# kdrcoding's (sshopen.rs unlock_entry): srm.cfg names /../var/opt/sys/libsrm.
+HUTOOL_LIB = SRM_DIR + '/libsrm.so'
+HUTOOL_EMPTY = SRM_DIR + '/empty.so'
+HUTOOL_CFG_OFF = SRM_DIR + '/srm.cfg.off'
+HUTOOL_FILES = (HUTOOL_LIB, HUTOOL_EMPTY, HUTOOL_CFG_OFF)
+HUTOOL_ENTRY = '/../var/opt/sys/libsrm<'
+HUTOOL_TOOLSPEC = ('<ToolSpec><ActionId>1</ActionId><Name>/../var/opt/sys/libsrm</Name><Version>Default</Version>'
+                   '<SinkId>3</SinkId><Arg>0</Arg></ToolSpec><StartupSpec><ActionId>1</ActionId></StartupSpec>')
+HUTOOL_CFG = ('<SRM-config><BaseSpec><ConnectSinkRetry>3</ConnectSinkRetry></BaseSpec>' + HUTOOL_TOOLSPEC +
+              '</SRM-config>')
 UPDATE_DIR = '/var/opt/hmi/data/rw/BimmerConnectLiteUpdate'   # staged package + request for the boot service
 USB_BIN = 'UPD12345.BIN'                        # BMW NBT Settings > Software update looks for UPD*.BIN
 USB_BIN_LEGACY = ('NBT_AACP.BIN', 'NBT_AACP_SRM.BIN', 'NBT_AACP_UNINSTALL.BIN')
@@ -320,6 +335,20 @@ T = {
                  'SRM files installed (slot hook, /var/opt/sys/libbimmerconnectlite_guard.so, srm.cfg)'),
     'srm_removed': ('SRM-Dateien entfernt (falls vorhanden).',
                     'SRM files removed (if present).'),
+    'hutool_none': ('HU-Tool-USB-SSH-Freischaltung: nicht gefunden.', "HU Tool's USB SSH unlock: not found."),
+    'hutool_active': ('HU-Tool-USB-SSH-Freischaltung: aktiv. Bei jedem Start schaltet sie die Firewall ab und startet SSH '
+                      'auf Port 31 (/var/opt/sys/srm.cfg, libsrm.so, empty.so).',
+                      "HU Tool's USB SSH unlock: active. At every start it turns the firewall off and starts SSH on port "
+                      '31 (/var/opt/sys/srm.cfg, libsrm.so, empty.so).'),
+    'hutool_off': ('HU-Tool-USB-SSH-Freischaltung: abgeschaltet (srm.cfg.off), ihre Dateien sind noch da.',
+                   "HU Tool's USB SSH unlock: switched off (srm.cfg.off), its files are still there."),
+    'hutool_leftover': ('HU-Tool-USB-SSH-Freischaltung: startet nicht mehr (srm.cfg nennt sie nicht), Reste: %s',
+                        "HU Tool's USB SSH unlock: no longer starts (srm.cfg does not name it), left over: %s"),
+    'hutool_srm_warning': ('Achtung: Installieren mit SRM ersetzt srm.cfg, die HU-Tool-Freischaltung startet danach nicht '
+                           'mehr (kein SSH auf Port 31 mehr ab dem naechsten Start).',
+                           "Note: installing with SRM replaces srm.cfg, so HU Tool's unlock no longer starts (no SSH on "
+                           'port 31 from the next start).'),
+    'hutool': ('HU-Tool-Freischaltung pruefen', 'Check HU Tool unlock'),
     'method': ('Methode', 'Method'),
     'method_ssh': ('SSH (Head Unit)', 'SSH (head unit)'),
     'method_usb': ('USB-Stick', 'USB stick'),
@@ -805,10 +834,63 @@ def preflight(nbt, log, root):
     if nbt.run('test -d /opt/hmi/ID5/data/ro/Plugins/NbtAad -o -d /var/opt/hmi/data/rw/Plugins/NbtAad',
                check=False)[0] == 0:
         log('  warning another Android Auto solution (NbtAad) is installed - do not run both at once')
+    state = hutool_state(nbt, root)
+    hutool_report(state, log)
     probe = root + RT_DIR + '/.write-test'
     nbt.run("mkdir -p '%s' '%s'" % (root + RT_DIR, root + PLUGIN_DIR))
     if nbt.run("touch '%s' && rm -f '%s'" % (probe, probe), check=False)[0] != 0:
         raise InstallError('The HMI data directory is read-only.')
+
+
+def _read(nbt, path):
+    """The file's bytes, or None when it is not there (cat fails)."""
+    code, out, _ = nbt.run("cat '%s'" % path, check=False)
+    return out if code == 0 else None
+
+
+def hutool_named(cfg):
+    """True when an srm.cfg text starts HU Tool's unlock (the test of kdrcoding's sshopen.rs)."""
+    text = cfg.decode('utf-8', 'replace') if isinstance(cfg, bytes) else (cfg or '')
+    return '<SRM-config>' in text and HUTOOL_ENTRY in text
+
+
+def hutool_lib(data):
+    """True when a libsrm.so is HU Tool's start-up plugin (it holds the two commands it runs)."""
+    return bool(data) and b'/bin/sshd -p 31' in data and b'/bin/pfctl -d' in data
+
+
+def hutool_state(nbt, root=''):
+    """What of HU Tool's USB SSH unlock is on the head unit (reads only). active: srm.cfg starts it at every start;
+    off: kdrcoding's srm.cfg.off holds it; files: which of its files are there."""
+    state = {'cfg': _read(nbt, root + SRM_CFG), 'off': _read(nbt, root + HUTOOL_CFG_OFF),
+             'lib': _read(nbt, root + HUTOOL_LIB), 'empty': _read(nbt, root + HUTOOL_EMPTY)}
+    state['active'] = state['cfg'] is not None and hutool_named(state['cfg'])
+    state['switched_off'] = state['off'] is not None and hutool_named(state['off'])
+    state['files'] = [path for path, key in ((HUTOOL_LIB, 'lib'), (HUTOOL_EMPTY, 'empty'), (HUTOOL_CFG_OFF, 'off'))
+                      if state[key] is not None and (key != 'lib' or hutool_lib(state['lib']))
+                      and (key != 'empty' or state['empty'] == b'') and (key != 'off' or state['switched_off'])]
+    state['found'] = state['active'] or bool(state['files'])
+    return state
+
+
+def hutool_report(state, log):
+    """One line on HU Tool's unlock, as found."""
+    if state['active']:
+        log(tr('hutool_active'))
+    elif state['switched_off']:
+        log(tr('hutool_off'))
+    elif state['files']:
+        log(tr('hutool_leftover') % ', '.join(state['files']))
+    else:
+        log(tr('hutool_none'))
+
+
+def hutool_check(nbt, log, root=''):
+    """Show whether HU Tool's USB SSH unlock is on the head unit, and on which port this login runs (reads only)."""
+    nbt.root = root
+    state = hutool_state(nbt, root)
+    hutool_report(state, log)
+    return state
 
 
 def slot_state(nbt, root=''):
@@ -899,6 +981,8 @@ def install(nbt, log, root='', force=False, slot=None, srm=False):
     preflight(nbt, log, root)
     if srm and nbt.run("test -d '%s'" % (root + SRM_DIR), check=False)[0] != 0:
         raise InstallError('SRM directory %s not found on the head unit.' % (root + SRM_DIR))
+    if srm and hutool_state(nbt, root)['active']:
+        log(tr('hutool_srm_warning'))
     nbt.run("chmod 700 '%s'" % (root + RT_DIR))
     request_slot = 'auto' if slot in (None, '', 'auto') else slot
     if request_slot not in ('a', 'b', 'auto'):
@@ -1253,6 +1337,8 @@ def run_cli(args):
             install(nbt, print, args.root, force=args.force, slot=args.slot, srm=args.srm)
         elif args.cli == 'reboot':
             reboot(nbt, print, host=args.host)
+        elif args.cli == 'hutool-check':
+            hutool_check(nbt, print, args.root)
         else:
             uninstall(nbt, print, args.root)
     finally:
@@ -1349,7 +1435,7 @@ def run_gui(args):
         btn_install.configure(text=tr('usb_write') if usb else tr('install'))
         btn_install.configure(state='disabled' if working else 'normal')
         btn_uninstall.configure(state='disabled' if working else 'normal')
-        for button in (btn_logs, btn_reboot):
+        for button in (btn_logs, btn_reboot, btn_hutool):
             button.configure(state='disabled' if working or usb else 'normal')
 
     def pump():
@@ -1425,6 +1511,8 @@ def run_gui(args):
                     save_logs(nbt, log, extra, args.root)
                 elif action == 'install':
                     install(nbt, log, args.root, slot=slot, srm=srm)
+                elif action == 'hutool':
+                    hutool_check(nbt, log, args.root)
                 else:
                     uninstall(nbt, log, args.root)
             except InstallError as exc:
@@ -1488,7 +1576,8 @@ def run_gui(args):
     btn_uninstall = ttk.Button(buttons, text=tr('uninstall'), command=do_uninstall)
     btn_logs = ttk.Button(buttons, text=tr('logs'), command=do_logs)
     btn_reboot = ttk.Button(buttons, text=tr('reboot'), command=do_reboot)
-    for column, button in enumerate((btn_install, btn_uninstall, btn_logs, btn_reboot)):
+    btn_hutool = ttk.Button(buttons, text=tr('hutool'), command=lambda: start('hutool'))
+    for column, button in enumerate((btn_install, btn_uninstall, btn_logs, btn_reboot, btn_hutool)):
         button.grid(row=0, column=column, padx=(0, 8))
     def on_method():
         apply_method()
@@ -1510,7 +1599,8 @@ def run_gui(args):
 
 def main():
     parser = argparse.ArgumentParser(description=APP_NAME)
-    parser.add_argument('--cli', choices=['install', 'uninstall', 'logs', 'reboot'], help='run without a window')
+    parser.add_argument('--cli', choices=['install', 'uninstall', 'logs', 'reboot', 'hutool-check'],
+                        help="run without a window (hutool-check: is HU Tool's USB SSH unlock on the head unit?)")
     parser.add_argument('--host', default=DEFAULT_HOST)
     parser.add_argument('--port', type=int, default=22)
     parser.add_argument('--user', default='root')

@@ -41,6 +41,11 @@ and the boot service applies it before the plugin loads on the next start. **Uni
 uninstall request; the next start removes the two installed folders, the SRM guard/`srm.cfg` (if present) and any
 legacy global hook. **Save diagnostic logs** downloads the logs as a zip, e.g. for a bug report.
 
+**HU Tool's USB SSH unlock:** **Check HU Tool unlock** (`--cli hutool-check`) shows whether the head unit still has
+the start-up entry that HU Tool's NBT-SSH stick (UPD12345.bin) put into `/var/opt/sys`: `srm.cfg`, `libsrm.so` and
+`empty.so`, which turn the firewall off and start SSH on port 31 at every start. Install and update show it
+too. Installing with SRM replaces that `srm.cfg` with BimmerConnect Lite's, so the unlock no longer starts afterwards.
+
 ## Slots and the USB stick
 
 The NBT keeps two complete versions, **slot A** and **slot B**. An install goes into the slot that is not running, so

@@ -95,6 +95,7 @@ jobs:
           done
           # the installer's safety net against this payload (a stand-in head unit, no car)
           python installer/test_installer_guard.py
+          python installer/test_hutool_unlock.py
 
       - name: Upload
         uses: actions/upload-artifact@v6
