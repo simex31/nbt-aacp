@@ -174,6 +174,14 @@ int main(void)
     check(kb("small.log") == 200, "a log under 256 KB is left as it is");
     check(kb("../nbt-cluster.log") <= 65 && kb("../bcl-plugin.log") <= 65 && kb("../hmi.log") == 300,
           "nbt-cluster.log and bcl-plugin.log too, iDrive's files not");
+    add("../bcl-boot.log", 300);
+    add("../nbt-keygen.log", 300);
+    add("switch.log", 300);
+    add("query.log", 300);
+    g_log_cap_next = 0;
+    report("running", 1);
+    check(kb("../bcl-boot.log") <= 65 && kb("../nbt-keygen.log") <= 65, "every nbt- and bcl- log in /fs/ram3");
+    check(kb("switch.log") == 300 && kb("query.log") == 300, "switch.log and query.log not (read to decide)");
     add("capture-3.log", 300);
     report("running", 1);
     check(kb("capture-3.log") > 300, "looked at again only after 5 s");

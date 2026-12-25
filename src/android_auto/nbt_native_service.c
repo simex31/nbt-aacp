@@ -184,8 +184,11 @@ static void log_limit(const char* dir, const char* prefix, off_t limit)
 /* One RAM log past LOG_RAM_CAP (simex31's valinet PR 205, 2026-12-25): in place, it keeps its first line (what wrote it,
  * "=== ..."), a line saying how much was cut, and its newest LOG_RAM_TAIL from a line's start, so the end of a fault
  * is still there. The writers have it open with O_APPEND (spawn, boot.sh, the plugin), so they go on at the new end; a
- * line written between the read and the rewrite can be lost. Looked at every 5 s (report, log_cap). The overall limit
- * (log_limit, when the RAM disk is half full) stays as the backstop; the persistent folder is never cut here. */
+ * line written between the read and the rewrite can be lost. Looked at every 5 s (report, log_cap), for our logs
+ * (log_ours). The overall limit (log_limit, when the RAM disk is half full) stays as the backstop for the same files:
+ * with every log at most 256 KB and 3 sessions of a kind, ours stay well under its 6 + 2 + 2 MB, so it only cuts if a
+ * writer outruns the 5 s; each only shortens, so the two never undo each other. The persistent folder is never cut here
+ * (log_limit keeps it under 10 MB, logs.prev another 10). */
 #define LOG_RAM_CAP (256L * 1024)
 #define LOG_RAM_TAIL (64L * 1024)
 static long g_log_ram_cap = LOG_RAM_CAP;   /* a variable for the host test */
@@ -228,23 +231,37 @@ static void log_cut(const char* path)
 
 static long long g_log_cap_next;   /* when log_cap looks again */
 
+/* Ours, for the 256 KB a log (2026-12-25): in the runtime directory every log but switch.log and query.log, which this
+ * service reads to decide (AOA_PROTOCOL_OK) and which are written anew by each short run; in /fs/ram3 (the runtime
+ * directory's parent) those whose names begin nbt- or bcl-, the same as the overall limit's (report), never iDrive's. */
+static int log_ours(int parent, const char* name)
+{
+    if (parent)
+        return !strncmp(name, "nbt-", 4) || !strncmp(name, "bcl-", 4);
+    return strcmp(name, "switch.log") && strcmp(name, "query.log");
+}
+
 static void log_cap(void)
 {
-    DIR* d;
-    struct dirent* e;
+    static const char* const dirs[] = {".", ".."};
+    char path[300];
+    int i;
     if (g_logs_off || ms() < g_log_cap_next)
         return;
     g_log_cap_next = ms() + 5000;
-    d = opendir(".");
-    while (d && (e = readdir(d))) {
-        const size_t n = strlen(e->d_name);
-        if (n > 4 && !strcmp(e->d_name + n - 4, ".log"))
-            log_cut(e->d_name);
+    for (i = 0; i < 2; ++i) {
+        DIR* d = opendir(dirs[i]);
+        struct dirent* e;
+        while (d && (e = readdir(d))) {
+            const size_t n = strlen(e->d_name);
+            if (n <= 4 || strcmp(e->d_name + n - 4, ".log") || !log_ours(i, e->d_name))
+                continue;
+            snprintf(path, sizeof(path), "%s/%s", dirs[i], e->d_name);
+            log_cut(path);
+        }
+        if (d)
+            closedir(d);
     }
-    if (d)
-        closedir(d);
-    log_cut("../nbt-cluster.log");   /* /fs/ram3, as the runtime directory's parent (log_limit) */
-    log_cut("../bcl-plugin.log");
 }
 
 /* a session's log: <kind>-<number>.log (carplay-3.log, capture-3.log, nbt_decoder-3.log); its kind's length, or 0 */

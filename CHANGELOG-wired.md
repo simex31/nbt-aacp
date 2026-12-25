@@ -429,3 +429,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   Turn off all logs, from simex31's valinet PR 205. Until now FFmpeg printed every decoding error of a broken stream,
   one a picture. FFmpeg's warnings no longer show at all. Syntax-checked with host gcc against FFmpeg's headers, not
   built with qcc or tried on a car.
+- native_service: the 256 KB cap and the overall limit now work on the same files, as one design (simex31's PR 205 cap
+  with ghreyy59's half-full limit as its backstop). The cap covers every nbt- and bcl- log in /fs/ram3 (also bcl-
+  boot.log, nbt-keygen.log, nbt-reboot.log, the audio shim's), not only the cluster and plugin logs, and no longer
+  cuts switch.log and query.log, which native_service reads to tell an Android phone. With every log at most 256 KB
+  and 3 sessions of a kind, ours stay well under the overall limit, which now only cuts if a writer outruns the 5 s;
+  both only shorten, so they never undo each other. Host-tested (test_ram_logs_host).
