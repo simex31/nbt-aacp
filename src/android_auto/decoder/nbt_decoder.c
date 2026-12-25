@@ -75,6 +75,7 @@
 #include "libavcodec/avcodec.h"
 #include "libavcodec/vdpau.h"
 #include "libavutil/cpu.h"
+#include "libavutil/log.h"
 #include "libavutil/pixdesc.h"
 #include "nbt_hwdec.h"
 #include "nbt_panel_font.h"
@@ -3505,6 +3506,22 @@ static int kd_main(int argc, const char* const* argv)
     _exit(run());
 }
 
+/* FFmpeg's own messages (simex31's valinet PR 205, 2026-12-25): its default printed every decoding error of a broken
+ * stream, one a picture, into this log; now errors only, the first 50 and then every 1000th with the count; none with
+ * "Turn off all logs" (BCL_LOGS=off, where this log goes to /dev/null anyway) */
+static void ff_log(void* avcl, int level, const char* fmt, va_list vl)
+{
+    static unsigned n;
+    (void)avcl;
+    if (level > av_log_get_level())
+        return;
+    if (++n > 50 && n % 1000)
+        return;
+    if (n > 50)
+        fprintf(stderr, "[ffmpeg] message %u (the first 50 and every 1000th are kept):\n", n);
+    vfprintf(stderr, fmt, vl);
+}
+
 static int usage(void)
 {
     fprintf(stderr, "usage: nbt_decoder --input FIFO [--ready FILE] [--size WxH] [--fps 30|60] [--rows N] [--hw] [--hw-scale]\n"
@@ -3514,6 +3531,8 @@ static int usage(void)
 
 int main(int argc, char** argv)
 {
+    av_log_set_level(getenv("BCL_LOGS") && !strcmp(getenv("BCL_LOGS"), "off") ? AV_LOG_QUIET : AV_LOG_ERROR);
+    av_log_set_callback(ff_log);
     for (int i = 1; i < argc; ++i) {
         const char* a = argv[i];
         const char* value = i + 1 < argc ? argv[i + 1] : 0;

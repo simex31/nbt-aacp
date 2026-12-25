@@ -425,3 +425,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   Android Auto's aa_media_out), from simex31's valinet PR 205. Until now one line every 20 ms while io-amp refused, up
   to about 10 MB an hour. When writes work again one line says after how many failures. The 20 ms wait after a failure
   is the same. Syntax-checked with host gcc and g++, not built with qcc or tried on a car.
+- nbt_decoder: FFmpeg's own messages are errors only, the first 50 and then every 1000th with the count, and none with
+  Turn off all logs, from simex31's valinet PR 205. Until now FFmpeg printed every decoding error of a broken stream,
+  one a picture. FFmpeg's warnings no longer show at all. Syntax-checked with host gcc against FFmpeg's headers, not
+  built with qcc or tried on a car.
