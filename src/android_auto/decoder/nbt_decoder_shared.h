@@ -15,6 +15,7 @@
 #define PDC_FILE "/fs/ram3/bcl-pdc"
 #define GEAR_REVERSE 2
 #define PDC_ON 1
+#define PDC_SIDE 100   /* ours, not the car's: iDrive opens its front side cameras (nbt_decoder: side_camera) */
 #include "nbt_picture_stale.h"   /* CP_ALIVE (there since valinet 1c2f013: Android Auto writes it too) */
 
 /* first number in the file ('{"gear":2}'), -1 if none */

@@ -685,3 +685,13 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   park display opened again. This is the side camera commit that does not touch the video stream; valinet's four that
   close and reopen the stream for the side cameras (037be7f9, a9333cdf, 178fab21, 2ae1536f) are not taken. Host tests:
   test_pdc_state_host 44 of 44, its two new cases too. Not tried on a car.
+- Front side cameras over CarPlay or Android Auto stay on, from valinet/nbt-aacp 037be7f9 (ghreyy59; Selberg666;
+  PCichowczyc worked out the close and reopen in an F11, valinet discussion 120). They went grey after about half a second
+  while a phone was connected: with our video stream open beside theirs, even hidden, BMW's window server draws at 60 a
+  second, reads the camera's frame number as standing still and gives the camera up. Now the plugin writes 100 into
+  /fs/ram3/bcl-pdc when iDrive opens them, and nbt_decoder closes its stream, only once the window server says BMW's own
+  stream is closed (closing beside it resets the head unit), in BMW's order (stream flush, buffers, stream, close); the
+  next key frame after our page is back opens a new one, with CVideo+0x5c cleared after the second VideoOpen. decoder.bgvideo
+  keeps the old behaviour. Adapted: PDC_SIDE in nbt_decoder_shared.h, Lite's bcl- names, the speed sign reader's parts left
+  out. On the test branch bimmerconnect-lite-sidecam only. Host tests: test_volume_host (which compiles nbt_decoder.c)
+  26 of 26; the plugin and the decoder's car paths not compiled here (QNX). Not tried in a car on this branch.
