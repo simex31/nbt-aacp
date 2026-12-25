@@ -68,31 +68,31 @@ static inline void slotVersion(char slot,char* out,size_t size) {
     out[n>0?n:0]=0;
     for(char* c=out;*c;++c)if(*c=='\n'||*c=='\r'){*c=0;break;}
 }
-enum Flag { kFlagSplit, kFlagBackOff, kFlagPanelAuto, kFlagLarge, kFlagSw, kFlag30, kFlagFps, kFlagNoVolume,
-            kFlagDebug, kFlagRestoreSource, kFlagAltOverlay, kFlagRounded, kFlagBtOn, kFlagTelCp, kFlagFavFirst,
-            kFlagNavPhone, kFlagResumeOff, kFlagVoiceOff, kFlagMediaPhone, kFlagSessionLogs,
-            kFlagResumeBack, kFlagPromptsMute, kFlagNavOff, kFlagSpeed, kFlag500mA, kFlagMini, kFlagCarGps,
-            kFlagWebServer, kFlagPushHome, kFlagPanelPage2, kFlagTouchpad, kFlagSshServer, kFlags };
-const char* const kFlagFile[kFlags]={"split800","hold-back-off","panel-at-start","decoder.panelsize","decoder.sw",
-                                     "decoder.30fps","decoder.showfps","decoder.novolume","decoder.debuginteraction",
-                                     "restore-source-off","decoder.altoverlay","carplay.rounded","maintain-bt-on",
-                                     "tel-to-carplay","favourites-first","nav-to-phone","resume-off",
-                                     "voice-off","media-to-phone","session-logs","resume-back",
-                                     "prompts-mute","cluster-nav-off","decoder.speedlimit","carplay.500ma",
-                                     "mini-screen","car-gps-on","web-server","push-long-home",
-                                     "decoder.panelpage2","touchpad","ssh-server"};
+enum Flag { kFlagSplit,kFlagBackOff,kFlagPanelAuto,kFlagLarge,kFlagSw,kFlag30,kFlagNoVolume,
+            kFlagRestoreSource,kFlagAltOverlay,kFlagRounded,kFlagBtOn,kFlagTelCp,kFlagFavFirst,kFlagNavPhone,
+            kFlagResumeOff,kFlagVoiceOff,kFlagMediaPhone,kFlagSessionLogs,kFlagResumeBack,kFlagPromptsMute,
+            kFlagNavOff,kFlagMini,kFlagCarGps,kFlagPushHome,kFlagPanelPage2,kFlagTouchpad,kFlags };
+const char* const kFlagFile[kFlags]={"split800","hold-back-off","panel-at-start","decoder.panelsize",
+                                     "decoder.sw","decoder.30fps","decoder.novolume","restore-source-off",
+                                     "decoder.altoverlay","carplay.rounded","maintain-bt-on","tel-to-carplay",
+                                     "favourites-first","nav-to-phone","resume-off","voice-off","media-to-phone",
+                                     "session-logs","resume-back","prompts-mute","cluster-nav-off","mini-screen",
+                                     "car-gps-on","push-long-home","decoder.panelpage2","touchpad"};
 // the files "Reset values" removes besides kFlagFile: settings of older versions that nothing reads any more. Since
 // 2026-12-21 (owner: devices are chosen one by one, the cluster's options are automatic) also gate-on ("Connect
 // automatically"), wifi.off, wifi-onboard.on, bmw-to-fav8 (now bmw-app), hud-lanes, hud.on, hud-modern-3d,
 // hud-top-mode, nav-street-name and decoder.screennav; since 2026-12-22 wifi-aa (the wireless program is chosen by
-// the phone that comes); since 2026-12-23 resume-back-off (now resume-back, off by default).
+// the phone that comes); since 2026-12-23 resume-back-off (now resume-back, off by default); since 2026-12-25 the
+// settings removed on this branch: decoder.showfps, decoder.debuginteraction, decoder.speedlimit, carplay.500ma,
+// web-server and ssh-server.
 const char* const kOldFlags[]={"anamorph","center800","classic","decoder.hw","start-at-boot.off","nav-off","maintain-bt-off",
                                "call-to-carplay","carplay.480","audio-resample","wifi-onboard.off",
                                "gate-on","wifi.off","wifi-onboard.on","bmw-to-fav8","hud-lanes","hud.on","hud-modern-3d",
-                               "hud-top-mode","nav-street-name","decoder.screennav","wifi-aa","resume-back-off"};
+                               "hud-top-mode","nav-street-name","decoder.screennav","wifi-aa","resume-back-off",
+                               "decoder.showfps","decoder.debuginteraction","decoder.speedlimit","carplay.500ma",
+                               "web-server","ssh-server"};
 static inline void pkgPath(const char* name,char* out,size_t size) { snprintf(out,size,"%s%s%s",g_top,kPkgDir,name); }
-// a flag is its file; two of them say it in the file: decoder.panelsize "full" (the large overlay), decoder.speedlimit
-// "both" (the sign in the cluster and the HUD; any content counts as on, as its readers take it)
+// a flag is its file; one says it in the file: decoder.panelsize "full" (the large overlay)
 static inline bool flagSet(Flag f) {
     char path[128];pkgPath(kFlagFile[f],path,sizeof(path));
     if(f!=kFlagLarge)return access(path,F_OK)==0;
@@ -107,7 +107,6 @@ static inline void flagWrite(Flag f,bool on) {
     const int fd=open(path,O_WRONLY|O_CREAT|O_TRUNC,0644);
     if(fd<0)return;
     if(f==kFlagLarge&&write(fd,"full\n",5)!=5){}
-    if(f==kFlagSpeed&&write(fd,"both\n",5)!=5){}
     close(fd);
     if(f==kFlagSplit){char a[128];pkgPath("anamorph",a,sizeof(a));unlink(a);}
 }

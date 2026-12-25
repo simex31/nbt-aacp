@@ -311,3 +311,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   Plugins/BimmerConnectLite by hand, past the boot service, and left the slots, the update folder and with SRM srm.cfg
   and the guard behind. Nothing used it; the installer's Uninstall does it properly. Only docs/history still names it,
   as history.
+- settings.hpp: the six settings removed on this branch (decoder.showfps, decoder.debuginteraction,
+  decoder.speedlimit, carplay.500ma, web-server, ssh-server) are no longer live flags (kFlagFps, kFlagDebug,
+  kFlagSpeed, kFlag500mA, kFlagWebServer, kFlagSshServer) but entries of kOldFlags, the list of settings that nothing
+  reads any more; flagWrite loses decoder.speedlimit's special case. Reset deletes exactly the same files as before
+  (checked: the same set of names). The settings and devices host tests pass; the plug-in shows the same compiler
+  messages as before.
