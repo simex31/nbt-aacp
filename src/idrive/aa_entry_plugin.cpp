@@ -278,6 +278,10 @@ const unsigned kUninstallState=45, kUninstallNo=4474;
 // reboot", "stops after a reboot"), the sessions logged (CarPlay's and Android Auto's session logs in logs and
 // logs.prev), the space the two folders take of the 20 MB, and the free and whole size of the storage they are on.
 // Free text, English only. Read at each focus of the page and after each tick, nothing in the background.
+// [ ] Turn off all logs * (logs-off in the package, off by default; simex31's valinet PR 205, 2026-12-25): boot.sh reads
+// it at the next start of the service: every program's log to /dev/null (native_service keeps switch.log and query.log,
+// which it reads), native.log and nbt-cluster.log too, no persistent logging (its row greyed out, kGreyed: logs off
+// wins), no gpu-watch; this plugin's logs stop while /fs/ram3/bcl-logs-off is there (plog, runSlotProgram).
 const unsigned kLogState=56, kLogLine[4]={1094,1095,1096,1097};
 
 // Navigation > Dead reckoning (page 61, user 2026-12-15): what CarPlay's location learned of the car's wheels and yaw rate,
@@ -397,8 +401,11 @@ long now_s() { struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t); return (lon
 bool decoderMode() { return access("/fs/ram3/bcl-native/decoder.mode",F_OK)==0; }   // the picture is nbt_decoder's
 long long now_ms() { struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t); return (long long)t.tv_sec*1000+t.tv_nsec/1000000; }
 // small diagnostic log (car 2026-11-07: after a while MENU no longer left Android Auto); native_service keeps it short (log_limit)
+// "Turn off all logs" (logs-off in the package): boot.sh writes this for the start, the shim reads it too
+const char* const kLogsOffFile="/fs/ram3/bcl-logs-off";
 void plog(const char* what,int a=0) {
     const char* const path="/fs/ram3/bcl-plugin.log";
+    if(access(kLogsOffFile,F_OK)==0)return;   // neither this log nor lum.log
     int fd=open(path,O_WRONLY|O_CREAT|O_APPEND,0644);
     if(fd<0)return;
     struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t);
@@ -1436,7 +1443,7 @@ public:
         plog("checkbox, action",(int)b.action);
         plog("  ticked now",boxTicked(slot->i)?1:0);
         e->showModels(false);
-        if(b.flag==kFlagSessionLogs&&e->app)e->loggingModels();   // the Logging page's grey lines follow the tick
+        if((b.flag==kFlagSessionLogs||b.flag==kFlagLogsOff)&&e->app)e->loggingModels();   // the Logging page's grey lines follow the tick
         return true;
     }
     // a row of a selection page's list: that option (see kChoices). The page stays: BACK is the driver's (owner
@@ -2201,6 +2208,7 @@ void sysShow(unsigned text) { if(g_sysApp){bmw::TextID tx(text);g_sysApp->update
 // environment: its LD_LIBRARY_PATH finds libsocket.so.3 (car 2026-11-12: with PATH only, the loader failed with
 // "Could not load library libsocket.so.3")
 bool runSlotProgram(const char* name,const char* args,const char* log,const char* rc) {
+    if(access(kLogsOffFile,F_OK)==0)log="/dev/null";   // logs-off: the program's output too (rc is still written)
     int out=open(log,O_WRONLY|O_CREAT|O_APPEND,0644);
     int nul=open("/dev/null",O_RDWR);
     if(nul<0){if(out>=0)close(out);return false;}

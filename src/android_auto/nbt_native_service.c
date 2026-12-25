@@ -132,6 +132,9 @@ static void end(Child* c)
  * survive a crash or a sudden restart of the head unit (car 2026-12-07: a graphics driver crash, and the session's logs
  * were gone with the RAM). */
 static const char* g_log_dir;   /* BCL_LOG_DIR, or 0: every log in RAM (the runtime directory) */
+/* "Turn off all logs" (BCL_LOGS=off, boot.sh: logs-off in the package; simex31's valinet PR 205, 2026-12-25): every
+ * program's log goes to /dev/null, all but the two this service reads (switch.log and query.log, AOA_PROTOCOL_OK) */
+static int g_logs_off;
 #define LOG_SESSIONS 20         /* then the names start over (carplay-0.log), so a phone that connects over and over fills nothing */
 
 /* The logs in dir whose names begin with prefix take more than limit together: the biggest loses its middle. /fs/ram3 is
@@ -207,6 +210,8 @@ static Child spawn(char* const args[], const char* input, const char* log)
 {
     Child c = {0, 0, 0};
     char path[200], head[400];
+    if (log && g_logs_off && strcmp(log, "switch.log") && strcmp(log, "query.log"))
+        log = 0;
     if (log)
         log = log_place(args, log, path, sizeof(path), head, sizeof(head));
     c.pid = fork();
@@ -1130,6 +1135,9 @@ int main(int argc, char** argv)
     g_log_dir = getenv("BCL_LOG_DIR");
     if (g_log_dir && !g_log_dir[0])
         g_log_dir = 0;
+    g_logs_off = getenv("BCL_LOGS") && !strcmp(getenv("BCL_LOGS"), "off");
+    if (g_logs_off)
+        g_log_dir = 0;   /* logs off wins over persistent logging (boot.sh sets neither then) */
     {
         const char* version = getenv("BCL_VERSION");
         const char* slot = getenv("BCL_SLOT");
@@ -1138,7 +1146,7 @@ int main(int argc, char** argv)
         strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S", gmtime(&now));
         printf("=== native.log %s UTC, version %s (%s)\n[native] session logs: %s%s\n", date,
                version ? version : "unknown", slot ? slot : "no slot", g_log_dir ? g_log_dir : "in RAM",
-               g_log_dir ? " (persistent logging)" : "");
+               g_log_dir ? " (persistent logging)" : g_logs_off ? " (off: logs-off, only switch.log and query.log)" : "");
     }
     signal(SIGTERM, stopped);
     signal(SIGINT, stopped);

@@ -35,6 +35,9 @@
 #define REAL_COPY "/fs/ram3/nbt-a2i-real.so"
 #define LOG_FILE "/fs/ram3/nbt-a2i-shim.log"
 #endif
+#ifndef LOGS_OFF
+#define LOGS_OFF "/fs/ram3/bcl-logs-off"   /* boot.sh: logs-off in the package ("Turn off all logs") */
+#endif
 #define OLD_SONAME "liba2i_client.so"
 #define NEW_SONAME "liba2i_nbtrea.so"   /* same length */
 #define LEAD_FRAMES 1920                /* 40 ms at 48 kHz behind the newest sample */
@@ -51,7 +54,11 @@ static void lg(const char* fmt, ...)
 {
     char b[400];
     int n, fd;
+    struct stat st;
     va_list a;
+    /* logs-off (boot.sh, before natp starts): none (simex31's valinet PR 205) */
+    if (stat(LOGS_OFF, &st) == 0)
+        return;
     n = snprintf(b, sizeof(b), "%lld [%d] ", now_ms(), (int)getpid());
     va_start(a, fmt);
     n += vsnprintf(b + n, sizeof(b) - (size_t)n - 1, fmt, a);
@@ -59,7 +66,8 @@ static void lg(const char* fmt, ...)
     if (n > (int)sizeof(b) - 2)
         n = (int)sizeof(b) - 2;
     b[n++] = '\n';
-    fd = open(LOG_FILE, O_WRONLY | O_CREAT | O_APPEND, 0644);
+    /* started over past 64 KB: natp runs the whole time the car is on (simex31's valinet PR 205) */
+    fd = open(LOG_FILE, O_WRONLY | O_CREAT | (stat(LOG_FILE, &st) == 0 && st.st_size > 65536 ? O_TRUNC : O_APPEND), 0644);
     if (fd >= 0) {
         if (write(fd, b, (size_t)n) < 0) {
         }

@@ -115,6 +115,27 @@ int main(void)
     add("../kept/carplay-1.log", 1000);
     report("running", 1);
     check(i == 10000 && kb("../kept/carplay-1.log") == 2560 + 16, "10 MB there");
+
+    /* "Turn off all logs" (BCL_LOGS=off): every log to /dev/null, but the two this service reads */
+    g_log_dir = 0;
+    g_logs_off = 1;
+    unlink("knob-off.log");
+    c = spawn(session, 0, "knob-off.log");
+    waitpid(c.pid, 0, 0);
+    check(access("knob-off.log", F_OK) != 0, "logs off: a program's log is not written");
+    unlink("carplay-7.log");
+    c = spawn(session, 0, "carplay-7.log");
+    waitpid(c.pid, 0, 0);
+    check(access("carplay-7.log", F_OK) != 0, "logs off: a session's log is not written either");
+    unlink("switch.log");
+    unlink("query.log");
+    c = spawn(session, 0, "switch.log");
+    waitpid(c.pid, 0, 0);
+    i = has("switch.log", "^100000$");
+    c = spawn(session, 0, "query.log");
+    waitpid(c.pid, 0, 0);
+    check(i && has("query.log", "^100000$"), "logs off: switch.log and query.log are still written (they are read)");
+    g_logs_off = 0;
     printf(g_failed ? "%d checks failed\n" : "all checks passed\n", g_failed);
     return g_failed != 0;
 }

@@ -61,6 +61,7 @@ RT_DIR = '/var/opt/hmi/data/rw/BimmerConnectLiteRT'
 PLUGIN_DIR = '/var/opt/hmi/data/rw/Plugins/BimmerConnectLite'
 SLOT_FILE = RT_DIR + '/slot'                    # "a" / "b": the slot the loader starts
 SLOT_INFO = '/fs/ram3/bcl-slot-info'         # the loader, this boot: running=a|b|none|disabled
+LOGS_OFF = '/fs/ram3/bcl-logs-off'             # boot.sh, this start: "Turn off all logs" (logs-off in the package)
 SLOT_LINK = '/fs/ram3/bcl-slot'              # the loader's link to the running slot
 NATIVE_DIR = '/fs/ram3/bcl-native'           # native_service's folder in RAM: its programs' logs of this boot
 SLOT_MARK = 'unproven'
@@ -346,6 +347,10 @@ T = {
                      'die Head Unit neu starten (Knopf "Head Unit neu starten"), dann die Logs erneut speichern.',
                      'Note: version %s is installed but not running yet, so these logs are of the old one. Reboot the '
                      'head unit first (the "Reboot head unit" button), then save the logs again.'),
+    'logs_off': ('Logging war bei diesem Start aus ("Turn off all logs" in Entwickleroptionen > Logging): es gibt nur '
+                 'boot.log, den Status und das Systemlog. Zum Aufzeichnen abwaehlen und neu starten.',
+                 'Logging was off for this start ("Turn off all logs" in Developer Options > Logging): there are only boot.log, '
+                 'the state and the system log. Untick it and restart to record logs.'),
     'old_payload': ('Das Paket ist von vor den Slots (2026-12-06): mit make_payload.py neu bauen.',
                     'The package is from before the slots (2026-12-06): rebuild it with make_payload.py.'),
     'other_install': ('valinets nbt-aacp (oder der alte Wired-only-Build) ist auf dem Geraet: zuerst mit dessen eigenem '
@@ -1445,6 +1450,9 @@ def save_logs(nbt, log, target_zip, root=''):
                              check=False)
         if pending:
             data = ('installed, not running yet: %s\n' % pending).encode() + data
+        logs_off = not root and nbt.run("test -e '%s'" % LOGS_OFF, check=False)[0] == 0
+        if logs_off:   # boot.sh's mark for this start: every program's log went to /dev/null
+            data = b'logging: off for this start (logs-off)\n' + data
         archive.writestr('overview.txt', data)
         # the system log as it is now, unfiltered: logs/slog-tail.txt keeps only display and audio lines, so the USB
         # (io-usb, vdev-medialaunch) and camera lines (DECODER.md: "missed frame mode on" before "NEW STREAM") were
@@ -1453,6 +1461,8 @@ def save_logs(nbt, log, target_zip, root=''):
         archive.writestr('slog.txt', data)
     os.replace(target_zip + '.part', target_zip)
     log('%d files saved: %s' % (count, target_zip))
+    if logs_off:
+        log(tr('logs_off'))
     if pending:
         log(tr('logs_pending') % pending)
 

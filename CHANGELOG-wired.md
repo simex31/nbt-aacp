@@ -399,3 +399,10 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   its Wi-Fi test are not.
 - Boot: the 1 s pause before nbt_cluster starts only follows when an old copy was running and had to be stopped (a
   restart of the service); at boot, when none runs, the cluster program starts 1 s sooner.
+- Developer Options > Logging: new checkbox "Turn off all logs *" (logs-off in the package), from simex31's valinet PR
+  205. From the next start every program's log goes to /dev/null (native_service keeps switch.log and query.log, which
+  it reads), native.log, nbt-cluster.log, the plugin's logs (bcl-plugin.log, lum.log, nbt_keygen's and nbt_reset's
+  output) and natp's audio shim log stop; no persistent logging and no gpu-watch. Logs off wins: "Enable persistent
+  logging" is greyed out while it is ticked. boot.log stays (the installer reads the version) and starts over past
+  2000 lines; the audio shim log starts over past 64 KB. Save diagnostic logs says when logging was off for that
+  start. Host-tested (test_ram_logs_host), menu XML parses, not built with qcc or tried on a car.

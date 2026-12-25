@@ -11,6 +11,9 @@ P=/var/opt/hmi/data/rw/BimmerConnectLiteRT
 case $0 in */*) S=${0%/*} ;; *) S=. ;; esac
 R=/fs/ram3/bcl-native
 LOG=/fs/ram3/bcl-boot.log
+# a few dozen lines per run (every service restart runs this again): started over past 2000 lines, about 64 KB
+# (simex31's valinet PR 205 counted bytes with wc; sed, which this script already uses, counts the lines)
+if test -f $LOG; then n=`sed -n '$=' $LOG`; if test "${n:-0}" -gt 2000; then : > $LOG; fi; fi
 exec >> $LOG 2>&1
 echo "=== boot.sh `date` (programs from $S)"
 # the version in use first (user 2026-12-07: every log says what is being debugged); native_service puts it at the top
@@ -19,6 +22,18 @@ V=`sed 1q $S/version 2>/dev/null`
 echo "version ${V:-unknown} (${S##*/})"
 # first (2026-12-06): disabled starts nothing, not even the shim's link for natp below
 if test -e $P/disabled; then echo 'disabled'; exit 0; fi
+# "Turn off all logs" (logs-off in the package, Developer Options > Logging; simex31's valinet PR 205, 2026-12-25): for
+# this start every program's log goes to /dev/null (BCL_LOGS=off: native_service keeps switch.log and query.log, which
+# it reads), native.log and nbt-cluster.log too; the plugin's and natp's audio shim's logs see /fs/ram3/bcl-logs-off
+# (written here, before the shim's link below); persistent logging, gpu-watch and the copies into logs/ do not run, even
+# with "Enable persistent logging" ticked (logs off wins). This log stays: the installer reads the version from it.
+unset BCL_LOGS
+rm -f /fs/ram3/bcl-logs-off
+if test -e $P/logs-off; then
+  export BCL_LOGS=off
+  echo off > /fs/ram3/bcl-logs-off
+  echo 'logs: off (logs-off)'
+fi
 # CarPlay calls in the car's call audio (docs/CARPLAY.md): at every boot the shim is linked as natp's liba2i_client.so
 # (process manager link, memory only) before the starter launches natp, which waits for the HMI. Guard: a2i-shim.trying
 # is written before the link and removed once natp has run 60 s with the shim; still there at a boot (that boot did not
@@ -157,8 +172,9 @@ mkdir -p $L
 # keeps logs + logs.prev under 20 MB. Decided per service start: /fs/ram3/bcl-logging tells the Logging page.
 # Off: only the copies below, taken when the service's state changes.
 NL=$R/native.log
+test -n "$BCL_LOGS" && NL=/dev/null
 unset BCL_LOG_DIR
-if test -e $P/session-logs; then
+if test -e $P/session-logs -a -z "$BCL_LOGS"; then
   export BCL_LOG_DIR=$L
   NL=$L/native.log
   echo on > /fs/ram3/bcl-logging
@@ -195,8 +211,10 @@ if test -f $S/nbt_cluster -a ! -e $P/cluster-off; then
   # layout by itself; touch $P/cluster-f15-hud to force it. On a 6WB it is left unused
   F15=
   test -e $P/cluster-f15-hud && F15=--f15-hud
-  : > /fs/ram3/nbt-cluster.log
-  (cd $R; LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib ./nbt_cluster $CA $F15 </dev/null >> /fs/ram3/nbt-cluster.log 2>&1 &)
+  CL=/fs/ram3/nbt-cluster.log
+  test -n "$BCL_LOGS" && CL=/dev/null   # logs-off
+  : > $CL
+  (cd $R; LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib ./nbt_cluster $CA $F15 </dev/null >> $CL 2>&1 &)
   echo 'cluster guidance started'
 fi
 
@@ -204,7 +222,7 @@ fi
 
 # iDrive graphics hang recorder (2026-11-26): snapshots every 20 s from the first NVRM wait on, see gpu-watch.sh. Wired
 # only: just with Logging on (session-logs), as it keeps a system log reader running for the whole drive
-if test -e $P/session-logs -a ! -e $P/gpu-watch.off -a -f $S/gpu-watch.sh; then
+if test -n "$BCL_LOG_DIR" -a ! -e $P/gpu-watch.off -a -f $S/gpu-watch.sh; then   # BCL_LOG_DIR: session-logs, not logs-off
   sh $S/gpu-watch.sh </dev/null >/dev/null 2>&1 &
 fi
 # With Logging on (session-logs; wired only: not otherwise, as it looks at the state every 5 s for the whole drive and

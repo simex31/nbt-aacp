@@ -48,8 +48,10 @@
       <hmiAction id="1045" target="53"/>
       <hmiAction id="1053" target="34"/>
       <raAction id="1055"/>
-      <!-- Logging (page 56): its checkbox writes session-logs (persistent logging, read by boot.sh at the next start) -->
+      <!-- Logging (page 56): its checkbox writes session-logs (persistent logging, read by boot.sh at the next start);
+           "Turn off all logs" (raAction 3801, 2026-12-25, simex31's valinet PR 205) writes logs-off the same way -->
       <raAction id="1092"/>
+      <raAction id="3801"/>
       <!-- Dead reckoning (page 61): "Reset dead reckoning learning" asks on page 62 -->
       <hmiAction id="3131" target="62"/>
       <raAction id="3136"/>
@@ -181,6 +183,7 @@
            the note on the * -->
       <textIdModel id="1090" textId="162" preinst="false"/>
       <raBoolModel id="1093"/>
+      <raBoolModel id="3802"/>
       <raDataModel id="1098"/>
       <raDataModel id="1099"/>
       <raDataModel id="1100"/>
@@ -492,6 +495,7 @@
       <hmiState id="56" parentId="77" textModel="1090" text="Logging">
         <components>
           <checkbox id="1091" action="1092" model="1093" text="Enable persistent logging *"/>
+          <checkbox id="3800" action="3801" model="3802" text="Turn off all logs *"/>
           <label id="1094" model="1098" text="Logging since the last start"><properties><property id="1" value="false"/><property id="2" value="false"/><property id="3" value="false"/></properties></label>
           <label id="1095" model="1099" text="Sessions logged: 0"><properties><property id="1" value="false"/><property id="2" value="false"/><property id="3" value="false"/></properties></label>
           <label id="1096" model="1100" text="Space used: 0.0 MB of 20 MB"><properties><property id="1" value="false"/><property id="2" value="false"/><property id="3" value="false"/></properties></label>

@@ -68,13 +68,13 @@ static inline void slotVersion(char slot,char* out,size_t size) {
 enum Flag { kFlagSplit,kFlagBackOff,kFlagPanelAuto,kFlagLarge,kFlagSw,kFlag30,kFlagNoVolume,
             kFlagRestoreSource,kFlagAltOverlay,kFlagRounded,kFlagBtOn,kFlagTelCp,kFlagFavFirst,kFlagNavPhone,
             kFlagResumeOff,kFlagVoiceOff,kFlagMediaPhone,kFlagSessionLogs,kFlagResumeBack,kFlagPromptsMute,
-            kFlagNavOff,kFlagMini,kFlagCarGps,kFlagPushHome,kFlagPanelPage2,kFlagTouchpad,kFlags };
+            kFlagNavOff,kFlagMini,kFlagCarGps,kFlagPushHome,kFlagPanelPage2,kFlagTouchpad,kFlagLogsOff,kFlags };
 const char* const kFlagFile[kFlags]={"split800","hold-back-off","panel-at-start","decoder.panelsize",
                                      "decoder.sw","decoder.30fps","decoder.novolume","restore-source-off",
                                      "decoder.altoverlay","carplay.rounded","maintain-bt-on","tel-to-carplay",
                                      "favourites-first","nav-to-phone","resume-off","voice-off","media-to-phone",
                                      "session-logs","resume-back","prompts-mute","cluster-nav-off","mini-screen",
-                                     "car-gps-on","push-long-home","decoder.panelpage2","touchpad"};
+                                     "car-gps-on","push-long-home","decoder.panelpage2","touchpad","logs-off"};
 // the files "Reset values" removes besides kFlagFile: settings of older versions that nothing reads any more. Since
 // 2026-12-21 (owner: devices are chosen one by one, the cluster's options are automatic) also gate-on ("Connect
 // automatically"), wifi.off, wifi-onboard.on, bmw-to-fav8 (now bmw-app), hud-lanes, hud.on, hud-modern-3d,
@@ -118,7 +118,7 @@ const Box kBoxes[]={{712,793,kFlagBackOff,false},{721,796,kFlagSw,true},{722,797
                     {1092,1093,kFlagSessionLogs,true},{1108,1109,kFlagResumeBack,true},
                     {1115,1116,kFlagPromptsMute,true},{1131,1132,kFlagNavOff,false},
                     {3001,3002,kFlagCarGps,true},
-                    {4407,4408,kFlagAltOverlay,true}};
+                    {4407,4408,kFlagAltOverlay,true},{3801,3802,kFlagLogsOff,true}};
 const int kBoxCount=sizeof(kBoxes)/sizeof(kBoxes[0]);
 // "Forward buttons" (page 50): a list, each row a tick of its own (its flag there: ticked), its name and what it does
 struct Forward { Flag flag; const char* title; const char* about; };
@@ -129,9 +129,10 @@ const Forward kForwards[]={{kFlagMediaPhone,"MEDIA button","Opens current music 
 const int kForwardCount=sizeof(kForwards)/sizeof(kForwards[0]);
 const unsigned kForwardList=4170, kForwardListModel=4171, kForwardListAction=4172;
 // rows greyed out while another flag is there (set) or not (!set): "Phone button shows Favourites first" while the
-// telephone is always kept (the CarPlay-only call mode only), Dead reckoning without the car's GPS
+// telephone is always kept (the CarPlay-only call mode only), Dead reckoning without the car's GPS, "Enable persistent
+// logging" while "Turn off all logs" is ticked (boot.sh starts no logging then: logs off wins)
 struct Greyed { unsigned checkbox; Flag flag; bool set; };
-const Greyed kGreyed[]={{845,kFlagBtOn,true},{3100,kFlagCarGps,false}};
+const Greyed kGreyed[]={{845,kFlagBtOn,true},{3100,kFlagCarGps,false},{1091,kFlagLogsOff,true}};
 const int kGreyedCount=sizeof(kGreyed)/sizeof(kGreyed[0]);
 // The rows with a value (owner 2026-12-21): a row shows its name and, in a box at the right, what is chosen ("Layout
 // [Full screen]"); its push opens a page with a list of the options, each a row of two lines (its name, and under it
@@ -376,13 +377,14 @@ static inline char slotOther(char running) { return running=='a'?'b':running=='b
 // Logging's grey lines; false: they are hidden
 static inline bool loggingLines(char line[4][96]) {
     char dir[128];snprintf(dir,sizeof(dir),"%s%s",g_top,kLogActive);
-    const bool on=flagSet(kFlagSessionLogs), active=access(dir,F_OK)==0;
+    const bool off=flagSet(kFlagLogsOff), on=flagSet(kFlagSessionLogs)&&!off, active=access(dir,F_OK)==0;
     int sessions=0; long long bytes=0;
     pkgPath("logs",dir,sizeof(dir));
     logCount(dir,&sessions,&bytes);
     pkgPath("logs.prev",dir,sizeof(dir));
     logCount(dir,&sessions,&bytes);
-    snprintf(line[0],96,"%s",on&&active?"Logging since the last start":on?"Logging starts after a reboot":"Logging stops after a reboot");
+    snprintf(line[0],96,"%s",off&&flagSet(kFlagSessionLogs)?"All logs off: none kept after a reboot":on&&active?"Logging since the last start":
+             on?"Logging starts after a reboot":"Logging stops after a reboot");
     snprintf(line[1],96,"Sessions logged: %d",sessions);
     snprintf(line[2],96,"Space used: %.1f MB of %lld MB",bytes/1048576.0,kLogLimit/1048576);
     struct statvfs fs;
