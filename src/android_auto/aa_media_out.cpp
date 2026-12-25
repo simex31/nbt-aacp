@@ -455,6 +455,7 @@ struct Out {
     long long pkgMs;               // play time of one package
     long long lastWrite;           // ms of the last Out_Write
     unsigned long long polls, writes;   // GetNotification calls / packages written (stats)
+    unsigned long writeFails;           // Out_Write failures in a row (logged: the first 5, then every 500th, PR 205)
 };
 Out g_main = {"main", "", 0, 0, false, 0, 0, 0, 0, 0, 0, 0, 0}, g_prompt = {"prompt", "", 0, 0, false, 0, 0, 0, 0, 0, 0, 0, 0};
 // Car 2026-11-18 with the decoder mode: our queue never ran dry and the phone was paced by the acks, yet the sound was
@@ -487,7 +488,7 @@ bool openWith(Out& o, unsigned bytes, unsigned pkgs) {
     cfg.channels = o.multich ? kMultiChannels : 2; cfg.bytes_per_sample = 2; cfg.sample_rate = o.rate;
     cfg.endpoint_name = o.endpoint;
     cfg.channel_type = 1; cfg.sample_bits = 0; cfg.field_34 = 0x05555555; cfg.timeout_ms = 2000;
-    o.h = 0; o.primed = 0; o.lastWrite = 0;
+    o.h = 0; o.primed = 0; o.lastWrite = 0; o.writeFails = 0;
     const int rc = a_open(&o.h, &cfg);
     printf("AA_MEDIA_OUT %s: A2I_Client_Open('%s', %u bytes x%u, %u ch %u Hz) rc=%d %s\n", o.name, o.endpoint, bytes,
            pkgs, o.frameBytes / 2, o.rate, rc, rc && a_err ? a_err(rc) : "");
@@ -529,9 +530,16 @@ bool pump(Out& o, void (*fill)(int16_t*, size_t)) {
     reportConsumed();
     rc = a_write(o.h, buf, size, 0);
     if (rc) {
-        printf("AA_MEDIA_OUT %s: Out_Write rc=%d %s\n", o.name, rc, a_err ? a_err(rc) : "");
+        // every 20 ms while io-amp refuses (up to 50 lines a second, about 10 MB an hour): the first few, then a count
+        if (++o.writeFails <= 5 || o.writeFails % 500 == 0)
+            printf("AA_MEDIA_OUT %s: Out_Write rc=%d %s, %lu in a row%s\n", o.name, rc, a_err ? a_err(rc) : "", o.writeFails,
+                   o.writeFails == 5 ? ", from now on every 500th is logged" : "");
         usleep(20000);
         return false;
+    }
+    if (o.writeFails) {
+        printf("AA_MEDIA_OUT %s: Out_Write works again after %lu failures\n", o.name, o.writeFails);
+        o.writeFails = 0;
     }
     ++o.primed;
     ++o.writes;

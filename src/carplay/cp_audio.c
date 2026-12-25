@@ -589,6 +589,7 @@ struct out {
     long long last_write, package_ms;
     int multich;                   /* input_multich_0 (f3): 8 channels at 44.1 kHz, else 2 at 48 kHz */
     unsigned rate, frame_bytes, buffers;
+    unsigned long write_fails;     /* write failures in a row (logged: the first 5, then every 500th, simex31's PR 205) */
 };
 
 static struct a2i g_a2i;
@@ -622,6 +623,7 @@ static int out_open_with(struct out* o, unsigned buffers)
     c.timeout_ms = 2000;
     o->h = 0;
     o->primed = 0;
+    o->write_fails = 0;
     o->last_write = 0;
     r = g_a2i.open(&o->h, &c);
     if (r || !o->h) {
@@ -965,9 +967,16 @@ static int pump(struct out* o, void (*fill)(short*, unsigned))
     fill((short*)b, (unsigned)(size / o->frame_bytes));
     r = g_a2i.write(o->h, b, size, 0);
     if (r) {
-        say("audio: %s output: write failed (%d)", o->name, r);
+        /* every 20 ms while io-amp refuses (up to 50 lines a second, about 10 MB an hour): the first few, then a count */
+        if (++o->write_fails <= 5 || o->write_fails % 500 == 0)
+            say("audio: %s output: write failed (%d)%s, %lu in a row", o->name, r,
+                o->write_fails == 5 ? ", from now on every 500th is logged" : "", o->write_fails);
         sleep_ms(20);
         return 0;
+    }
+    if (o->write_fails) {
+        say("audio: %s output: writes work again after %lu failures", o->name, o->write_fails);
+        o->write_fails = 0;
     }
     ++o->primed;
     o->last_write = ms_now();

@@ -421,3 +421,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   every few seconds. The persistent logs folder keeps its own. Save diagnostic logs still takes every session log
   there is in RAM. Two sessions that end in the same second can't be told apart by age. Host-tested
   (test_ram_logs_host).
+- Audio write failures are logged the first 5 times in a row, then every 500th with the count (CarPlay's cp_audio and
+  Android Auto's aa_media_out), from simex31's valinet PR 205. Until now one line every 20 ms while io-amp refused, up
+  to about 10 MB an hour. When writes work again one line says after how many failures. The 20 ms wait after a failure
+  is the same. Syntax-checked with host gcc and g++, not built with qcc or tried on a car.
