@@ -128,6 +128,7 @@ GERMAN = {
     300: 'Deinstallieren',
     301: 'BimmerConnect Lite entfernen?',
     302: 'Deinstallation konnte nicht vorgemerkt werden',
+    303: '(keine Eintraege)',
 }
 ENGLISH = {
     1: 'BimmerConnect Lite',

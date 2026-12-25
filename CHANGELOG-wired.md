@@ -333,3 +333,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   jitter-values, session-steps and persistent-logging), DEVELOPMENT.md (the emulator's Waze turn card and AltScreen;
   the loader row names scripts/check_loader_imports.py), ANDROID-AUTO.md (test_decoder_deadline.c is gone) and
   experiments/README.md (nbt_hwvideo is valinet's, not ours). docs/history and FORK-CHANGES.md stay as history.
+- Text 303 "(no entries)", the line of an empty device list, gets its German: "(keine Eintraege)", spelt without
+  umlauts like the other German texts. German cars showed the English line (valinet's has the same gap). Every text
+  now has both languages; the texts build.
