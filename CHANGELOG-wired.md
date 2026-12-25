@@ -415,3 +415,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   append, so they go on at the new end. A line written in the moment of the cut can be lost. The overall limit (when
   the RAM disk is half full) stays as the backstop, and the persistent logs folder is not cut. Host-tested
   (test_ram_logs_host).
+- native_service: in RAM only the newest 3 session logs of each kind stay (carplay-, capture-, nbt_decoder-, decoder-,
+  hwvideo-), from simex31's valinet PR 205. Before a session's log is opened, the oldest of its kind go by their last
+  change; until now up to 20 of a kind stayed until the service ended, so a phone that failed over and over left one
+  every few seconds. The persistent logs folder keeps its own. Save diagnostic logs still takes every session log
+  there is in RAM. Two sessions that end in the same second can't be told apart by age. Host-tested
+  (test_ram_logs_host).

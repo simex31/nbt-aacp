@@ -5,6 +5,7 @@
  *   gcc -std=gnu99 -O1 -w src/android_auto/test_ram_logs_host.c -o /tmp/test_ram_logs && /tmp/test_ram_logs
  * (exit 0 = every check passed; it writes into /tmp/nbt-tests/ram_logs) */
 #include <sys/statvfs.h>
+#include <utime.h>
 static int g_free = 0;   /* per cent of the RAM disk */
 static int test_statvfs(struct statvfs* v)
 {
@@ -107,7 +108,27 @@ int main(void)
         }
         most = left > most ? left : most;
     }
-    check(most > 2 * 1024 && most < 6 * 1024 && has("carplay-0.log", "^100000$") && has("knob.log", "KB cut out here$"), "200 sessions stay under the limit");
+    check(most > 1024 && most < 3 * 1024 && has("carplay-0.log", "^100000$"), "200 sessions stay under the limit (3 of 575 KB)");
+    for (left = n = 0; n < LOG_SESSIONS; ++n) {
+        snprintf(name, sizeof(name), "carplay-%d.log", n);
+        left += access(name, F_OK) == 0;
+    }
+    check(left == LOG_RAM_KEEP && access("carplay-0.log", F_OK) == 0, "only the newest 3 sessions' logs stay, the last among them");
+    {   /* the oldest goes: the other kinds are left alone, and a log that is not a session's too */
+        struct utimbuf old = {1000, 1000}, older = {2000, 2000};
+        add("capture-1.log", 10);
+        add("capture-2.log", 10);
+        add("capture-3.log", 10);
+        add("capture-4.log", 10);
+        add("capture-x.log", 10);
+        utime("capture-2.log", &old);
+        utime("capture-1.log", &older);
+        c = spawn(session, 0, "capture-5.log");
+        waitpid(c.pid, 0, 0);
+        check(access("capture-2.log", F_OK) != 0 && access("capture-1.log", F_OK) != 0 && access("capture-5.log", F_OK) == 0 &&
+                  access("capture-x.log", F_OK) == 0 && left == LOG_RAM_KEEP && access("carplay-0.log", F_OK) == 0,
+              "of a kind the oldest go first, other kinds and other names stay");
+    }
 
     g_log_dir = "../kept";
     c = spawn(quiet, 0, "carplay-1.log");

@@ -135,7 +135,7 @@ static const char* g_log_dir;   /* BCL_LOG_DIR, or 0: every log in RAM (the runt
 /* "Turn off all logs" (BCL_LOGS=off, boot.sh: logs-off in the package; simex31's valinet PR 205, 2026-12-25): every
  * program's log goes to /dev/null, all but the two this service reads (switch.log and query.log, AOA_PROTOCOL_OK) */
 static int g_logs_off;
-#define LOG_SESSIONS 20         /* then the names start over (carplay-0.log), so a phone that connects over and over fills nothing */
+#define LOG_SESSIONS 20         /* then the names start over (carplay-0.log); in RAM only the newest 3 stay (log_ram_keep) */
 
 /* The logs in dir whose names begin with prefix take more than limit together: the biggest loses its middle. /fs/ram3 is
  * 35 MB, shared with iDrive (simex31, PR 205); a drive writes about 1 MB an hour (car 2026-12). In place, so it works on a
@@ -247,6 +247,51 @@ static void log_cap(void)
     log_cut("../bcl-plugin.log");
 }
 
+/* a session's log: <kind>-<number>.log (carplay-3.log, capture-3.log, nbt_decoder-3.log); its kind's length, or 0 */
+static size_t log_session_kind(const char* name)
+{
+    const char* dash = strchr(name, '-');
+    const char* p;
+    if (!dash || dash == name)
+        return 0;
+    for (p = dash + 1; *p >= '0' && *p <= '9'; ++p) {
+    }
+    return p > dash + 1 && !strcmp(p, ".log") ? (size_t)(dash + 1 - name) : 0;
+}
+
+/* Before a session log is opened in RAM (simex31's valinet PR 205, 2026-12-25): of its kind only the newest
+ * LOG_RAM_KEEP stay, the one about to be opened among them (until then up to LOG_SESSIONS of a kind stayed until the
+ * service ended: a phone that failed over and over left one every few seconds). The persistent folder keeps its own. */
+#define LOG_RAM_KEEP 3
+static void log_ram_keep(const char* log)
+{
+    const size_t k = log_session_kind(log);
+    for (;;) {
+        DIR* d;
+        struct dirent* e;
+        struct stat st;
+        char oldest[256] = "";
+        time_t when = 0;
+        int count = 0;
+        if (!k || !(d = opendir(".")))
+            return;
+        while ((e = readdir(d))) {
+            if (log_session_kind(e->d_name) != k || strncmp(e->d_name, log, k) || !strcmp(e->d_name, log) ||
+                stat(e->d_name, &st) || !S_ISREG(st.st_mode))
+                continue;
+            ++count;
+            if (!oldest[0] || st.st_mtime < when) {
+                snprintf(oldest, sizeof(oldest), "%s", e->d_name);
+                when = st.st_mtime;
+            }
+        }
+        closedir(d);
+        if (count < LOG_RAM_KEEP || !oldest[0] || unlink(oldest))
+            return;
+        printf("[native] RAM logs: %s removed (the newest %d of its kind stay)\n", oldest, LOG_RAM_KEEP);
+    }
+}
+
 /* where log goes (RAM, or the persistent folder for a session log) and the line it starts with */
 static const char* log_place(char* const args[], const char* log, char* path, size_t size, char* head, size_t hsize)
 {
@@ -257,6 +302,8 @@ static const char* log_place(char* const args[], const char* log, char* path, si
     char date[32] = "";
     size_t n;
     int i;
+    if (!kept)
+        log_ram_keep(log);
     snprintf(path, size, "%s%s%s", kept ? g_log_dir : "", kept ? "/" : "", log);
     strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S", gmtime(&now));
     n = (size_t)snprintf(head, hsize, "=== %s %s UTC, version %s (%s)%s:", log, date, version ? version : "unknown",

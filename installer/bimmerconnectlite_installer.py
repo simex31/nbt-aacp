@@ -1404,8 +1404,8 @@ def save_logs(nbt, log, target_zip, root=''):
                 root + RT_DIR + '/slot-b/version', root + UPDATE_DIR + '/request', root + UPDATE_DIR + '/slot/version', root + RT_DIR + '/vid.dpi', '/fs/ram3/nbt-reboot.log']
     # this boot's session logs as they are now, from RAM (2026-12-13): logs/ has only the copy boot.sh makes when the
     # state changes (<kind>-last.log: not the end of a session still running, and of two sessions only the last), and
-    # knob-tail.log 200 lines, often only MOST traffic. Every session's (until 2026-12-24 the two newest: the one
-    # that dropped was gone; about 1 MB an hour) and the end of knob.log. (With persistent logging they are in logs/ and
+    # knob-tail.log 200 lines, often only MOST traffic. Every session's still in RAM (until 2026-12-24 the two
+    # newest; since 2026-12-25 native_service keeps the newest 3 of each kind) and the end of knob.log. (With persistent logging they are in logs/ and
     # none is in RAM.)
     if not root:
         sources += [NATIVE_DIR + '/' + name for name in listing(nbt, NATIVE_DIR)
