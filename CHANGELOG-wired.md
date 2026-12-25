@@ -307,3 +307,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   rw/BimmerConnectLite* (BimmerConnectLiteRT, BimmerConnectLiteUpdate): since the rename its Nbt* pattern found only
   valinet's or an older build's folders, so "park" left Lite's slots on the head unit. Restore needs no change, it
   moves back whatever was parked.
+- Removed scripts/car-aa-entry-remove.sh (owner 2026-12-25): a November developer script that deleted
+  Plugins/BimmerConnectLite by hand, past the boot service, and left the slots, the update folder and with SRM srm.cfg
+  and the guard behind. Nothing used it; the installer's Uninstall does it properly. Only docs/history still names it,
+  as history.
