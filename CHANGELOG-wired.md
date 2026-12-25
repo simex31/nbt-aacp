@@ -376,3 +376,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   Tool in either order, both plugins, unknown entries, a missing guard, leftovers).
 - Shorter German labels on the installer's second row (HU Tool pruefen / entfernen, SRM-Plugin pruefen / entfernen):
   the four buttons did not fit the window's width in German.
+- GitHub build: runs only by hand for now (Actions > build > Run workflow), a push no longer builds or publishes. The
+  push trigger and its paths filter stay in build.yml as a commented-out block: re-enable it once local.7z and the
+  VM_ARCHIVE_URL and RES_7Z_PASSWORD secrets are set. docs/DEVELOPMENT.md says the same.

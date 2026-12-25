@@ -166,8 +166,9 @@ the Windows installer `BimmerConnectLite-Installer-<version>.exe` (one file, the
 the `payload/` made by `installer/make_payload.py --built`) as one ZIP, and `SHA256SUMS.txt`. The description links every commit since the previous release of the workflow.
 GitHub adds the source archives to every release itself.
 
-The workflow runs on pushes and by hand ("Run workflow"), never for pull requests, so other people's code never gets
-the secrets.
+For now the workflow runs only by hand ("Run workflow"): its push trigger is commented out until local.7z and the two
+secrets are set up, and goes back on then. It never runs for pull requests, so other people's code never gets the
+secrets.
 
 ## Building everything
 

@@ -1,4 +1,4 @@
-# One job on a GitHub-hosted Windows runner, as on a PC: builds every program of the package on each push with
+# One job on a GitHub-hosted Windows runner, as on a PC: builds every program of the package when started by hand with
 # scripts/build_all.py (the QNX SDP 6.5.0 Windows toolchain) and uploads them and the Windows installer (.exe,
 # double-click) as two artifacts (docs/DEVELOPMENT.md, "Building on GitHub"). On the default branch it also publishes a
 # release: that installer and the Python installer with its payload (ZIP), no sources (GitHub adds its source archives
@@ -10,20 +10,23 @@
 #   VM_ARCHIVE_URL         where local.7z is downloaded from (the name is from when it held a VM disk)
 #   RES_7Z_PASSWORD        its password
 #
-# Only push and manual runs: no pull_request trigger, so code from other people's pull requests never gets the secrets.
-# A push that only changes docs, Markdown or the issue and discussion templates runs nothing: it would publish a release
-# with the same installer under a new number. installer/README.md still counts, it ships in the Python installer ZIP.
+# For now manual runs only (Actions > build > Run workflow): a push builds nothing until local.7z and the two secrets
+# are set up. The push trigger is kept below, commented out: re-enable it once the secrets are set. No pull_request
+# trigger, so code from other people's pull requests never gets the secrets. With push on, a push that only changes
+# docs, Markdown or the issue and discussion templates runs nothing: it would publish a release with the same installer
+# under a new number. installer/README.md still counts, it ships in the Python installer ZIP.
 name: build
 
 on:
-  push:
-    paths:
-      - '**'
-      - '!docs/**'
-      - '!**/*.md'
-      - '!.github/DISCUSSION_TEMPLATE/**'
-      - '!.github/ISSUE_TEMPLATE/**'
-      - 'installer/README.md'
+  # Re-enable once the secrets are set (VM_ARCHIVE_URL, RES_7Z_PASSWORD and local.7z):
+  # push:
+  #   paths:
+  #     - '**'
+  #     - '!docs/**'
+  #     - '!**/*.md'
+  #     - '!.github/DISCUSSION_TEMPLATE/**'
+  #     - '!.github/ISSUE_TEMPLATE/**'
+  #     - 'installer/README.md'
   workflow_dispatch:
 
 concurrency:
