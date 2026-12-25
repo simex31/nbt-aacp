@@ -516,3 +516,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   valinet's leftover /var/opt/sys guard (its uninstall can leave it, and Lite would stay off for good) and valinet's
   SRM form (that would need srm.cfg read at every start). Loader import check passes (no new import); not built with
   qcc or tried on a car.
+- The disable stick is looked for first (owner 2026-12-25): in aa_loader.c create() the stick check now comes before
+  the boot service (aa_service_process), so a staged install or uninstall that would hang or crash iDrive's start can
+  be stopped with the stick too; it then waits for the first start without the stick. The disabled file stays after
+  the boot service, as before: an install or uninstall staged while BimmerConnect Lite is turned off must still run
+  (the install removes "disabled"). Same in valinet's next before: the staged request ran first. Loader import check
+  passes; not built with qcc or tried on a car.

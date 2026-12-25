@@ -5,7 +5,8 @@
  * The plugin and everything it starts live in two slots, BimmerConnectLiteRT/slot-a and slot-b, each a complete set:
  * the real plugin libBimmerConnectLiteMain.so, its XML and texts, boot.sh and the programs. The file BimmerConnectLiteRT/slot
  * ("a" or "b") says which one to use. At each start of iDrive this loader:
- *   1. loads nothing when a USB stick with disable_bimmerconnectlite.txt is in the car (below), or BimmerConnectLiteRT/disabled is there,
+ *   1. loads nothing when a USB stick with disable_bimmerconnectlite.txt is in the car (below; looked for first), or
+ *      BimmerConnectLiteRT/disabled is there,
  *      or valinet's nbt-aacp is installed after it (its plugin's manifest, Plugins/NbtAndroidAuto/NbtAndroidAuto.manifest:
  *      owner 2026-12-25; the installer refuses next to it, but valinet's installer does not check for us, and iDrive would
  *      load both plugins, whose two nbt_decoders would fight over window 1024). Only the manifest counts, the file iDrive
@@ -29,8 +30,9 @@
  *
  * The stick (user 2026-12-06): a file disable_bimmerconnectlite.txt at the root of a USB stick (/fs/usb0, where a stick appeared in
  * the car; /fs/usb1 for a second one), whatever its content, overrides everything else: nothing is loaded at this
- * start. The file is only looked for, never opened, and nothing is written about it: the first start without the stick
- * is as before. CAR-INPUT(usb-stick): whether the car has mounted the stick by the time iDrive creates the plugin
+ * start. It is looked for before the boot service applies a staged install or uninstall (owner 2026-12-25), so a
+ * staged request waits for the first start without it. The file is only looked for, never opened, and nothing is
+ * written about it: the first start without the stick is as before. CAR-INPUT(usb-stick): whether the car has mounted the stick by the time iDrive creates the plugin
  * (docs/CAR_INPUTS.md).
  *
  * Built without any library (no NEEDED entry, no start files, scripts/build_qnx.py): the functions below come from the
@@ -139,9 +141,13 @@ static void *create(void *dispatcher, const char *name, const void *parameters, 
     char path[128], sel, run;
     void *library;
     int svc;
+    /* the stick first (owner 2026-12-25), so it also stops a staged install or uninstall that would hang or crash
+     * here: that waits for the first start without the stick. "disabled" stays after it: an install or uninstall
+     * staged while turned off must still run (the install removes "disabled", aa_service.h) */
+    if (exists("/fs/usb0/" STICK) || exists("/fs/usb1/" STICK)) { info(0, 0); return 0; }
     svc = aa_service_process();
     if (svc == AA_SVC_UNINSTALLED || svc == AA_SVC_ERROR) { info(0, 0); return 0; }
-    if (exists("/fs/usb0/" STICK) || exists("/fs/usb1/" STICK) || exists(RT "disabled")) { info(0, 0); return 0; }
+    if (exists(RT "disabled")) { info(0, 0); return 0; }
     if (exists(OTHER_MANIFEST)) { info(0, 0); return 0; }                 /* valinet's nbt-aacp runs alone */
     sel = selected();
     run = valid(sel) ? sel : valid(other(sel)) ? other(sel) : 0;
