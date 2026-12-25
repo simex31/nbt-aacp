@@ -456,8 +456,8 @@
           <checkbox id="1130" action="1131" model="1132" text="Show directions in cluster / HUD"/>
           <!-- no "Show speed limit" on the wired-only branch: its sign came only from the Waze reader, which is gone -->
           <checkbox id="4409" action="1115" model="1116" text="Mute audio when announcing navigation"/>
-          <!-- car-gps-on, after a reboot -->
-          <checkbox id="3000" action="3001" model="3002" text="Offer CarPlay / Android Auto data from vehicle's GPS"/>
+          <!-- car-gps-on, after a reboot (boot.sh): the * as on Developer Options' rows -->
+          <checkbox id="3000" action="3001" model="3002" text="Offer CarPlay / Android Auto data from vehicle's GPS *"/>
           <!-- page 61; greyed out while the car's GPS is not offered -->
           <button id="3100" action="3101" model="3102" text="Dead reckoning"/>
         </components>

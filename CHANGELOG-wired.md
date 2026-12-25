@@ -472,3 +472,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   2026-12-25). It was off by default, so nothing changes unless it was ticked. carplay.rounded is now in Reset's list
   of old files, so Reset still deletes a leftover one. docs/CARPLAY.md updated. Menu XML parses; nbt_carplay's files
   syntax-checked with host gcc.
+- Navigation: "Offer CarPlay / Android Auto data from vehicle's GPS *" shows the * (applies after a reboot) in its
+  label, as the Developer Options rows do; boot.sh reads car-gps-on only at the start. The checkbox texts are English
+  in the menu file, as all of them. Menu XML parses; not seen on a screen, so whether the longer label fits the row is
+  not checked.
