@@ -264,7 +264,9 @@ static void report(const char* state, unsigned session)
     FILE* f;
     if (statvfs(".", &ram) || ram.f_bavail < ram.f_blocks / 2) {   /* first: on a full disk the state could not be written */
         log_limit(".", "", 6 << 20);
-        log_limit("..", "nbt-", 2 << 20);   /* /fs/ram3: nbt-cluster.log, bcl-plugin.log */
+        log_limit("..", "nbt-", 2 << 20);   /* /fs/ram3: nbt-cluster.log, nbt-a2i-shim.log, nbt-keygen.log */
+        log_limit("..", "bcl-", 2 << 20);   /* bcl-plugin.log, bcl-boot.log: renamed from nbt-aa-, and so left out of
+                                               the line above until 2026-12-25 */
     }
     if (g_log_dir)
         log_limit(g_log_dir, "", 10 << 20);

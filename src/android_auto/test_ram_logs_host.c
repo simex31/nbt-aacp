@@ -89,6 +89,9 @@ int main(void)
     report("running", 1);
     check(kb("../nbt-cluster.log") == 512 + 16 && kb("../bcl-plugin.log") == 300, "the same outside our folder, a full RAM disk");
     check(kb("nbt_carplay") == 9000 && kb("../hmi.log") == 9000, "programs and iDrive's files stay as they are");
+    add("../bcl-plugin.log", 26000);
+    report("running", 1);
+    check(kb("../bcl-plugin.log") == 512 + 16, "the plugin's log (bcl-, not nbt-, since the rename) is cut too");
 
     /* a phone that connects over and over: 200 sessions of 6 s and 575 KB, 112 MB */
     for (i = 2; i <= 200; ++i) {

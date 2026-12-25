@@ -406,3 +406,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   logging" is greyed out while it is ticked. boot.log stays (the installer reads the version) and starts over past
   2000 lines; the audio shim log starts over past 64 KB. Save diagnostic logs says when logging was off for that
   start. Host-tested (test_ram_logs_host), menu XML parses, not built with qcc or tried on a car.
+- native_service: the plugin's log and boot.log are cut again when the RAM disk is more than half full. The rename
+  made them bcl-plugin.log and bcl-boot.log, but the cap still looked only for names starting nbt-, so they could grow
+  without a limit; now both prefixes, 2 MB each. Found while adding Turn off all logs; host test added.
