@@ -45,6 +45,11 @@ legacy global hook. **Save diagnostic logs** downloads the logs as a zip, e.g. f
 the start-up entry that HU Tool's NBT-SSH stick (UPD12345.bin) put into `/var/opt/sys`: `srm.cfg`, `libsrm.so` and
 `empty.so`, which turn the firewall off and start SSH on port 31 at every start. Install and update show it
 too. Installing with SRM replaces that `srm.cfg` with BimmerConnect Lite's, so the unlock no longer starts afterwards.
+**Remove HU Tool unlock** (`--cli hutool-remove`) takes it off after a yes: it deletes HU Tool's `srm.cfg` (or, when
+BimmerConnect Lite's own SRM entry is in it too, writes it again with Lite's entry alone), then `libsrm.so` and
+`empty.so` (and kdrcoding's `srm.cfg.off`). SSH on port 31 ends with the next start. The question says whether SSH on
+port 22 answers; if it does not, the head unit has no SSH after that start, and only HU Tool's stick brings it back. An
+`srm.cfg` with anything else in it is left as it is, and nothing is changed.
 
 ## Slots and the USB stick
 

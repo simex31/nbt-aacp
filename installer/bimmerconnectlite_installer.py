@@ -22,7 +22,7 @@ The slot's "unproven"/"proven" 2-minute proof then works as before. Every SSH fi
 back and compared, and renamed; USB updates are written atomically with SHA-256 read-back.
 
 GUI:  python3 bimmerconnectlite_installer.py
-CLI:  python3 bimmerconnectlite_installer.py --cli install|uninstall|logs|reboot|hutool-check [--method ssh|usb] [--host 169.254.199.99]
+CLI:  python3 bimmerconnectlite_installer.py --cli install|uninstall|logs|reboot|hutool-check|hutool-remove [--method ssh|usb] [--host 169.254.199.99]
           [--slot a|b] [--srm] [--drive E:|folder] [--format] [--dry-run]
 Needs: Python 3.8+ with tkinter (GUI) and paramiko (pip install paramiko) for SSH mode. The release builds bundle both.
 """
@@ -36,6 +36,7 @@ import locale
 import os
 import posixpath
 import queue
+import re
 import shlex
 import shutil
 import socket
@@ -165,7 +166,7 @@ def refused(command, root=''):
     allowed = [RT_DIR, PLUGIN_DIR, UPDATE_DIR, SLOT_LINK, SLOT_INFO] + (
         [root + RT_DIR, root + PLUGIN_DIR, root + UPDATE_DIR] if root else [])
     allowed_files = set()
-    for path in SRM_FILES + (SRM_MARK, SRM_LOG):
+    for path in SRM_FILES + (SRM_MARK, SRM_LOG) + HUTOOL_FILES:   # HU Tool's: only its unlock's removal writes them
         for prefix in (('', root) if root else ('',)):
             allowed_files.add(prefix + path)
             allowed_files.add(prefix + path + '.tmp')
@@ -349,6 +350,29 @@ T = {
                            "Note: installing with SRM replaces srm.cfg, so HU Tool's unlock no longer starts (no SSH on "
                            'port 31 from the next start).'),
     'hutool': ('HU-Tool-Freischaltung pruefen', 'Check HU Tool unlock'),
+    'hutool_remove': ('HU-Tool-Freischaltung entfernen', 'Remove HU Tool unlock'),
+    'hutool_ask': ('HU-Tools USB-SSH-Freischaltung entfernen? Geloescht wird: %s.%s\n\nSSH auf Port 31 ist nach dem '
+                   'naechsten Start der Head Unit weg.%s',
+                   "Remove HU Tool's USB SSH unlock? This deletes: %s.%s\n\nSSH on port 31 is gone after the next start "
+                   'of the head unit.%s'),
+    'hutool_keeps_lite': (' srm.cfg wird nicht geloescht, sondern ohne den HU-Tool-Eintrag neu geschrieben: der Eintrag von '
+                          'BimmerConnect Lite (SRM) bleibt.',
+                          " srm.cfg is not deleted but written again without HU Tool's entry: BimmerConnect Lite's own "
+                          'entry (SRM) stays.'),
+    'hutool_port22': (' SSH auf Port 22 antwortet und bleibt.', ' SSH on port 22 answers and stays.'),
+    'hutool_no_ssh': ('\n\nACHTUNG: Port 22 antwortet nicht. Nach dem naechsten Start hat diese Head Unit dann gar kein SSH '
+                      'mehr. Zurueck nur mit dem HU-Tool-Stick (iDrive: Einstellungen > Software-Update).',
+                      '\n\nWARNING: port 22 does not answer. After the next start this head unit then has no SSH at all. '
+                      "The way back is HU Tool's stick again (iDrive: Settings > Software update)."),
+    'hutool_unknown': ('srm.cfg enthaelt ausser dem HU-Tool-Eintrag etwas Unbekanntes. Nichts wurde geaendert.',
+                       "srm.cfg holds something unknown besides HU Tool's entry. Nothing was changed."),
+    'hutool_cancelled': ('Abgebrochen, nichts wurde geaendert.', 'Cancelled, nothing was changed.'),
+    'hutool_changed': ('Die Head Unit hat sich seit der Frage geaendert: bitte erneut entfernen. Nichts wurde geaendert.',
+                       'The head unit changed since the question: remove again. Nothing was changed.'),
+    'hutool_removed': ('HU-Tool-Freischaltung entfernt. SSH auf Port 31 endet mit dem naechsten Start (Knopf "Head Unit '
+                       'neu starten").',
+                       "HU Tool's unlock removed. SSH on port 31 ends with the next start (the \"Reboot head unit\" "
+                       'button).'),
     'method': ('Methode', 'Method'),
     'method_ssh': ('SSH (Head Unit)', 'SSH (head unit)'),
     'method_usb': ('USB-Stick', 'USB stick'),
@@ -380,6 +404,7 @@ class InstallError(Exception):
 class Nbt:
     def __init__(self, host, port, user, password=None, key_file=None, log=print, dry_run=False):
         self.log = log
+        self.host, self.port = host, port
         self.root = ''          # install / uninstall / save_logs set it (a test directory below which they work)
         self.dry_run = dry_run
         self.client = paramiko.SSHClient()
@@ -885,6 +910,108 @@ def hutool_report(state, log):
         log(tr('hutool_none'))
 
 
+# BimmerConnect Lite's own srm.cfg (installer/make_payload.py SRM_CFG_TEXT; test_hutool_unlock.py compares them)
+SRM_CFG_LITE = ('<SRM-config><BaseSpec><ConnectSinkRetry>3</ConnectSinkRetry></BaseSpec>'
+                '<EnvSpec><EnvSpecEntry><Process>HmiMain3D</Process><Key>LD_PRELOAD</Key>'
+                '<Value>/var/opt/sys/libbimmerconnectlite_guard.so</Value></EnvSpecEntry></EnvSpec>'
+                '</SRM-config>\n')
+SRM_CFG_EMPTY = '<SRM-config><BaseSpec><ConnectSinkRetry>3</ConnectSinkRetry></BaseSpec></SRM-config>'
+
+
+def _tags(text):
+    """An srm.cfg text without the white space between its tags."""
+    return re.sub(r'>\s+<', '><', text).strip()
+
+
+def hutool_plan(state):
+    """[(path, None to delete | bytes to write)] that takes HU Tool's unlock off the head unit, srm.cfg first (it must
+    never name a libsrm.so that is gone), or an InstallError. srm.cfg with HU Tool's entry alone is deleted; with
+    BimmerConnect Lite's own entry next to it, it is written again as Lite's alone; anything else stops everything."""
+    steps = []
+    if state['active']:
+        text = _tags(state['cfg'].decode('utf-8', 'replace'))
+        rest = text.replace(HUTOOL_TOOLSPEC, '', 1)
+        if HUTOOL_TOOLSPEC not in text:
+            raise InstallError(tr('hutool_unknown'))
+        if rest == SRM_CFG_EMPTY:
+            steps.append((SRM_CFG, None))
+        elif rest == _tags(SRM_CFG_LITE):
+            steps.append((SRM_CFG, SRM_CFG_LITE.encode('ascii')))
+        else:
+            raise InstallError(tr('hutool_unknown'))
+    if state['switched_off']:
+        if _tags(state['off'].decode('utf-8', 'replace')) != HUTOOL_CFG:
+            raise InstallError(tr('hutool_unknown'))
+        steps.append((HUTOOL_CFG_OFF, None))
+    for path in (HUTOOL_LIB, HUTOOL_EMPTY):
+        if path in state['files']:
+            steps.append((path, None))
+    return steps
+
+
+def port_open(host, port, timeout=3.0):
+    """True when host answers a TCP connection on port (from this computer)."""
+    try:
+        socket.create_connection((host, port), timeout=timeout).close()
+        return True
+    except OSError:
+        return False
+
+
+def hutool_prepare(nbt, log, root=''):
+    """(plan, question) for removing HU Tool's unlock, or None when there is nothing of it (reads only)."""
+    nbt.root = root
+    state = hutool_check(nbt, log, root)
+    if not state['found']:
+        return None
+    plan = hutool_plan(state)
+    keeps = any(data is not None for _, data in plan)
+    port = getattr(nbt, 'port', 22)
+    ssh22 = port == 22 or port_open(getattr(nbt, 'host', DEFAULT_HOST), 22)
+    question = tr('hutool_ask') % (', '.join(path for path, data in plan if data is None) or '-',
+                                   tr('hutool_keeps_lite') if keeps else '',
+                                   tr('hutool_port22') if ssh22 else tr('hutool_no_ssh'))
+    return plan, question
+
+
+def hutool_apply(nbt, log, root, plan):
+    """Carry out a plan of hutool_plan, in its order; stops at the first step the head unit did not take."""
+    if nbt.dry_run:
+        for path, data in plan:
+            log('  dry run, not %s: %s' % ('removed' if data is None else 'written', path))
+        return
+    lite = None
+    for path, data in plan:
+        target = root + path
+        if data is None:
+            nbt.run("rm -f '%s'" % target)
+            if nbt.run("test -e '%s'" % target, check=False)[0] == 0:
+                raise InstallError('Could not remove %s; the files after it were left as they are.' % path)
+            log('  removed ' + path)
+        else:
+            nbt.put(data, target, '644')
+            lite = data
+            log('  written again without HU Tool\'s entry: ' + path)
+        if path == SRM_CFG:
+            cfg = _read(nbt, target)
+            if (cfg is not None and hutool_named(cfg)) or (lite is not None and cfg != lite):
+                raise InstallError('srm.cfg did not change as it should; libsrm.so and empty.so were left as they are.')
+    log(tr('hutool_removed'))
+
+
+def hutool_remove(nbt, log, root='', confirm=None):
+    """Take HU Tool's USB SSH unlock off the head unit after confirm(question) said yes. True when it was removed."""
+    prepared = hutool_prepare(nbt, log, root)
+    if prepared is None:
+        return False
+    plan, question = prepared
+    if not confirm or not confirm(question):
+        log(tr('hutool_cancelled'))
+        return False
+    hutool_apply(nbt, log, root, plan)
+    return True
+
+
 def hutool_check(nbt, log, root=''):
     """Show whether HU Tool's USB SSH unlock is on the head unit, and on which port this login runs (reads only)."""
     nbt.root = root
@@ -1339,6 +1466,11 @@ def run_cli(args):
             reboot(nbt, print, host=args.host)
         elif args.cli == 'hutool-check':
             hutool_check(nbt, print, args.root)
+        elif args.cli == 'hutool-remove':
+            def confirm(question):
+                print('\n' + question + '\n')
+                return input('yes / no: ').strip().lower() in ('yes', 'ja')
+            hutool_remove(nbt, print, args.root, confirm)
         else:
             uninstall(nbt, print, args.root)
     finally:
@@ -1435,13 +1567,20 @@ def run_gui(args):
         btn_install.configure(text=tr('usb_write') if usb else tr('install'))
         btn_install.configure(state='disabled' if working else 'normal')
         btn_uninstall.configure(state='disabled' if working else 'normal')
-        for button in (btn_logs, btn_reboot, btn_hutool):
+        for button in (btn_logs, btn_reboot, btn_hutool, btn_hutool_remove):
             button.configure(state='disabled' if working or usb else 'normal')
 
     def pump():
         nonlocal working
         while not messages.empty():
             item = messages.get()
+            if isinstance(item, tuple) and item[0] == '\0ask':   # the removal's question, from its first (reading) run
+                question = item[1]
+                if messagebox.askyesno(APP_NAME, question, icon='warning', default='no'):
+                    root.after(200, lambda q=question: start('hutool_remove', q))
+                else:
+                    log(tr('hutool_cancelled'))
+                continue
             if item == '\0done':
                 working = False
                 apply_method()
@@ -1513,6 +1652,16 @@ def run_gui(args):
                     install(nbt, log, args.root, slot=slot, srm=srm)
                 elif action == 'hutool':
                     hutool_check(nbt, log, args.root)
+                elif action == 'hutool_ask':
+                    prepared = hutool_prepare(nbt, log, args.root)
+                    if prepared:
+                        messages.put(('\0ask', prepared[1]))
+                elif action == 'hutool_remove':
+                    prepared = hutool_prepare(nbt, log, args.root)
+                    if not prepared or prepared[1] != extra:
+                        log(tr('hutool_changed'))
+                    else:
+                        hutool_apply(nbt, log, args.root, prepared[0])
                 else:
                     uninstall(nbt, log, args.root)
             except InstallError as exc:
@@ -1577,7 +1726,8 @@ def run_gui(args):
     btn_logs = ttk.Button(buttons, text=tr('logs'), command=do_logs)
     btn_reboot = ttk.Button(buttons, text=tr('reboot'), command=do_reboot)
     btn_hutool = ttk.Button(buttons, text=tr('hutool'), command=lambda: start('hutool'))
-    for column, button in enumerate((btn_install, btn_uninstall, btn_logs, btn_reboot, btn_hutool)):
+    btn_hutool_remove = ttk.Button(buttons, text=tr('hutool_remove'), command=lambda: start('hutool_ask'))
+    for column, button in enumerate((btn_install, btn_uninstall, btn_logs, btn_reboot, btn_hutool, btn_hutool_remove)):
         button.grid(row=0, column=column, padx=(0, 8))
     def on_method():
         apply_method()
@@ -1599,8 +1749,9 @@ def run_gui(args):
 
 def main():
     parser = argparse.ArgumentParser(description=APP_NAME)
-    parser.add_argument('--cli', choices=['install', 'uninstall', 'logs', 'reboot', 'hutool-check'],
-                        help="run without a window (hutool-check: is HU Tool's USB SSH unlock on the head unit?)")
+    parser.add_argument('--cli', choices=['install', 'uninstall', 'logs', 'reboot', 'hutool-check', 'hutool-remove'],
+                        help="run without a window (hutool-check: is HU Tool's USB SSH unlock on the head unit? "
+                             'hutool-remove: take it off, after a yes)')
     parser.add_argument('--host', default=DEFAULT_HOST)
     parser.add_argument('--port', type=int, default=22)
     parser.add_argument('--user', default='root')

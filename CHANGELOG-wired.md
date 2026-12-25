@@ -341,3 +341,13 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   checked against the stick file kdrcoding ships). New button Check HU Tool unlock and --cli hutool-check; install and
   update print the same line, and an install with SRM says that it replaces HU Tool's srm.cfg (SSH on
   port 31 then stops from the next start). Reads only. Test: installer/test_hutool_unlock.py (also in CI).
+- The installer can take HU Tool's USB SSH unlock off the head unit (Boris): new button Remove HU Tool unlock and
+  --cli hutool-remove. It first reads what is there and asks, saying what it deletes, that SSH on port 31 is gone
+  after the next start, and whether SSH on port 22 answers (if not: no SSH at all after that start, only HU Tool's
+  stick brings it back). On a yes srm.cfg goes first (deleted when it holds HU Tool's entry alone; written again as
+  Lite's own when Lite's SRM guard entry is in it too, so the guard stays named), then libsrm.so, empty.so and
+  kdrcoding's srm.cfg.off; it stops at the first step the head unit does not take. An srm.cfg or srm.cfg.off with
+  anything else in it is refused before asking, and nothing is changed; libsrm.so and empty.so go only when they are
+  HU Tool's. The command check allows these three HU Tool paths, nothing else in /var/opt/sys. Tests in
+  installer/test_hutool_unlock.py (Lite's guard in srm.cfg, Lite's srm.cfg over HU Tool's, srm.cfg.off, unknown
+  entries, port 31 with and without port 22, a stuck rm, the dry run).
