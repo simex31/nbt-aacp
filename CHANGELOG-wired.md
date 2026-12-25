@@ -393,3 +393,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   there for 10 s (each look runs the usb tool in a shell, for most of a drive without a phone). In the first 10 s it
   still looks every second, so a phone that comes back after a USB reset or a short unplug is found as before; a newly
   plugged phone is found up to 1 s later.
+- CarPlay network: lwIP's TCP timer every 50 ms instead of 250, from valinet/nbt-aacp a121178 (ghreyy59): a lost
+  segment goes out again after 0.3 s instead of 1.5 s (then 0.9, 2.1, 4.5, 9.3 s), so one lost packet over the cable
+  no longer stalls CarPlay for 1.5 s. Only the lwipopts.h line is taken; the commit's resend counter for the log and
+  its Wi-Fi test are not.
