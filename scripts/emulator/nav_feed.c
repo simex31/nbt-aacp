@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Valentin Radu
 /*
- * nav_feed.c - the emulator's scripted guidance for nbt_cluster: plays a script of nav.state contents (and the speed
- * sign's files) as a phone's session would write them, and after each step prints what nbt_cluster has drawn (its
+ * nav_feed.c - the emulator's scripted guidance for nbt_cluster: plays a script of nav.state contents as a phone's
+ * session would write them, and after each step prints what nbt_cluster has drawn (its
  * scene file, cluster_scene.hpp) to the serial log, so two nbt_cluster builds can be compared step by step
  * (scripts/emulator.py NBT_EMULATOR_FEED; no nav_emu then).
  *
@@ -12,10 +12,8 @@
  *   @ TICKS FLAGS LABEL      a step: how long it lasts; FLAGS "-" or letters: k keep nav.state as it is, s stale (it
  *                            is no longer rewritten during the step)
  *   N TEXT                   a line of nav.state ("N -": no nav.state at all)
- *   S TEXT                   a line of the speed sign's file /fs/ram3/bcl-speedlimit ("S -": removed)
- *   W TEXT                   the word of BimmerConnectLiteRT/decoder.speedlimit ("W -": removed)
  *   F PATH TEXT              another file's one line (e.g. /fs/ram3/bcl-headlights on)
- * A step without S / W lines leaves those files alone. nav.state is rewritten every second, as a guiding phone does.
+ * nav.state is rewritten every second, as a guiding phone does.
  * Output: "[feed] step N of M: LABEL" at a step's start, "[feed] scene N LABEL | JSON" at its end, "[feed] done".
  */
 #include <errno.h>
@@ -29,12 +27,9 @@
 
 #define NAV_DIR "/fs/ram3/bcl-native"
 #define NAV NAV_DIR "/nav.state"
-#define SPEED "/fs/ram3/bcl-speedlimit"
-#define WORD "/var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.speedlimit"
 #define SCENE "/fs/ram3/nbt-cluster-scene"
 
-struct step { long ticks; char flags[8]; char label[160]; char nav[1200], speed[200], word[40], path[120], text[80];
-              int has_speed, has_word; };
+struct step { long ticks; char flags[8]; char label[160]; char nav[1200], path[120], text[80]; };
 
 static void put(const char* path, const char* text)
 {
@@ -77,13 +72,9 @@ int main(int argc, char** argv)
         } else if (n && line[0] == 'F' && line[1] == ' ') {
             struct step* p = &s[n - 1];
             if (sscanf(line + 2, "%119s %78[^\n]", p->path, p->text) == 2) strcat(p->text, "\n");
-        } else if (n && line[1] == ' ' && strchr("NSW", line[0])) {
+        } else if (n && line[0] == 'N' && line[1] == ' ') {
             struct step* p = &s[n - 1];
-            char* to = line[0] == 'N' ? p->nav : line[0] == 'S' ? p->speed : p->word;
-            size_t room = line[0] == 'N' ? sizeof(p->nav) : line[0] == 'S' ? sizeof(p->speed) : sizeof(p->word);
-            if (strlen(to) + strlen(line + 2) < room) strcat(to, line + 2);
-            if (line[0] == 'S') p->has_speed = 1;
-            if (line[0] == 'W') p->has_word = 1;
+            if (strlen(p->nav) + strlen(line + 2) < sizeof(p->nav)) strcat(p->nav, line + 2);
         }
     }
     fclose(f);
@@ -94,15 +85,12 @@ int main(int argc, char** argv)
         const int keep = strchr(p->flags, 'k') != 0, stale = strchr(p->flags, 's') != 0;
         printf("[feed] step %d of %d: %s\n", i + 1, n, p->label);
         if (!keep) put(NAV, p->nav);
-        if (p->has_speed) put(SPEED, p->speed);
-        if (p->has_word) put(WORD, p->word);
         if (p->path[0]) put(p->path, p->text);
         for (t = 0; t < p->ticks; ++t) {
             usleep((useconds_t)tick * 1000);
             if (!stale && (t + 1) * tick / 1000 != t * tick / 1000) {   /* a second went by */
                 if (!keep && strcmp(p->nav, "-\n")) put(NAV, p->nav);
                 else if (keep) utime(NAV, 0);
-                if (access(SPEED, F_OK) == 0) utime(SPEED, 0);
             }
         }
         scene(i + 1, p->label);

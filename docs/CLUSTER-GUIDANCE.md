@@ -24,7 +24,7 @@ Extra sign destinations visible on the phone were missing from the guidance data
 
 Every arrow is the navigation's own shape, read from the head unit's guidance files (`/fs/sda0/opt/nav/<region>/bin/
 gvStyleDB`) or, where the head unit has none, from a copy built into nbt_cluster (docs/DEVELOPMENT.md, `arrows\`).
-With neither there is no arrow: the distance, the street, the bar and the speed sign stay. Until 2026-12-21 a set of
+With neither there is no arrow: the distance, the street and the bar stay. Until 2026-12-21 a set of
 our own arrows was drawn then.
 
 ## Which apps send turns
@@ -62,12 +62,10 @@ Not on the wired-only branch, which has no web server (2026-12-24): over SSH, `/
 the demo (see `nbt_cluster.cpp`). What the web page's Cluster tab (`nbt_remote`) offered:
 
 - What the cluster shows: the phone's guidance; Demo (our scenes, 6 s each: a right turn with lanes, a left turn, two
-  roundabouts with their numbers, a U-turn, straight on, speed signs, the alert, long streets with " • " and »); or
+  roundabouts with their numbers, a U-turn, straight on, long streets with " • " and »); or
   Manual, exactly what is set: the turn, a roundabout's exit number, the distance as written ("200 m", "1.2 km",
-  "0.3 mi", "500 ft"), the street, up to 8 lanes (each its direction and whether to take it), the speed limit and the
-  alert. Kept in RAM (`/fs/ram3/nbt-cluster-demo`): after a restart the phone's guidance again.
-- The layout of a 6WA's drawing: the picture's move and size (the lane row stays where BMW puts it), the speed sign's
-  and the alert's centre and radius (radius 0 hides one). Kept in the package folder (`cluster-6wa-tune`) when a slider is let go; "Revert to defaults" removes it and
+  "0.3 mi", "500 ft"), the street and up to 8 lanes (each its direction and whether to take it). Kept in RAM (`/fs/ram3/nbt-cluster-demo`): after a restart the phone's guidance again.
+- The layout of a 6WA's drawing: the picture's move and size (the lane row stays where BMW puts it). Kept in the package folder (`cluster-6wa-tune`) when a slider is let go; "Revert to defaults" removes it and
   nbt_cluster uses its built-in values again. The page shows what nbt_cluster uses (`/fs/ram3/nbt-cluster-layout`).
 
 nbt_cluster reads both every 100 ms while the demo is on, else every 2 s; its log says `[cluster] 6WA layout: ...` and
@@ -135,13 +133,8 @@ Street names over road numbers (always since 2026-12-21, an option until then; R
 Auto session appends a step's cue to its road in `nav.state` ("Road 45 / Pärnu mnt") and the street lines show the first
 part that is more than a road number (`ctext::preferStreet` in `cluster_text.hpp`).
 
-Speed limit signs: nbt_cluster can still draw a limit sign and an alert badge in the cluster and the HUD, but on this
-build only its demo does (`decoder.speedlimit` in the package places it: `both`, `cluster` or `hud`). The sign came from
-nbt_decoder's reader of Waze's map, which is not part of BimmerConnect Lite, and "Show speed limit" is gone from the
-menu. Where the demo draws it: in the cluster, on a 6WB in the road sign picture 0x18 / 0x19 after the shield, on a 6WA
-as filled polygons after the picture in its buffers (in 0x09 / 0x0A the sign at 168,96, radius 28, and the alert at
-168,49); in the HUD, on a 6WB's after the arrow on its plane (x 9..45, y 34..98 of 176 x 116), with `hud-6wa-05` at
-18,49 and 102,49, and on the colour HUD at the bottom left.
+Speed limit signs: none. They came from nbt_decoder's reader of Waze's map, which is not part of BimmerConnect Lite;
+"Show speed limit" left the menu and nbt_cluster's drawing of the sign and the alert badge went too (2026-12-25).
 
 Test options of `nbt_cluster` (stop the running one first: both would use the same link; each logs every answer):
 `--fill X,Y,W,H [--inst HEX] [--colour HEX]` a rectangle into an area (without `--inst` a 6WA's arrow pair);

@@ -379,3 +379,8 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - GitHub build: runs only by hand for now (Actions > build > Run workflow), a push no longer builds or publishes. The
   push trigger and its paths filter stay in build.yml as a commented-out block: re-enable it once local.7z and the
   VM_ARCHIVE_URL and RES_7Z_PASSWORD secrets are set. docs/DEVELOPMENT.md says the same.
+- Cluster and HUD: the speed limit sign and alert badge drawing is gone (its setting left the menu earlier today, and
+  its only source, the Waze picture reader, went with the wired-only branch): nbt_cluster no longer reads
+  decoder.speedlimit, its demo and the 6WA tune file have no sign or alert, and the emulator's nav_feed takes no speed
+  sign lines. The cluster's output for the phone's guidance is byte for byte the same as before in all 8 layouts of
+  test_cluster_stream_host. aa_service.h: an outdated comment from the SRM install is gone.

@@ -48,8 +48,8 @@ The emulator plays the car's parts our programs talk to (user 2026-12-06: emulat
     (libnbt_otf_platform_debug.so, also in its image), copied into serial_com1.log again 260 s after the HMI start.
   - made-up devices for the Connections pages (devices_script: BimmerConnectLiteRT/usb/<id> and the ticked ones'
     .on files; wired only, no Bluetooth phone list), listed in serial_com1.log after NBT_EMULATOR_DEVICES; NBT_EMULATOR_DEVICES=none: none;
-  - NBT_EMULATOR_FEED=<script>: scripted guidance for nbt_cluster (scripts/emulator/nav_feed.c: nav.state and the
-    speed sign's files step by step, the cluster's drawing after each step in serial_com1.log), instead of nav_emu;
+  - NBT_EMULATOR_FEED=<script>: scripted guidance for nbt_cluster (scripts/emulator/nav_feed.c: nav.state step by
+    step, the cluster's drawing after each step in serial_com1.log), instead of nav_emu;
     NBT_EMULATOR_CLUSTER=6wb | 6wa-f15: nbt_cluster as on a 6WB, or a 6WA with the other layout (default: a 6WA).
 
 The stability notice (user 2026-12-11; nbt_decoder.c "the stability notice"), unless --no-overlay: in the car

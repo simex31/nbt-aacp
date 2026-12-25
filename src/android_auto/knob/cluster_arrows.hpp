@@ -1,5 +1,5 @@
-// cluster_arrows.hpp - geometry nbt_cluster draws itself, as polygons: thick paths and bands (the speed sign's digits,
-// the alert, a 6WA's lines) and the one manoeuvre picture that is ours, a destination's chequered flag on a 6WA. Every
+// cluster_arrows.hpp - geometry nbt_cluster draws itself, as polygons: thick paths and bands (an exit number's digits,
+// a 6WA's lines) and the one manoeuvre picture that is ours, a destination's chequered flag on a 6WA. Every
 // other arrow is the navigation's own shape (gv_shapes.hpp). Until 2026-12-21 this held a whole set of our own arrows,
 // drawn where the head unit had no shape files.
 //
@@ -45,7 +45,7 @@ inline void sides(const std::vector<V>& path, double half, std::vector<V>& sideA
         else { sideA.push_back(a1); sideA.push_back(a2); sideB.push_back(mB); }                // A is the outer side
     }
 }
-// A thick path as one filled polygon, its ends cut square (the speed sign's digits and the alert's triangle, nbt_cluster)
+// A thick path as one filled polygon, its ends cut square (an exit number's digits, nbt_cluster)
 inline Shape ribbon(const std::vector<V>& path, double half) {
     Shape out; out.type = 3;
     if (path.size() < 2) return out;

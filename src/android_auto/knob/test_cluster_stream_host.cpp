@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Valentin Radu. GNU GPL version 3 with the additional permission in NOTICE.md (GPLv3 parts).
 // Host test of nbt_cluster.cpp as a whole: the program runs here against a stub MOST client, a clock that only its main
 // loop's 100 ms sleep moves and a folder that stands for /fs and /var, through a script of nav.state contents (every
-// manoeuvre type far and near, roundabouts with their exits, lanes, streets, units, the speed sign, no guidance, a
+// manoeuvre type far and near, roundabouts with their exits, lanes, streets, units, the picture's own guidance, no guidance, a
 // stale file, the iDrive navigation taking over). Every message it sends is written out in order.
 //   g++ -std=gnu++11 -Wall -Isrc/android_auto/knob -Isrc/android_auto/knob/ref src/android_auto/knob/test_cluster_stream_host.cpp -o /tmp/tcst -lm && /tmp/tcst
 // Without arguments: every setup runs (in a child each) and its stream is checked for what must hold with and without
@@ -78,8 +78,7 @@ void drop(const std::string& path) { unlink(real(path.c_str()).c_str()); g_mtime
 // ---- the script: what the files hold from which loop iteration on ----------------------------------------------------
 const char* const kPkg = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/";
 const char* const kNavFile = "/fs/ram3/bcl-native/nav.state";
-const char* const kSpeedFile = "/fs/ram3/bcl-speedlimit";
-struct Step { long at; std::string label, nav, speed, speedWord; bool keepNav, foreign, lights, stale; };
+struct Step { long at; std::string label, nav; bool keepNav, foreign, lights, stale; };
 std::vector<Step> g_script;
 size_t g_next = 0;
 long g_end = 0;
@@ -91,19 +90,12 @@ void runScript() {
         fprintf(g_out, "# %s\n", s.label.c_str());
         if (s.nav == "-") drop(kNavFile);
         else if (!s.keepNav) put(kNavFile, s.nav);
-        if (s.speedWord == "-") drop(std::string(kPkg) + "decoder.speedlimit");
-        else if (!s.speedWord.empty()) put(std::string(kPkg) + "decoder.speedlimit", s.speedWord);
-        if (s.speed == "-") drop(kSpeedFile);
-        else if (!s.speed.empty()) put(kSpeedFile, s.speed);
         if (s.lights) put("/fs/ram3/bcl-headlights", "on\n");
         if (s.stale) g_mtime[kNavFile] = -1;   // an hour old from here on
         if (s.foreign && g_foreign) g_foreign();
     }
-    // a guiding phone rewrites nav.state about every second, and the sign's reader its file
-    if (g_iter % 10 == 0) {
-        if (g_mtime.count(kNavFile) && g_mtime[kNavFile] >= 0) g_mtime[kNavFile] = nowS();
-        if (g_mtime.count(kSpeedFile)) g_mtime[kSpeedFile] = nowS();
-    }
+    // a guiding phone rewrites nav.state about every second
+    if (g_iter % 10 == 0 && g_mtime.count(kNavFile) && g_mtime[kNavFile] >= 0) g_mtime[kNavFile] = nowS();
     if (g_iter >= g_end) raise(SIGTERM);
 }
 std::string nav(int type, long long dist, const char* extra = "", int unit = 1, const char* road = "Hauptstrasse") {
@@ -113,8 +105,8 @@ std::string nav(int type, long long dist, const char* extra = "", int unit = 1, 
     snprintf(b, sizeof(b), "status=1\ntype=%d\n%sunit=%d\nroad=%s\ntype2=7\nroad2=Nebenweg\n%s", type, d, unit, road, extra);
     return b;
 }
-void step(long len, const std::string& label, const std::string& navText, const char* speed = "", const char* word = "") {
-    Step s; s.at = g_end; s.label = label; s.nav = navText; s.speed = speed; s.speedWord = word;
+void step(long len, const std::string& label, const std::string& navText) {
+    Step s; s.at = g_end; s.label = label; s.nav = navText;
     s.keepNav = s.foreign = s.lights = s.stale = false;
     g_script.push_back(s);
     g_end += len;
@@ -162,19 +154,18 @@ void buildScript(bool brief) {
     step(8, "miles after feet", "status=1\ntype=8\ndist_m=3200\ndist_text=2.0\nunit=5\nroad=Main St\n");
     step(8, "yards", "status=1\ntype=7\ndist_m=90\ndist_text=100\nunit=7\nroad=High St\n");
     step(8, "no distance", nav(7, -1));
-    // the phone map's speed sign and alert files of the Waze reader (src=screen): since wired-only dropped that reader
-    // (2026-12-24) nbt_cluster draws no sign from them, the steps stay as guidance steps
-    step(8, "sign 50, word both", nav(8, 250, "src=screen\nlanes=1o,1h\n"), "limit=50\nalert=0\n", "both\n");
-    step(8, "sign 50 and alert", nav(8, 240, "src=screen\nlanes=1o,1h\n"), "limit=50\nalert=1\n");
-    step(8, "sign 120, far", nav(7, 900, "src=screen\n"), "limit=120\nalert=0\n");
-    step(8, "alert alone", nav(7, 800, "src=screen\n"), "limit=0\nalert=1\n");
-    step(8, "sign 30, word cluster", nav(34, 150, "src=screen\nexitno=3\n"), "limit=30\nalert=0\n", "cluster\n");
-    step(8, "sign 30, word hud", nav(34, 140, "src=screen\nexitno=3\n"), "limit=30\nalert=1\n", "hud\n");
-    step(8, "sign at the destination", nav(39, 300, "src=screen\nlanes=1h,1o\n"), "limit=70\nalert=0\n", "both\n");
-    step(8, "the phone's own guidance: no sign", nav(8, 250), "limit=50\nalert=1\n");
-    step(8, "word gone", nav(8, 240, "src=screen\n"), "limit=50\nalert=1\n", "-");
+    // guidance read off the phone's picture (src=screen), as nav.state still marks it
+    step(8, "picture's guidance, lanes", nav(8, 250, "src=screen\nlanes=1o,1h\n"));
+    step(8, "picture's guidance, nearer", nav(8, 240, "src=screen\nlanes=1o,1h\n"));
+    step(8, "picture's guidance, far", nav(7, 900, "src=screen\n"));
+    step(8, "picture's guidance, 800 m", nav(7, 800, "src=screen\n"));
+    step(8, "picture's ring, exit 3", nav(34, 150, "src=screen\nexitno=3\n"));
+    step(8, "picture's ring, exit 3, nearer", nav(34, 140, "src=screen\nexitno=3\n"));
+    step(8, "picture's destination", nav(39, 300, "src=screen\nlanes=1h,1o\n"));
+    step(8, "the phone's own guidance", nav(8, 250));
+    step(8, "picture's guidance again", nav(8, 240, "src=screen\n"));
     // a destination reached (BMW's view for kArrivedMs), then the next manoeuvre
-    step(8, "destination, 200 m", nav(39, 200), "-");
+    step(8, "destination, 200 m", nav(39, 200));
     step(90, "destination reached", nav(39, 10));
     step(8, "on the right, reached", nav(42, 10));
     step(8, "next manoeuvre", nav(7, 400));
@@ -332,7 +323,7 @@ static int g_n, g_bad;
 static void check(const std::string& what, bool ok) { ++g_n; if (!ok) { ++g_bad; printf("FAIL %s\n", what.c_str()); } }
 
 // what must hold for a setup's stream: it ran to its end and showed, then hid, the guidance; polygons are well formed;
-// without the shape files no manoeuvre is drawn (the only polygons are the speed sign's steps')
+// without the shape files no manoeuvre is drawn (no polygon at all)
 static void checkStream(const host::Setup& s, const std::string& path, bool shapes) {
     FILE* f = fopen(path.c_str(), "r");
     const std::string who = std::string(s.name) + (shapes ? "" : ", no shapes");
@@ -356,7 +347,7 @@ static void checkStream(const host::Setup& s, const std::string& path, bool shap
         if (fkt == 0x21D) {
             ++polys;
             if (d.size() < 6 || d.size() != 6 + 4 * d[5] || (d[4] != 2 && d[4] != 3) || !d[5]) ++badPolys;
-            if (label.find("sign") == std::string::npos && label.find("alert") == std::string::npos) ++strayPolys;
+            ++strayPolys;
         }
         if (fkt == 0x21B && d.size() == 3 && d[2] == 0x02) {
             if (label.find("ring's picture") == 0) redPicture.insert(label);
