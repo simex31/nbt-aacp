@@ -23,7 +23,7 @@ The slot's "unproven"/"proven" 2-minute proof then works as before. Every SSH fi
 back and compared, and renamed; USB updates are written atomically with SHA-256 read-back.
 
 GUI:  python3 bimmerconnectlite_installer.py
-CLI:  python3 bimmerconnectlite_installer.py --cli install|uninstall|logs|reboot|hutool-check|hutool-remove [--method ssh|usb] [--host 169.254.199.99]
+CLI:  python3 bimmerconnectlite_installer.py --cli install|uninstall|logs|reboot|hutool-check|hutool-remove|srm-check|srm-remove [--method ssh|usb] [--host 169.254.199.99]
           [--slot a|b] [--drive E:|folder] [--format] [--dry-run]
 Needs: Python 3.8+ with tkinter (GUI) and paramiko (pip install paramiko) for SSH mode. The release builds bundle both.
 """
@@ -83,8 +83,33 @@ HUTOOL_FILES = (HUTOOL_LIB, HUTOOL_EMPTY, HUTOOL_CFG_OFF)
 HUTOOL_ENTRY = '/../var/opt/sys/libsrm<'
 HUTOOL_TOOLSPEC = ('<ToolSpec><ActionId>1</ActionId><Name>/../var/opt/sys/libsrm</Name><Version>Default</Version>'
                    '<SinkId>3</SinkId><Arg>0</Arg></ToolSpec><StartupSpec><ActionId>1</ActionId></StartupSpec>')
-HUTOOL_CFG = ('<SRM-config><BaseSpec><ConnectSinkRetry>3</ConnectSinkRetry></BaseSpec>' + HUTOOL_TOOLSPEC +
-              '</SRM-config>')
+SRM_CFG_HEAD = '<SRM-config><BaseSpec><ConnectSinkRetry>3</ConnectSinkRetry></BaseSpec>'
+SRM_CFG_TAIL = '</SRM-config>'
+HUTOOL_CFG = SRM_CFG_HEAD + HUTOOL_TOOLSPEC + SRM_CFG_TAIL
+# An iDrive plugin installed through SRM: srm.cfg's EnvSpec puts a guard into HmiMain3D's LD_PRELOAD, which loads a hook
+# from the plugin's slot. BimmerConnect Lite's until 2026-12-25 (git history before 28418d6: installer/make_payload.py
+# SRM_CFG_TEXT, src/srm/aa_service.h) and valinet's nbt-aacp (its main 399b590: the same files under its names). The
+# hooks in valinet's own slots (NbtAndroidAutoRT/slot-<x>/libnbt_aa_hook.so) are its files and stay: without the guard
+# nothing loads them, and its own uninstall removes them.
+SRM_PLUGINS = {
+    'lite': {'guard': SRM_DIR + '/libbimmerconnectlite_guard.so',
+             'hooks': (SRM_DIR + '/libbimmerconnectlite_hook.so', RT_DIR + '/slot-a/libbimmerconnectlite_hook.so',
+                       RT_DIR + '/slot-b/libbimmerconnectlite_hook.so'),
+             'extra': (RT_DIR + '/srm-mode',)},
+    'valinet': {'guard': SRM_DIR + '/libnbt_aa_guard.so', 'hooks': (SRM_DIR + '/libnbt_aa_hook.so',)},
+}
+
+
+def _env_entry(guard):
+    return ('<EnvSpec><EnvSpecEntry><Process>HmiMain3D</Process><Key>LD_PRELOAD</Key><Value>%s</Value></EnvSpecEntry>'
+            '</EnvSpec>' % guard)
+
+
+# the start-up entries srm.cfg can hold that the installer knows, in the order they are looked for
+SRM_PARTS = {'hutool': HUTOOL_TOOLSPEC, 'lite': _env_entry(SRM_PLUGINS['lite']['guard']),
+             'valinet': _env_entry(SRM_PLUGINS['valinet']['guard'])}
+SRM_PART_NAMES = {'hutool': "HU Tool's SSH unlock", 'lite': "BimmerConnect Lite's old SRM install",
+                  'valinet': "valinet's nbt-aacp (SRM)"}
 UPDATE_DIR = '/var/opt/hmi/data/rw/BimmerConnectLiteUpdate'   # staged package + request for the boot service
 USB_BIN = 'UPD12345.BIN'                        # BMW NBT Settings > Software update looks for UPD*.BIN
 USB_BIN_LEGACY = ('NBT_AACP.BIN', 'NBT_AACP_SRM.BIN', 'NBT_AACP_UNINSTALL.BIN')
@@ -163,7 +188,9 @@ def refused(command, root=''):
     allowed = [RT_DIR, PLUGIN_DIR, UPDATE_DIR, SLOT_LINK, SLOT_INFO] + (
         [root + RT_DIR, root + PLUGIN_DIR, root + UPDATE_DIR] if root else [])
     allowed_files = set()
-    for path in (SRM_CFG,) + HUTOOL_FILES:   # HU Tool's unlock: only its removal (hutool-remove) deletes them
+    srm_plugin_files = tuple(p for info in SRM_PLUGINS.values() for p in (info['guard'],) + info['hooks']
+                             if p.startswith(SRM_DIR + '/'))
+    for path in (SRM_CFG,) + HUTOOL_FILES + srm_plugin_files:   # only their removals (hutool-, srm-remove) write them
         for prefix in (('', root) if root else ('',)):
             allowed_files.add(prefix + path)
             allowed_files.add(prefix + path + '.tmp')
@@ -337,17 +364,35 @@ T = {
                         "HU Tool's USB SSH unlock: no longer starts (srm.cfg does not name it), left over: %s"),
     'hutool': ('HU-Tool-Freischaltung pruefen', 'Check HU Tool unlock'),
     'hutool_remove': ('HU-Tool-Freischaltung entfernen', 'Remove HU Tool unlock'),
-    'hutool_ask': ('HU-Tools USB-SSH-Freischaltung entfernen? Geloescht wird: %s.\n\nSSH auf Port 31 ist nach dem '
+    'hutool_ask': ('HU-Tools USB-SSH-Freischaltung entfernen? Geloescht wird: %s\n\nSSH auf Port 31 ist nach dem '
                    'naechsten Start der Head Unit weg.%s',
-                   "Remove HU Tool's USB SSH unlock? This deletes: %s.\n\nSSH on port 31 is gone after the next start "
+                   "Remove HU Tool's USB SSH unlock? This deletes: %s\n\nSSH on port 31 is gone after the next start "
                    'of the head unit.%s'),
     'hutool_port22': (' SSH auf Port 22 antwortet und bleibt.', ' SSH on port 22 answers and stays.'),
     'hutool_no_ssh': ('\n\nACHTUNG: Port 22 antwortet nicht. Nach dem naechsten Start hat diese Head Unit dann gar kein SSH '
                       'mehr. Zurueck nur mit dem HU-Tool-Stick (iDrive: Einstellungen > Software-Update).',
                       '\n\nWARNING: port 22 does not answer. After the next start this head unit then has no SSH at all. '
                       "The way back is HU Tool's stick again (iDrive: Settings > Software update)."),
-    'hutool_unknown': ('srm.cfg (oder srm.cfg.off) ist nicht genau der Eintrag von HU Tool. Nichts wurde geaendert.',
-                       "srm.cfg (or srm.cfg.off) is not exactly HU Tool's entry. Nothing was changed."),
+    'srm_cfg_unknown': ('srm.cfg (oder srm.cfg.off) enthaelt etwas, das der Installer nicht kennt. Nichts wurde geaendert.',
+                        'srm.cfg (or srm.cfg.off) holds something the installer does not know. Nothing was changed.'),
+    'srm_cfg_kept': (' srm.cfg wird neu geschrieben und behaelt: %s.', ' srm.cfg is written again and keeps: %s.'),
+    'srm_check': ('SRM-Plugin-Dateien pruefen', 'Check SRM plugin files'),
+    'srm_remove': ('SRM-Plugin-Dateien entfernen', 'Remove SRM plugin files'),
+    'srm_none': ('SRM-Plugin-Installation: keine gefunden.', 'SRM plugin install: none found.'),
+    'srm_found': ('SRM-Plugin-Installation: %s, %s. Dateien: %s', 'SRM plugin install: %s, %s. Files: %s'),
+    'srm_starts': ('srm.cfg laedt sie bei jedem Start', 'srm.cfg loads it at every start'),
+    'srm_not_named': ('srm.cfg nennt sie nicht (Reste)', 'srm.cfg does not name it (leftovers)'),
+    'srm_missing_guard': ('ACHTUNG: srm.cfg laedt %s, die Datei fehlt. Das kann iDrive am Start hindern; Entfernen behebt '
+                          'das.', 'WARNING: srm.cfg preloads %s, which is missing. That can stop iDrive from starting; '
+                          'removing fixes it.'),
+    'srm_ask': ('SRM-Plugin-Dateien entfernen? Geloescht wird: %s\n\nAb dem naechsten Start laedt SRM kein Plugin mehr.',
+                'Remove the SRM plugin files? This deletes: %s\n\nFrom the next start SRM loads no plugin.'),
+    'srm_ask_valinet': ('\n\nDabei sind die SRM-Dateien von valinets nbt-aacp: ist es noch installiert, startet es danach '
+                        'nicht mehr. BimmerConnect Lite installiert sich ohnehin nicht neben valinets Build.',
+                        "\n\nThis includes valinet's nbt-aacp SRM files: if it is still installed, it no longer starts "
+                        "after that. BimmerConnect Lite does not install next to valinet's build anyway."),
+    'srm_removed': ('SRM-Plugin-Dateien entfernt. Gilt ab dem naechsten Start (Knopf "Head Unit neu starten").',
+                    'SRM plugin files removed. This takes effect at the next start (the "Reboot head unit" button).'),
     'hutool_cancelled': ('Abgebrochen, nichts wurde geaendert.', 'Cancelled, nothing was changed.'),
     'hutool_changed': ('Die Head Unit hat sich seit der Frage geaendert: bitte erneut entfernen. Nichts wurde geaendert.',
                        'The head unit changed since the question: remove again. Nothing was changed.'),
@@ -823,6 +868,8 @@ def preflight(nbt, log, root):
             raise InstallError('Unsupported head unit: %s not found. Only the original NBT is supported.' % what)
     # valinet's nbt-aacp, or this project's wired-only build before the rename (owner 2026-12-24): both would start at
     # boot next to this one, so nothing is written while either is on the unit (the boot service refuses too)
+    hutool_report(hutool_state(nbt, root), log)
+    srm_plugin_report(srm_plugin_state(nbt, root), log)
     other = [p for p in OTHER_INSTALL if nbt.run("test -e '%s'" % (root + p), check=False)[0] == 0]
     if not other and nbt.run("grep -q libnbt_aa_guard '%s'" % (root + SRM_CFG), check=False)[0] == 0:
         other = [SRM_CFG]
@@ -832,8 +879,6 @@ def preflight(nbt, log, root):
     if nbt.run('test -d /opt/hmi/ID5/data/ro/Plugins/NbtAad -o -d /var/opt/hmi/data/rw/Plugins/NbtAad',
                check=False)[0] == 0:
         log('  warning another Android Auto solution (NbtAad) is installed - do not run both at once')
-    state = hutool_state(nbt, root)
-    hutool_report(state, log)
     probe = root + RT_DIR + '/.write-test'
     nbt.run("mkdir -p '%s' '%s'" % (root + RT_DIR, root + PLUGIN_DIR))
     if nbt.run("touch '%s' && rm -f '%s'" % (probe, probe), check=False)[0] != 0:
@@ -888,19 +933,92 @@ def _tags(text):
     return re.sub(r'>\s+<', '><', text).strip()
 
 
+def srm_parts(cfg):
+    """The start-up entries of an srm.cfg, as names of SRM_PARTS in their order, or None when it holds anything else
+    (an entry not known here, another layout): then nothing in it is changed."""
+    text = _tags(cfg.decode('utf-8', 'replace') if isinstance(cfg, bytes) else cfg)
+    if not (text.startswith(SRM_CFG_HEAD) and text.endswith(SRM_CFG_TAIL)):
+        return None
+    rest, parts = text[len(SRM_CFG_HEAD):len(text) - len(SRM_CFG_TAIL)], []
+    while rest:
+        name = next((n for n, part in SRM_PARTS.items() if rest.startswith(part) and n not in parts), None)
+        if name is None:
+            return None
+        parts.append(name)
+        rest = rest[len(SRM_PARTS[name]):]
+    return parts
+
+
+def srm_cfg_of(parts):
+    """srm.cfg's text with these entries; HU Tool's alone is its file's own 267 bytes."""
+    if parts == ['hutool']:
+        return HUTOOL_CFG.encode('ascii')
+    return (SRM_CFG_HEAD + ''.join(SRM_PARTS[n] for n in parts) + SRM_CFG_TAIL + '\n').encode('ascii')
+
+
+def srm_cfg_step(cfg, drop):
+    """[(srm.cfg, None to delete | bytes to write)] that takes the entries in drop out of an srm.cfg and keeps the
+    others, [] when it names none of them; InstallError when it holds anything not known (nothing is changed then)."""
+    parts = srm_parts(cfg)
+    if parts is None:
+        raise InstallError(tr('srm_cfg_unknown'))
+    keep = [n for n in parts if n not in drop]
+    if keep == parts:
+        return []
+    return [(SRM_CFG, srm_cfg_of(keep) if keep else None)]
+
+
+def srm_apply(nbt, log, root, plan, done):
+    """Carry out [(path, None to delete | bytes to write)] in its order: srm.cfg comes first, and it is read back before
+    the libraries it named go. Stops at the first step the head unit did not take."""
+    for path, data in plan:
+        target = root + path
+        if nbt.dry_run:
+            log('  dry run, not %s: %s' % ('removed' if data is None else 'written', path))
+            continue
+        if data is None:
+            nbt.run("rm -f '%s'" % target)
+            if nbt.run("test -e '%s'" % target, check=False)[0] == 0:
+                raise InstallError('Could not remove %s; the files after it were left as they are.' % path)
+            log('  removed ' + path)
+        else:
+            nbt.put(data, target, '644')
+            if _read(nbt, target) != data:
+                raise InstallError('srm.cfg did not change as it should; the files after it were left as they are.')
+            log('  written again with %s: %s' % (', '.join(srm_parts(data)), path))
+    if not nbt.dry_run:
+        log(done)
+
+
+def _ask(prepared, confirm, nbt, log, root):
+    if prepared is None:
+        return False
+    plan, question = prepared
+    if not confirm or not confirm(question):
+        log(tr('hutool_cancelled'))
+        return False
+    return True
+
+
+def _plan_words(plan):
+    """The question's list: what is deleted, and srm.cfg written again with what it keeps."""
+    gone = [path for path, data in plan if data is None]
+    kept = [', '.join(SRM_PART_NAMES[n] for n in srm_parts(data)) for path, data in plan if data is not None]
+    return (', '.join(gone) or '-') + '.' + (tr('srm_cfg_kept') % kept[0] if kept else '')
+
+
 def hutool_plan(state):
-    """[path to delete] that takes HU Tool's unlock off the head unit, srm.cfg first (it must never name a libsrm.so that
-    is gone), or an InstallError. srm.cfg and srm.cfg.off go only when they are exactly HU Tool's entry; anything else
-    in them stops everything (BimmerConnect Lite writes no srm.cfg of its own)."""
-    steps = []
-    for key, path in (('active', SRM_CFG), ('switched_off', HUTOOL_CFG_OFF)):
-        if state[key]:
-            if _tags(state['cfg' if key == 'active' else 'off'].decode('utf-8', 'replace')) != HUTOOL_CFG:
-                raise InstallError(tr('hutool_unknown'))
-            steps.append(path)
+    """[(path, None | bytes)] that takes HU Tool's unlock off the head unit: srm.cfg first (without HU Tool's entry, an
+    SRM plugin entry next to it stays), then srm.cfg.off (only when it is exactly HU Tool's), libsrm.so and empty.so.
+    InstallError when srm.cfg or srm.cfg.off hold anything not known."""
+    steps = srm_cfg_step(state['cfg'], ('hutool',)) if state['active'] else []
+    if state['switched_off']:
+        if _tags(state['off'].decode('utf-8', 'replace')) != HUTOOL_CFG:
+            raise InstallError(tr('srm_cfg_unknown'))
+        steps.append((HUTOOL_CFG_OFF, None))
     for path in (HUTOOL_LIB, HUTOOL_EMPTY):
         if path in state['files']:
-            steps.append(path)
+            steps.append((path, None))
     return steps
 
 
@@ -922,34 +1040,20 @@ def hutool_prepare(nbt, log, root=''):
     plan = hutool_plan(state)
     port = getattr(nbt, 'port', 22)
     ssh22 = port == 22 or port_open(getattr(nbt, 'host', DEFAULT_HOST), 22)
-    question = tr('hutool_ask') % (', '.join(plan), tr('hutool_port22') if ssh22 else tr('hutool_no_ssh'))
+    question = tr('hutool_ask') % (_plan_words(plan), tr('hutool_port22') if ssh22 else tr('hutool_no_ssh'))
     return plan, question
 
 
 def hutool_apply(nbt, log, root, plan):
-    """Delete the files of a plan of hutool_plan, in its order; stops at the first one the head unit did not take."""
-    for path in plan:
-        if nbt.dry_run:
-            log('  dry run, not removed: ' + path)
-            continue
-        nbt.run("rm -f '%s'" % (root + path))
-        if nbt.run("test -e '%s'" % (root + path), check=False)[0] == 0:
-            raise InstallError('Could not remove %s; the files after it were left as they are.' % path)
-        log('  removed ' + path)
-    if not nbt.dry_run:
-        log(tr('hutool_removed'))
+    srm_apply(nbt, log, root, plan, tr('hutool_removed'))
 
 
 def hutool_remove(nbt, log, root='', confirm=None):
     """Take HU Tool's USB SSH unlock off the head unit after confirm(question) said yes. True when it was removed."""
     prepared = hutool_prepare(nbt, log, root)
-    if prepared is None:
+    if not _ask(prepared, confirm, nbt, log, root):
         return False
-    plan, question = prepared
-    if not confirm or not confirm(question):
-        log(tr('hutool_cancelled'))
-        return False
-    hutool_apply(nbt, log, root, plan)
+    hutool_apply(nbt, log, root, prepared[0])
     return True
 
 
@@ -959,6 +1063,76 @@ def hutool_check(nbt, log, root=''):
     state = hutool_state(nbt, root)
     hutool_report(state, log)
     return state
+
+
+def srm_plugin_state(nbt, root=''):
+    """The SRM install of an iDrive plugin on the head unit: BimmerConnect Lite's from before 2026-12-25 and valinet's
+    nbt-aacp (reads only). For each: whether srm.cfg names its guard, and which of its files are there."""
+    cfg = _read(nbt, root + SRM_CFG)
+    text = cfg.decode('utf-8', 'replace') if cfg is not None else ''
+    state = {'cfg': cfg, 'owners': {}}
+    for owner, info in SRM_PLUGINS.items():
+        named = posixpath.basename(info['guard']) in text
+        files = [path for path in (info['guard'],) + info['hooks'] + info.get('extra', ())
+                 if nbt.run("test -e '%s'" % (root + path), check=False)[0] == 0]
+        if named or files:
+            state['owners'][owner] = {'named': named, 'files': files,
+                                      'missing_guard': named and info['guard'] not in files}
+    state['found'] = bool(state['owners'])
+    return state
+
+
+def srm_plugin_report(state, log):
+    if not state['found']:
+        log(tr('srm_none'))
+    for owner, found in state['owners'].items():
+        log(tr('srm_found') % (SRM_PART_NAMES[owner], tr('srm_starts') if found['named'] else tr('srm_not_named'),
+                               ', '.join(found['files']) or '-'))
+        if found['missing_guard']:
+            log(tr('srm_missing_guard') % SRM_PLUGINS[owner]['guard'])
+
+
+def srm_plugin_check(nbt, log, root=''):
+    """Show which SRM plugin install is on the head unit (reads only)."""
+    nbt.root = root
+    state = srm_plugin_state(nbt, root)
+    srm_plugin_report(state, log)
+    return state
+
+
+def srm_plugin_plan(state):
+    """[(path, None | bytes)]: srm.cfg first without the plugins' entries (HU Tool's entry stays), then their guards,
+    hooks and BimmerConnect Lite's srm-mode file. InstallError when srm.cfg names a plugin guard in a form not known."""
+    owners = state['owners']
+    steps = []
+    if any(found['named'] for found in owners.values()):
+        steps = srm_cfg_step(state['cfg'], tuple(owners))
+        if not steps:   # it names a guard, but not as an entry known here
+            raise InstallError(tr('srm_cfg_unknown'))
+    for owner, found in owners.items():
+        steps += [(path, None) for path in found['files']]
+    return steps
+
+
+def srm_plugin_prepare(nbt, log, root=''):
+    nbt.root = root
+    state = srm_plugin_check(nbt, log, root)
+    if not state['found']:
+        return None
+    plan = srm_plugin_plan(state)
+    question = tr('srm_ask') % _plan_words(plan)
+    if 'valinet' in state['owners']:
+        question += tr('srm_ask_valinet')
+    return plan, question
+
+
+def srm_plugin_remove(nbt, log, root='', confirm=None):
+    """Take the SRM plugin install(s) off the head unit after confirm(question) said yes. True when removed."""
+    prepared = srm_plugin_prepare(nbt, log, root)
+    if not _ask(prepared, confirm, nbt, log, root):
+        return False
+    srm_apply(nbt, log, root, prepared[0], tr('srm_removed'))
+    return True
 
 
 def slot_state(nbt, root=''):
@@ -1386,11 +1560,13 @@ def run_cli(args):
             reboot(nbt, print, host=args.host)
         elif args.cli == 'hutool-check':
             hutool_check(nbt, print, args.root)
-        elif args.cli == 'hutool-remove':
+        elif args.cli in ('hutool-remove', 'srm-remove'):
             def confirm(question):
                 print('\n' + question + '\n')
                 return input('yes / no: ').strip().lower() in ('yes', 'ja')
-            hutool_remove(nbt, print, args.root, confirm)
+            (hutool_remove if args.cli == 'hutool-remove' else srm_plugin_remove)(nbt, print, args.root, confirm)
+        elif args.cli == 'srm-check':
+            srm_plugin_check(nbt, print, args.root)
         else:
             uninstall(nbt, print, args.root)
     finally:
@@ -1484,17 +1660,17 @@ def run_gui(args):
         btn_install.configure(text=tr('usb_write') if usb else tr('install'))
         btn_install.configure(state='disabled' if working else 'normal')
         btn_uninstall.configure(state='disabled' if working else 'normal')
-        for button in (btn_logs, btn_reboot, btn_hutool, btn_hutool_remove):
+        for button in (btn_logs, btn_reboot, btn_hutool, btn_hutool_remove, btn_srm, btn_srm_remove):
             button.configure(state='disabled' if working or usb else 'normal')
 
     def pump():
         nonlocal working
         while not messages.empty():
             item = messages.get()
-            if isinstance(item, tuple) and item[0] == '\0ask':   # the removal's question, from its first (reading) run
-                question = item[1]
+            if isinstance(item, tuple) and item[0] == '\0ask':   # a removal's question, from its first (reading) run
+                question, then = item[1], item[2]
                 if messagebox.askyesno(APP_NAME, question, icon='warning', default='no'):
-                    root.after(200, lambda q=question: start('hutool_remove', q))
+                    root.after(200, lambda q=question, a=then: start(a, q))
                 else:
                     log(tr('hutool_cancelled'))
                 continue
@@ -1567,16 +1743,19 @@ def run_gui(args):
                     install(nbt, log, args.root, slot=slot)
                 elif action == 'hutool':
                     hutool_check(nbt, log, args.root)
-                elif action == 'hutool_ask':
-                    prepared = hutool_prepare(nbt, log, args.root)
+                elif action == 'srm':
+                    srm_plugin_check(nbt, log, args.root)
+                elif action in ('hutool_ask', 'srm_ask'):   # the question first, from a run that only reads
+                    prepared = (hutool_prepare if action == 'hutool_ask' else srm_plugin_prepare)(nbt, log, args.root)
                     if prepared:
-                        messages.put(('\0ask', prepared[1]))
-                elif action == 'hutool_remove':
-                    prepared = hutool_prepare(nbt, log, args.root)
+                        messages.put(('\0ask', prepared[1], action[:-4] + '_remove'))
+                elif action in ('hutool_remove', 'srm_remove'):
+                    prepared = (hutool_prepare if action == 'hutool_remove' else srm_plugin_prepare)(nbt, log, args.root)
                     if not prepared or prepared[1] != extra:
                         log(tr('hutool_changed'))
                     else:
-                        hutool_apply(nbt, log, args.root, prepared[0])
+                        srm_apply(nbt, log, args.root, prepared[0],
+                                  tr('hutool_removed' if action == 'hutool_remove' else 'srm_removed'))
                 else:
                     uninstall(nbt, log, args.root)
             except InstallError as exc:
@@ -1642,8 +1821,13 @@ def run_gui(args):
     btn_reboot = ttk.Button(buttons, text=tr('reboot'), command=do_reboot)
     btn_hutool = ttk.Button(buttons, text=tr('hutool'), command=lambda: start('hutool'))
     btn_hutool_remove = ttk.Button(buttons, text=tr('hutool_remove'), command=lambda: start('hutool_ask'))
-    for column, button in enumerate((btn_install, btn_uninstall, btn_logs, btn_reboot, btn_hutool, btn_hutool_remove)):
-        button.grid(row=0, column=column, padx=(0, 8))
+    btn_srm = ttk.Button(buttons, text=tr('srm_check'), command=lambda: start('srm'))
+    btn_srm_remove = ttk.Button(buttons, text=tr('srm_remove'), command=lambda: start('srm_ask'))
+    for column, button in enumerate((btn_install, btn_uninstall, btn_logs, btn_reboot)):
+        button.grid(row=0, column=column, padx=(0, 8), sticky='ew')
+    # second row: what other tools left on the head unit (SSH only)
+    for column, button in enumerate((btn_hutool, btn_hutool_remove, btn_srm, btn_srm_remove)):
+        button.grid(row=1, column=column, padx=(0, 8), pady=(6, 0), sticky='ew')
     def on_method():
         apply_method()
         if current_method() == 'usb':
@@ -1664,9 +1848,11 @@ def run_gui(args):
 
 def main():
     parser = argparse.ArgumentParser(description=APP_NAME)
-    parser.add_argument('--cli', choices=['install', 'uninstall', 'logs', 'reboot', 'hutool-check', 'hutool-remove'],
+    parser.add_argument('--cli', choices=['install', 'uninstall', 'logs', 'reboot', 'hutool-check', 'hutool-remove',
+                                          'srm-check', 'srm-remove'],
                         help="run without a window (hutool-check: is HU Tool's USB SSH unlock on the head unit? "
-                             'hutool-remove: take it off, after a yes)')
+                             'hutool-remove: take it off, after a yes; srm-check / srm-remove: the same for an SRM '
+                             'install of a plugin, BimmerConnect Lite\'s old one or valinet\'s)')
     parser.add_argument('--host', default=DEFAULT_HOST)
     parser.add_argument('--port', type=int, default=22)
     parser.add_argument('--user', default='root')

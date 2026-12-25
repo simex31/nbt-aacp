@@ -4,7 +4,8 @@
 A stand-in head unit (no SSH) holds the files HU Tool's NBT-SSH stick puts into /var/opt/sys (srm.cfg, libsrm.so,
 empty.so), or another tool's srm.cfg (valinet's), or both, or kdrcoding's srm.cfg.off. BimmerConnect Lite writes no
 srm.cfg of its own. Every command goes through the
-installer's check (Nbt.run). Covers what the installer finds and how it takes the unlock off."""
+installer's check (Nbt.run). Covers what the installer finds and how it takes the unlock off, and the same for an SRM
+install of a plugin (BimmerConnect Lite's from before 2026-12-25, valinet's), alone and in one srm.cfg with HU Tool's."""
 import os
 import sys
 
@@ -119,9 +120,12 @@ both = dict(HU)
 both[m.SRM_CFG] = m.HUTOOL_CFG.replace('</SRM-config>', '<EnvSpec><EnvSpecEntry><Process>HmiMain3D</Process><Key>'
                                        'LD_PRELOAD</Key><Value>/var/opt/sys/libbimmerconnectlite_guard.so</Value>'
                                        '</EnvSpecEntry></EnvSpec></SRM-config>\n').encode()
+both[m.SRM_PLUGINS['lite']['guard']] = b'guard'
 unit, asked, done, err = remove(both)
-check(err == m.tr('hutool_unknown') and unit.files == both and not asked,
-      "srm.cfg with HU Tool's entry and a preload next to it: refused before asking, nothing changed")
+check(done and unit.files.get(m.SRM_CFG) == m.srm_cfg_of(['lite']) and m.HUTOOL_LIB not in unit.files
+      and m.HUTOOL_EMPTY not in unit.files and m.SRM_PLUGINS['lite']['guard'] in unit.files,
+      "srm.cfg with HU Tool's entry and Lite's SRM preload: written again with the preload alone, its guard stays")
+check(m.tr('srm_cfg_kept') % m.SRM_PART_NAMES['lite'] in asked[0], 'the question says what srm.cfg keeps')
 
 GUARD = '/var/opt/sys/libnbt_aa_guard.so'
 over = {m.SRM_CFG: OTHER, GUARD: b'guard', m.HUTOOL_LIB: LIB, m.HUTOOL_EMPTY: b''}
@@ -144,16 +148,16 @@ odd = dict(HU)
 odd[m.SRM_CFG] = m.HUTOOL_CFG.replace('</SRM-config>', '<EnvSpec><EnvSpecEntry><Process>x</Process></EnvSpecEntry>'
                                       '</EnvSpec></SRM-config>').encode()
 unit, asked, done, err = remove(odd)
-check(err == m.tr('hutool_unknown') and unit.files == odd and not asked,
+check(err == m.tr('srm_cfg_unknown') and unit.files == odd and not asked,
       "srm.cfg with another tool's entry next to HU Tool's: refused before asking, nothing changed")
 odd = dict(HU)
 odd[m.SRM_CFG] = CFG.replace(b'<Arg>0</Arg>', b'<Arg>1</Arg>')
 unit, asked, done, err = remove(odd)
-check(err == m.tr('hutool_unknown') and unit.files == odd, 'an entry for libsrm in another form: refused, nothing changed')
+check(err == m.tr('srm_cfg_unknown') and unit.files == odd, 'an entry for libsrm in another form: refused, nothing changed')
 odd = dict(off)
 odd[m.HUTOOL_CFG_OFF] = CFG + b'<x/>'
 unit, asked, done, err = remove(odd)
-check(err == m.tr('hutool_unknown') and unit.files == odd, 'srm.cfg.off with more in it: refused, nothing changed')
+check(err == m.tr('srm_cfg_unknown') and unit.files == odd, 'srm.cfg.off with more in it: refused, nothing changed')
 
 unit, asked, done, err = remove(HU, port=31, ssh22=False)
 check(done and m.tr('hutool_no_ssh') in asked[0], 'on port 31 with port 22 closed: the question says SSH is then gone')
@@ -187,6 +191,102 @@ check(m.hutool_remove(dry, lambda t: None, '', lambda q: True) is True and dry.f
       and not any(c.startswith(('rm', 'cat >')) for c in dry.sent), 'dry run: nothing changed')
 check(all(m.refused(c) is None for c in unit.sent + stuck.sent), 'every command passed the installer\'s check')
 check(m.refused("rm -f '/var/opt/sys/other.so'") is not None, 'other files in /var/opt/sys stay refused')
+
+# --- SRM plugin installs
+# srm.cfg as the two installers wrote it (Lite's make_payload.py before 28418d6, valinet's main 399b590)
+LITE_CFG = (b'<SRM-config><BaseSpec><ConnectSinkRetry>3</ConnectSinkRetry></BaseSpec><EnvSpec><EnvSpecEntry><Process>'
+            b'HmiMain3D</Process><Key>LD_PRELOAD</Key><Value>/var/opt/sys/libbimmerconnectlite_guard.so</Value>'
+            b'</EnvSpecEntry></EnvSpec></SRM-config>\n')
+VALINET_CFG = OTHER
+L, V = m.SRM_PLUGINS['lite'], m.SRM_PLUGINS['valinet']
+check(m.srm_cfg_of(['lite']) == LITE_CFG and m.srm_cfg_of(['valinet']) == VALINET_CFG and m.srm_cfg_of(['hutool']) == CFG,
+      "srm.cfg texts: Lite's, valinet's and HU Tool's as their installers write them")
+check(m.srm_parts(LITE_CFG) == ['lite'] and m.srm_parts(CFG) == ['hutool'] and m.srm_parts(b'<x/>') is None,
+      'srm.cfg read as its entries, or None for anything else')
+LITE_FILES = {L['guard']: b'guard', L['hooks'][1]: b'hook', L['hooks'][2]: b'hook', m.RT_DIR + '/srm-mode': b'2\n',
+              m.RT_DIR + '/slot-a/libBimmerConnectLiteMain.so': b'plugin', m.RT_DIR + '/settings': b'keep'}
+
+
+def srm_remove(files, answer=True):
+    unit = Unit(files)
+    asked, out = [], []
+    try:
+        done = m.srm_plugin_remove(unit, out.append, '', lambda q: asked.append(q) or answer)
+        return unit, asked, done, None, out
+    except m.InstallError as exc:
+        return unit, asked, False, str(exc), out
+
+
+lite = dict(LITE_FILES, **{m.SRM_CFG: LITE_CFG})
+out = []
+st = m.srm_plugin_check(Unit(lite), out.append)
+check(list(st['owners']) == ['lite'] and st['owners']['lite']['named'] and len(st['owners']['lite']['files']) == 4,
+      "Lite's old SRM install: found, srm.cfg loads it, guard, two slot hooks and srm-mode")
+check(out and m.SRM_PART_NAMES['lite'] in out[0] and m.tr('srm_starts') in out[0], 'the check line names it')
+unit, asked, done, err, out = srm_remove(lite)
+check(done and set(unit.files) == {m.RT_DIR + '/slot-a/libBimmerConnectLiteMain.so', m.RT_DIR + '/settings'},
+      "Lite's old SRM install removed: srm.cfg, guard, hooks, srm-mode; the plugin and settings stay")
+order = [c for c in unit.sent if c.startswith('rm -f')]
+check(order and m.SRM_CFG in order[0] and L['guard'] in order[1], 'srm.cfg goes first, then the guard it named')
+check(m.tr('srm_ask_valinet') not in asked[0], "no valinet warning for Lite's files")
+
+unit, asked, done, err, out = srm_remove(lite, answer=False)
+check(not done and unit.files == lite and not any(c.startswith(('rm', 'cat >')) for c in unit.sent),
+      'srm remove, no: nothing changed')
+
+val = {m.SRM_CFG: VALINET_CFG, V['guard']: b'guard', V['hooks'][0]: b'old global hook',
+       '/var/opt/hmi/data/rw/NbtAndroidAutoRT/slot-a/libnbt_aa_hook.so': b'its hook'}
+unit, asked, done, err, out = srm_remove(val)
+check(done and set(unit.files) == {'/var/opt/hmi/data/rw/NbtAndroidAutoRT/slot-a/libnbt_aa_hook.so'},
+      "valinet's SRM install: srm.cfg, guard and global hook removed, its own slot folder left alone")
+check(m.tr('srm_ask_valinet') in asked[0], "the question says valinet's build then no longer starts")
+
+mixed = dict(HU, **LITE_FILES)
+mixed[m.SRM_CFG] = m.srm_cfg_of(['hutool', 'lite'])
+unit, asked, done, err, out = srm_remove(mixed)
+check(done and unit.files.get(m.SRM_CFG) == CFG and unit.files.get(m.HUTOOL_LIB) == LIB and m.HUTOOL_EMPTY in unit.files
+      and L['guard'] not in unit.files, "HU Tool + Lite in one srm.cfg: Lite's part goes, HU Tool's srm.cfg stays as its own")
+check(m.tr('srm_cfg_kept') % m.SRM_PART_NAMES['hutool'] in asked[0], 'the question says srm.cfg keeps HU Tool')
+
+mixed = dict(HU, **{V['guard']: b'guard'})
+mixed[m.SRM_CFG] = m.srm_cfg_of(['valinet', 'hutool']).replace(b'><', b'>\n<')
+unit, asked, done, err, out = srm_remove(mixed)
+check(done and unit.files.get(m.SRM_CFG) == CFG and V['guard'] not in unit.files and m.HUTOOL_LIB in unit.files,
+      'valinet first, HU Tool after it, on several lines: HU Tool kept')
+
+both = dict(LITE_FILES, **{V['guard']: b'guard', m.SRM_CFG: m.srm_cfg_of(['lite', 'valinet'])})
+unit, asked, done, err, out = srm_remove(both)
+check(done and m.SRM_CFG not in unit.files and V['guard'] not in unit.files and L['guard'] not in unit.files,
+      'Lite and valinet in one srm.cfg: both go, srm.cfg deleted')
+
+odd = dict(lite)
+odd[m.SRM_CFG] = LITE_CFG.replace(b'</SRM-config>', b'<EnvSpec><EnvSpecEntry><Process>x</Process></EnvSpecEntry></EnvSpec>'
+                                  b'</SRM-config>')
+unit, asked, done, err, out = srm_remove(odd)
+check(err == m.tr('srm_cfg_unknown') and unit.files == odd and not asked, 'an unknown entry next to it: refused, nothing changed')
+odd = dict(lite)
+odd[m.SRM_CFG] = LITE_CFG.replace(b'libbimmerconnectlite_guard.so', b'libx.so:/var/opt/sys/libbimmerconnectlite_guard.so')
+unit, asked, done, err, out = srm_remove(odd)
+check(err == m.tr('srm_cfg_unknown') and unit.files == odd, 'the guard named in another form: refused, nothing changed')
+
+missing = {m.SRM_CFG: VALINET_CFG}
+out = []
+m.srm_plugin_check(Unit(missing), out.append)
+check(any(m.tr('srm_missing_guard') % V['guard'] == line for line in out), 'srm.cfg preloading a missing guard: warned')
+unit, asked, done, err, out = srm_remove(missing)
+check(done and not unit.files, 'srm.cfg preloading a missing guard: srm.cfg removed')
+
+left = {m.SRM_CFG: CFG, L['guard']: b'guard', L['hooks'][0]: b'old global hook'}
+unit, asked, done, err, out = srm_remove(left)
+check(done and unit.files == {m.SRM_CFG: CFG}, "leftovers only, HU Tool's srm.cfg: srm.cfg untouched, leftovers removed")
+
+unit, asked, done, err, out = srm_remove({m.SRM_CFG: CFG})
+check(not done and not asked and not err and unit.files == {m.SRM_CFG: CFG}, 'no SRM plugin: nothing asked, nothing changed')
+
+for files in (lite, val, mixed, both, left):
+    unit, asked, done, err, out = srm_remove(files)
+    check(all(m.refused(c) is None for c in unit.sent), 'every command passed the check (%d)' % len(unit.sent))
+check(m.refused("rm -f '/var/opt/sys/libother_guard.so'") is not None, 'another guard in /var/opt/sys stays refused')
 
 print('\n%d failed' % len(FAILED) if FAILED else '\nall passed')
 sys.exit(1 if FAILED else 0)

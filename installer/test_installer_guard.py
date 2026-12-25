@@ -172,7 +172,7 @@ for command in ["rm -rf '%s/.'" % S, "rm -rf '%s/..'" % S, "rm -rf '%s/../..'" %
                 "touch '/var/opt/hmi/data/rw/BimmerConnectLiteRTx'", "chmod 777 /", "mkdir -p '%s/../x'" % m.RT_DIR,
                 "rm -rf '%s'" % m.SRM_DIR, "rm -f '%s/other'" % m.SRM_DIR,
                 "cat > '%s/other.tmp'" % m.SRM_DIR, "rm -f '%s/bcl-slotx'" % '/fs/ram3',
-                "rm -f '/var/opt/sys/libbimmerconnectlite_guard.so'", "rm -f '/fs/ram3/bcl-srm'",
+                "rm -f '/fs/ram3/bcl-srm'", "rm -f '/var/opt/sys/libother_guard.so'",
                 "rm -rf '%sx'" % m.UPDATE_DIR]:
     problem = m.refused(command)
     check(problem is not None, 'refused %-60s %s' % (command, problem))
@@ -190,7 +190,8 @@ for command in ["rm -rf '%s/old'" % S, "rm -f '%s/unproven'" % m.SLOT_LINK, "rm 
                 "test -f '%s/vid.dpi' || echo 100 > '%s/vid.dpi'" % (m.RT_DIR, m.RT_DIR),
                 "cksum '%s/boot.sh' 2>/dev/null" % S, "cd '%s' && rm -f 'a' && rm -f 'b'" % m.RT_DIR,
                 'uname -a; pidin 2>&1 | grep -e native_service', "cat '%s/logs/a$(b)`c`'" % m.RT_DIR,
-                "rm -f '%s'" % m.SRM_CFG, "rm -f '%s'" % m.HUTOOL_LIB,
+                "rm -f '%s'" % m.SRM_CFG, "rm -f '%s'" % m.HUTOOL_LIB, "cat > '%s.tmp'" % m.SRM_CFG,
+                "rm -f '/var/opt/sys/libbimmerconnectlite_guard.so'", "rm -f '/var/opt/sys/libnbt_aa_hook.so'",
                 "rm -r '%s'" % m.UPDATE_DIR, "mkdir -p '%s/slot'" % m.UPDATE_DIR,
                 "cat > '%s/request'" % m.UPDATE_DIR]:
     check(m.refused(command) is None, 'allowed %s' % command)

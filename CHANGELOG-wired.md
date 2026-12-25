@@ -363,3 +363,14 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   No cleanup of an earlier Lite SRM install: no Lite build was known to run on a car yet. The HU Tool removal now deletes
   srm.cfg only when it is exactly HU Tool's entry (no Lite line to keep), and the warning before an SRM install is
   gone with the SRM install.
+- The installer finds and cleans up SRM installs of an iDrive plugin (Boris), next to the HU Tool unlock: Check SRM
+  plugin files / --cli srm-check shows BimmerConnect Lite's own SRM install from before 28418d6 (guard, global and
+  slot hooks, srm-mode, its srm.cfg line) and valinet's (libnbt_aa_guard.so, its old global hook, its srm.cfg line),
+  and warns when srm.cfg preloads a guard that is missing. Remove SRM plugin files / --cli srm-remove asks first (for
+  valinet's files it says that valinet's build then no longer starts, and that Lite does not install next to it
+  anyway) and takes srm.cfg first: deleted, or written again with HU Tool's line alone when that is in it too, read
+  back; then the guards and hooks. srm.cfg is now read as its known entries (HU Tool's, Lite's, valinet's) in any
+  order and layout; anything else in it stops both removals and changes nothing. The HU Tool removal likewise keeps a
+  plugin's line in srm.cfg. valinet's own slot hooks stay. Install and update print both lines. The two pairs of
+  buttons sit on a second row. Tests in installer/test_hutool_unlock.py (56 checks: Lite's, valinet's, mixed with HU
+  Tool in either order, both plugins, unknown entries, a missing guard, leftovers).
