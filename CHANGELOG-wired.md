@@ -303,3 +303,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   strlen and strncmp, both on the list). New host check scripts/check_loader_imports.py builds the loader with the
   host's gcc -nostdlib and compares its imports with LOADER_IMPORTS: it fails on the old code (strstr) and passes now.
   Boot service host test (test_aa_service_host, 68 checks) passes.
+- scripts/car-dev-leftovers.sh (the developer's clean-state test, not used by the installer) also lists and parks
+  rw/BimmerConnectLite* (BimmerConnectLiteRT, BimmerConnectLiteUpdate): since the rename its Nbt* pattern found only
+  valinet's or an older build's folders, so "park" left Lite's slots on the head unit. Restore needs no change, it
+  moves back whatever was parked.

@@ -8,9 +8,10 @@
 RW=/var/opt/hmi/data/rw
 PARK=$RW/_nbt-dev-parked
 MODE=${1:-list}
-# our own items: everything named Nbt*/Hello* in rw/ and rw/Plugins/
+# our own items: everything named BimmerConnectLite*/Nbt*/Hello* in rw/ (BimmerConnectLiteRT and BimmerConnectLiteUpdate; Nbt*:
+# valinet's or an older build's), and rw/Plugins/
 items=''
-for d in $RW/Nbt* $RW/Hello* $RW/Plugins/*; do
+for d in $RW/BimmerConnectLite* $RW/Nbt* $RW/Hello* $RW/Plugins/*; do
   test -e "$d" && items="$items $d"
 done
 echo "== mode $MODE"
