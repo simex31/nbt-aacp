@@ -486,3 +486,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   picture. From valinet/nbt-aacp 983b103 and its fix fc1b5bb (ghreyy59): only the car's own coding counts, not a stack
   address or iDrive's zeros for an uncoded block. Host test test_coding_row_host; not built with qcc or tried on a
   car.
+- Side view and night vision opened over CarPlay or Android Auto close again at their button or the speed's off, and
+  iDrive goes back to our page. iDrive closes such a display only while it is the active application, and over our
+  page it never made it that; the plugin now sets it as the display opens and gives the one from before back when it
+  closes (iDrive's own state manager, lum_probe.hpp decodePage / typeField; not this software: left as it is, as
+  before). From valinet/nbt-aacp 8b241e0 (ghreyy59, issue 230). Beside our own camera handling (cameraDisplayOpening
+  still hides the picture first). Host test test_lum_probe_host; not built with qcc or tried on a car.

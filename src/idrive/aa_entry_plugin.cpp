@@ -677,6 +677,7 @@ long long g_pdcOffMs=-100000; // when it last went off over Android Auto
 long long g_aaLeftMs=-100000; // our page last lost the focus with the picture shown
 long long g_pdcOnMs=0;        // when it last came on
 int g_oeMacroSavedHold=0;     // where the parking display's close goes (pdc_state.hpp, parkCloseToOurs)
+volatile int g_appOver=0;     // side view or night vision: 1 open over our page, 2 our page is back (setActiveApp)
 const char* const kPdcFile="/fs/ram3/bcl-pdc";   // CDS sensors.PDCStatus as text; nbt_decoder reads it every 20 ms
 // the parking assistant on (CDS PDCStatus 1, or iDrive opening its display, which can come first: pdc_state.hpp)
 void pdcOn(const char* why){
@@ -1674,6 +1675,7 @@ public:
         if(focused){
             if(g_covering){g_covering=false;plog("call: our page back under the picture, ms after it lost the focus",(int)(now_ms()-g_lostSinceMs));}
             g_lostSinceMs=0;
+            if(g_appOver)g_appOver=2;
             // back on CarPlay / Android Auto during a call (user 2026-12-01: the driver's own way back, the menu entry or a
             // long BACK, after an iDrive key had ended it for this call, or a call that began in iDrive): iDrive's call
             // screens are sent back again from now on, as for a call that began over CarPlay / Android Auto
@@ -3124,8 +3126,36 @@ static bool g_pdcManual=false;
 static long long g_pdcManualMs=0;
 static const char* const kPdcToggle="/fs/ram3/bcl-pdc-toggle";
 
+// The side view and night vision over our page (issue 230). iDrive closes one at its button's or the speed's "off" only
+// while it is the active application, and makes a page's application the active one only when the page before it is in the
+// same container. Ours is in one of its own, so the display stayed. Its application is set here as it opens, and the one
+// from before when it closes. After a BACK out of it: at iDrive's next question for the active application, for that
+// comes on iDrive's own thread and our focus does not.
+static lumprobe::PageInfo g_page;
+static unsigned long g_pageEvent=0;       // the home application's function for event -5, 0: not found
+static unsigned long g_lumObj=0;          // iDrive's home application
+static int g_appBefore=-1;
+static pthread_t g_appThread;
+
+static void setActiveApp(int app){
+    char* const sm=((char*(*)(unsigned long))(unsigned long)g_page.manager)(g_lumObj+12);
+    const int field=lumprobe::typeField(*(const unsigned char**)(*(unsigned long*)sm+g_page.type));
+    plog(field<0?"oe hook: the state manager's type() not known, active application left":"oe hook: active application set",app);
+    if(field<0)return;
+    *(int*)(sm+field)=app;
+    ((void(*)(unsigned long,int))g_pageEvent)(g_lumObj,-5);
+}
+static int oeHookGetActiveApp(void* self){
+    int (*const get)(void*)=(int(*)(void*))g_oeOrigGetActiveApp;
+    if(g_appOver==2&&pthread_equal(pthread_self(),g_appThread)){
+        g_appOver=0;
+        if(oeIsMacroApp(get(self),g_oeMacroApps))setActiveApp(g_appBefore);
+    }
+    return get(self);
+}
+
 static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
-    const int curApp=g_oeOrigGetActiveApp?((int(*)(void*))g_oeOrigGetActiveApp)(self):-1;
+    const int curApp=g_oeOrigGetActiveApp?oeHookGetActiveApp(self):-1;
     const bool inMacro=oeIsMacroApp(curApp,g_oeMacroApps);
     const bool isPark=(macroApp==g_oeMacroApps[0]);
     const bool fromWeb=(isPark&&unlink(kPdcToggle)==0);
@@ -3168,8 +3198,12 @@ static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
             if(!g_pdcActive)pdcFile(1);
             pdcOn("parking assistant: iDrive opens its display, picture hidden at once, Android Auto was on screen");
         }
+        const bool overOurs=!isPark&&g_oeMacroSavedHold&&g_pageEvent&&g_lumObj;
+        if(!inMacro)g_appBefore=curApp;
+        if(overOurs){g_appThread=pthread_self();g_appOver=1;}
         if(g_oeOrigActivateMacroApp)
             ((void(*)(void*,int,bool))g_oeOrigActivateMacroApp)(self,macroApp,open);
+        if(overOurs)setActiveApp(macroApp);
         return;
     }
     bool running=false;
@@ -3203,6 +3237,7 @@ static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
             if(sm){
                 const unsigned long smVt=*(unsigned int*)sm;
                 ((void(*)(void*,unsigned long))(*(unsigned int*)(smVt+52)))(sm,holdId);
+                if(g_appOver){g_appOver=0;setActiveApp(g_appBefore);}
                 plog("oe hook: PDC close -> switched directly to hold HmiId",(int)holdId);
                 return;
             }
@@ -3400,6 +3435,7 @@ static void oeHookAppMgrLocked(const OeMap* maps,int nmaps){
     g_oeOrigActivateMacroApp=g_oeAppMgrVtNew[2+6];
     if(oeInMaps(maps,nmaps,g_oeOrigActivateMacroApp,1)&&oeInMaps(maps,nmaps,g_oeOrigActivateMacroApp+143,1))
         oeDecodeMacroAppIds((const unsigned char*)g_oeOrigActivateMacroApp,144,g_oeMacroApps);
+    g_oeAppMgrVtNew[2+3]=(unsigned long)&oeHookGetActiveApp;
     g_oeAppMgrVtNew[2+6]=(unsigned long)&oeHookActivateMacroApplication;
     g_oeAppMgrObj=mgrObj;
     g_oeAppMgrVtOrig=g_oeAppMgrVt;
@@ -3426,7 +3462,7 @@ static void oeHookAppMgrLocked(const OeMap* maps,int nmaps){
 //     cleanly in oeRestoreVtables() on destroy().
 static unsigned long g_lumVtNew[2+64];     // our copy (save slot -> lumHookSave)
 static unsigned long g_lumVtForce[2+64];   // during a forced save: ONLY app slot answers our non-storable stub
-static unsigned long g_lumOrigSave=0,g_lumObj=0,g_lumVtOrig=0;
+static unsigned long g_lumOrigSave=0,g_lumVtOrig=0;
 static int g_lumSaveSlot=-1,g_lumAppSlot=-1,g_lumAppTypeSlot=-1,g_lumNonStorableAt=-1,g_lumHomeAt=-1;
 static bool g_lumDone=false;               // stop retrying LumStart (hooked or permanently gave up)
 static int lumFakeNonStorableAt(void*){ return g_lumNonStorableAt; }
@@ -3569,6 +3605,14 @@ static void keysFind(const OeMap* maps,int nmaps,int n){
     }
     plog(g_keysSlot<0?"forwarded keys: not this software, undone with BACK":"forwarded keys: iDrive's handler found, slot",g_keysSlot);
 }
+static void pageFind(const OeMap* maps,int nmaps,int n){
+    for(int s=0;s<n&&!g_pageEvent;++s){
+        const unsigned long f=g_lumVtNew[2+s];
+        if(oeInMaps(maps,nmaps,f+lumprobe::kPageCode-1,1)&&lumprobe::decodePage((const unsigned char*)f,(unsigned int)f,&g_page)&&
+           oeInMaps(maps,nmaps,g_page.manager,1))g_pageEvent=f;
+    }
+    plog(g_pageEvent?"active application: iDrive's function found":"active application: not this software, side view and night vision stay as they are",0);
+}
 
 // under g_oeMu and the SIGSEGV guard
 static void lumHookLocked(const OeMap* maps,int nmaps){
@@ -3656,6 +3700,7 @@ static void lumHookLocked(const OeMap* maps,int nmaps){
         return;
     }
     keysFind(maps,nmaps,n);
+    pageFind(maps,nmaps,n);
     memcpy(g_lumVtForce,g_lumVtNew,sizeof g_lumVtNew);
     for(int i=0;i<64;++i)g_lumFakeAppVt[i]=(unsigned long)&lumFakeZero;
     g_lumFakeAppVt[g_lumAppTypeSlot]=(unsigned long)&lumFakeNonStorableAt;
