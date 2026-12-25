@@ -384,3 +384,8 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   decoder.speedlimit, its demo and the 6WA tune file have no sign or alert, and the emulator's nav_feed takes no speed
   sign lines. The cluster's output for the phone's guidance is byte for byte the same as before in all 8 layouts of
   test_cluster_stream_host. aa_service.h: an outdated comment from the SRM install is gone.
+- Installer: Check SRM plugin files now lists every entry in srm.cfg by name, in its order (start-up plugins,
+  environment entries such as an LD_PRELOAD with each library it loads and whether that file is there, any other
+  element by its tag). Known ones are labelled HU Tool, Lite's old SRM install or valinet; everything else is marked
+  UNKNOWN, and the check no longer says none found while srm.cfg holds unknown entries. It only reads; tests for an
+  srm.cfg with only an unknown entry, a mixed one and an unreadable one.

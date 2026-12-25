@@ -283,6 +283,49 @@ check(done and unit.files == {m.SRM_CFG: CFG}, "leftovers only, HU Tool's srm.cf
 unit, asked, done, err, out = srm_remove({m.SRM_CFG: CFG})
 check(not done and not asked and not err and unit.files == {m.SRM_CFG: CFG}, 'no SRM plugin: nothing asked, nothing changed')
 
+# the check lists every srm.cfg entry, known or not, and the libraries it loads (reads only)
+FOO = '/var/opt/sys/libfoo.so'
+UNKNOWN_CFG = OTHER.replace(V['guard'].encode(), FOO.encode())
+unknown = {m.SRM_CFG: UNKNOWN_CFG, FOO: b'x'}
+out = []
+unit = Unit(unknown)
+st = m.srm_plugin_check(unit, out.append)
+check(not st['found'] and st['unknown'] == 1, 'only an unknown preload: no known install, one unknown entry')
+check(m.tr('srm_none') not in out and out[0] == m.tr('srm_none_known') % 1, 'never "none found" next to an unknown entry')
+check(any('HmiMain3D: LD_PRELOAD=' + FOO in line and m.tr('srm_unknown').upper() in line and
+          m.tr('srm_file') % (FOO, m.tr('srm_there')) in line for line in out), 'the unknown preload listed by name, its file there')
+check(all(m.reads_only(c) for c in unit.sent) and unit.files == unknown, 'the check only reads, nothing changed')
+unit, asked, done, err, out = srm_remove(unknown)
+check(not done and not asked and unit.files == unknown, 'only an unknown entry: remove asks nothing, changes nothing')
+
+mix = m.HUTOOL_CFG.replace('</SRM-config>', '<ToolSpec><ActionId>2</ActionId><Name>/../var/opt/sys/libbar</Name>'
+                                    '</ToolSpec>' + m._env_entry(V['guard']) + '<Foo>1</Foo></SRM-config>').encode()
+mixfiles = dict(HU, **{m.SRM_CFG: mix, V['guard']: b'guard'})
+out = []
+unit = Unit(mixfiles)
+st = m.srm_plugin_check(unit, out.append)
+names = [e['owner'] for e in st['entries']]
+check(names == ['hutool', None, 'valinet', None] and st['unknown'] == 2,
+      'mixed srm.cfg: HU Tool, an unknown tool, valinet, an unknown element, in order')
+check(any(m.tr('srm_tool') % '/../var/opt/sys/libbar' in line and m.tr('srm_gone') in line for line in out),
+      "the unknown start-up plugin named, its missing library shown")
+check(any(m.tr('srm_other') % 'Foo' in line for line in out), 'an element the installer does not know is named by its tag')
+check(any(line.startswith('  1. ' + m.SRM_PART_NAMES['hutool']) for line in out) and
+      any(line.startswith('  3. ' + m.SRM_PART_NAMES['valinet']) for line in out), 'the known ones labelled')
+check(all(m.reads_only(c) for c in unit.sent) and unit.files == mixfiles, 'mixed: the check only reads, nothing changed')
+unit, asked, done, err, out = srm_remove(mixfiles)
+check(err == m.tr('srm_cfg_unknown') and unit.files == mixfiles, 'mixed with unknown entries: remove refused, nothing changed')
+
+out = []
+m.srm_plugin_check(Unit({m.SRM_CFG: b'not xml'}), out.append)
+check(out[0] == m.tr('srm_none_known') % 1 and out[1] == m.tr('srm_cfg_unreadable') % 7, 'unreadable srm.cfg: shown as unknown')
+out = []
+st = m.srm_plugin_check(Unit({m.SRM_CFG: OTHER.replace(V['guard'].encode(), b"/tmp/a'b.so")}), out.append)
+check(st['entries'][0]['files'] == [("/tmp/a'b.so", None)], 'a path with a quote is not looked up')
+out = []
+m.srm_plugin_check(Unit({}), out.append)
+check(out == [m.tr('srm_none'), m.tr('srm_cfg_none')], 'no srm.cfg: none found, and srm.cfg not there')
+
 for files in (lite, val, mixed, both, left):
     unit, asked, done, err, out = srm_remove(files)
     check(all(m.refused(c) is None for c in unit.sent), 'every command passed the check (%d)' % len(unit.sent))

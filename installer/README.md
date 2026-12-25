@@ -52,7 +52,11 @@ port 22 answers; if it does not, the head unit has no SSH after that start, and 
 **SRM plugin files:** **Check SRM plugin files** (`--cli srm-check`) shows whether an iDrive plugin was installed
 through SRM: BimmerConnect Lite's own SRM install from before 2026-12-25 (`libbimmerconnectlite_guard.so`, its hooks,
 its line in `srm.cfg`) or valinet's nbt-aacp (`libnbt_aa_guard.so`, its old global hook, its line in `srm.cfg`). It
-warns when `srm.cfg` preloads a guard that is missing, which can stop iDrive from starting. **Remove SRM plugin files**
+warns when `srm.cfg` preloads a guard that is missing, which can stop iDrive from starting. It also lists every entry in
+`srm.cfg` by name, in its order: start-up plugins (`ToolSpec`, the library `<Name>.so`), environment entries such as an
+`LD_PRELOAD` (each library it loads, and whether that file is there) and any other element by its tag. Known ones are
+labelled (HU Tool's unlock, BimmerConnect Lite's old SRM install, valinet's), every other one UNKNOWN, so it shows whether
+anything else uses SRM; it only reads. **Remove SRM plugin files**
 (`--cli srm-remove`) takes them off after a yes: `srm.cfg` first (deleted, or written again with HU Tool's line when
 that is in it too), then the guards and hooks. Removing valinet's files stops valinet's build from starting if it is
 still installed (the question says so); BimmerConnect Lite does not install next to it anyway. The hooks in valinet's

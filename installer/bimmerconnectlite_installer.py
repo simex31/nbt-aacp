@@ -379,6 +379,22 @@ T = {
     'srm_check': ('SRM-Plugin pruefen', 'Check SRM plugin files'),
     'srm_remove': ('SRM-Plugin entfernen', 'Remove SRM plugin files'),
     'srm_none': ('SRM-Plugin-Installation: keine gefunden.', 'SRM plugin install: none found.'),
+    'srm_none_known': ('SRM-Plugin-Installation: keine bekannte, aber unbekannte Eintraege in srm.cfg: %d (Liste mit '
+                       '"SRM-Plugin pruefen").', 'SRM plugin install: none of the known ones, but unknown entries in srm.cfg: '
+                       '%d (listed by "Check SRM plugin files").'),
+    'srm_cfg_none': ('srm.cfg: nicht vorhanden, SRM startet nichts davon.', 'srm.cfg: not there, SRM starts nothing from it.'),
+    'srm_cfg_unreadable': ('srm.cfg: %d Bytes, die der Installer nicht als SRM-Eintraege lesen kann (unbekannt).',
+                           'srm.cfg: %d bytes the installer cannot read as SRM entries (unknown).'),
+    'srm_cfg_empty': ('srm.cfg: keine Eintraege.', 'srm.cfg: no entries.'),
+    'srm_cfg_entries': ('srm.cfg, Eintraege: %d', 'srm.cfg, entries: %d'),
+    'srm_unknown': ('unbekannt', 'unknown'),
+    'srm_tool': ('Start-Plugin %s', 'start-up plugin %s'),
+    'srm_env': ('%s: %s=%s', '%s: %s=%s'),
+    'srm_other': ('Eintrag <%s>', 'entry <%s>'),
+    'srm_file': ('%s: %s', '%s: %s'),
+    'srm_there': ('da', 'there'),
+    'srm_gone': ('fehlt', 'missing'),
+    'srm_unchecked': ('nicht geprueft', 'not checked'),
     'srm_found': ('SRM-Plugin-Installation: %s, %s. Dateien: %s', 'SRM plugin install: %s, %s. Files: %s'),
     'srm_starts': ('srm.cfg laedt sie bei jedem Start', 'srm.cfg loads it at every start'),
     'srm_not_named': ('srm.cfg nennt sie nicht (Reste)', 'srm.cfg does not name it (leftovers)'),
@@ -1079,11 +1095,92 @@ def srm_plugin_state(nbt, root=''):
             state['owners'][owner] = {'named': named, 'files': files,
                                       'missing_guard': named and info['guard'] not in files}
     state['found'] = bool(state['owners'])
+    state['entries'] = srm_entries(cfg) if cfg is not None else []
+    for entry in state['entries'] or ():
+        entry['files'] = [(path, _exists(nbt, root, path)) for path in entry['files']]
+    state['unknown'] = (1 if state['entries'] is None else
+                        sum(1 for entry in state['entries'] if entry['owner'] is None))
     return state
 
 
+# a path from srm.cfg that the check looks up on the head unit (test -e): plain characters only, never quoted text
+SAFE_PATH = re.compile(r'^/[A-Za-z0-9_.+/-]+$')
+
+
+def _exists(nbt, root, path):
+    """True / False whether a file srm.cfg names is there, None when its name is not looked up (not a plain path)."""
+    if not SAFE_PATH.match(path) or '..' in path.split('/'):
+        return None
+    return nbt.run("test -e '%s'" % (root + path), check=False)[0] == 0
+
+
+def srm_entries(cfg):
+    """Every start-up entry of an srm.cfg, in its order (reads only): dicts with kind ('tool': a start-up plugin SRM loads,
+    'env': a process's environment variable, 'other': any other element), text, files (the libraries it loads: a tool's
+    Name + .so, an LD_PRELOAD's paths) and owner (a name of SRM_PARTS, or None: unknown). None when the text is not an
+    SRM-config the installer can read."""
+    text = _tags(cfg.decode('utf-8', 'replace') if isinstance(cfg, bytes) else cfg)
+    head, tail = text.find('<SRM-config>'), text.rfind('</SRM-config>')
+    if head < 0 or tail < head:
+        return None
+    rest, entries = text[head + len('<SRM-config>'):tail].strip(), []
+
+    def field(body, tag):
+        found = re.search(r'<%s>(.*?)</%s>' % (tag, tag), body, re.S)
+        return found.group(1).strip() if found else ''
+
+    while rest:
+        element = re.match(r'<([A-Za-z]+)>(.*?)</\1>', rest, re.S)
+        if not element:
+            entries.append({'kind': 'other', 'text': rest[:60], 'files': [], 'owner': None})
+            break
+        tag, body = element.group(1), element.group(2)
+        rest = rest[element.end():].strip()
+        if tag in ('BaseSpec', 'StartupSpec'):   # SRM's own settings and a tool's start, not entries of their own
+            continue
+        if tag == 'ToolSpec':
+            name = field(body, 'Name')
+            path = posixpath.normpath(name) + '.so' if name.startswith('/') else ''
+            owner = 'hutool' if element.group(0) == HUTOOL_TOOLSPEC[:HUTOOL_TOOLSPEC.index('<StartupSpec>')] else None
+            entries.append({'kind': 'tool', 'text': tr('srm_tool') % name, 'files': [path] if path else [], 'owner': owner})
+        elif tag == 'EnvSpec':
+            for item in re.findall(r'<EnvSpecEntry>(.*?)</EnvSpecEntry>', body, re.S) or ['']:
+                process, key, value = field(item, 'Process'), field(item, 'Key'), field(item, 'Value')
+                owner = next((n for n in ('lite', 'valinet') if _env_entry(value) == '<EnvSpec><EnvSpecEntry>' + item +
+                              '</EnvSpecEntry></EnvSpec>' and value == SRM_PLUGINS[n]['guard']), None)
+                files = [v for v in re.split(r'[:\s]+', value) if v] if key == 'LD_PRELOAD' else []
+                entries.append({'kind': 'env', 'text': tr('srm_env') % (process or '?', key or '?', value), 'files': files,
+                                'owner': owner})
+        else:
+            entries.append({'kind': 'other', 'text': tr('srm_other') % tag, 'files': [], 'owner': None})
+    return entries
+
+
+def srm_cfg_listing(state, log):
+    """Every entry of srm.cfg by name, known ones by whose they are, the rest marked unknown, and whether the
+    libraries they load are there (reads only)."""
+    cfg, entries = state['cfg'], state['entries']
+    if cfg is None:
+        log(tr('srm_cfg_none'))
+        return
+    if entries is None:
+        log(tr('srm_cfg_unreadable') % len(cfg))
+        return
+    if not entries:
+        log(tr('srm_cfg_empty'))
+        return
+    log(tr('srm_cfg_entries') % len(entries))
+    for i, entry in enumerate(entries, 1):
+        files = ''.join(', ' + tr('srm_file') % (path, tr('srm_unchecked') if there is None else tr('srm_there') if there
+                                                   else tr('srm_gone')) for path, there in entry['files'])
+        log('  %d. %s: %s%s' % (i, SRM_PART_NAMES[entry['owner']] if entry['owner'] else tr('srm_unknown').upper(),
+                                entry['text'], files))
+
+
 def srm_plugin_report(state, log):
-    if not state['found']:
+    if not state['found'] and state.get('unknown'):
+        log(tr('srm_none_known') % state['unknown'])
+    elif not state['found']:
         log(tr('srm_none'))
     for owner, found in state['owners'].items():
         log(tr('srm_found') % (SRM_PART_NAMES[owner], tr('srm_starts') if found['named'] else tr('srm_not_named'),
@@ -1097,6 +1194,7 @@ def srm_plugin_check(nbt, log, root=''):
     nbt.root = root
     state = srm_plugin_state(nbt, root)
     srm_plugin_report(state, log)
+    srm_cfg_listing(state, log)
     return state
 
 
