@@ -374,3 +374,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   plugin's line in srm.cfg. valinet's own slot hooks stay. Install and update print both lines. The two pairs of
   buttons sit on a second row. Tests in installer/test_hutool_unlock.py (56 checks: Lite's, valinet's, mixed with HU
   Tool in either order, both plugins, unknown entries, a missing guard, leftovers).
+- Shorter German labels on the installer's second row (HU Tool pruefen / entfernen, SRM-Plugin pruefen / entfernen):
+  the four buttons did not fit the window's width in German.

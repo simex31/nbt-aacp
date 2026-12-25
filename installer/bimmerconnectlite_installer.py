@@ -362,8 +362,8 @@ T = {
                    "HU Tool's USB SSH unlock: switched off (srm.cfg.off), its files are still there."),
     'hutool_leftover': ('HU-Tool-USB-SSH-Freischaltung: startet nicht mehr (srm.cfg nennt sie nicht), Reste: %s',
                         "HU Tool's USB SSH unlock: no longer starts (srm.cfg does not name it), left over: %s"),
-    'hutool': ('HU-Tool-Freischaltung pruefen', 'Check HU Tool unlock'),
-    'hutool_remove': ('HU-Tool-Freischaltung entfernen', 'Remove HU Tool unlock'),
+    'hutool': ('HU Tool pruefen', 'Check HU Tool unlock'),
+    'hutool_remove': ('HU Tool entfernen', 'Remove HU Tool unlock'),
     'hutool_ask': ('HU-Tools USB-SSH-Freischaltung entfernen? Geloescht wird: %s\n\nSSH auf Port 31 ist nach dem '
                    'naechsten Start der Head Unit weg.%s',
                    "Remove HU Tool's USB SSH unlock? This deletes: %s\n\nSSH on port 31 is gone after the next start "
@@ -376,8 +376,8 @@ T = {
     'srm_cfg_unknown': ('srm.cfg (oder srm.cfg.off) enthaelt etwas, das der Installer nicht kennt. Nichts wurde geaendert.',
                         'srm.cfg (or srm.cfg.off) holds something the installer does not know. Nothing was changed.'),
     'srm_cfg_kept': (' srm.cfg wird neu geschrieben und behaelt: %s.', ' srm.cfg is written again and keeps: %s.'),
-    'srm_check': ('SRM-Plugin-Dateien pruefen', 'Check SRM plugin files'),
-    'srm_remove': ('SRM-Plugin-Dateien entfernen', 'Remove SRM plugin files'),
+    'srm_check': ('SRM-Plugin pruefen', 'Check SRM plugin files'),
+    'srm_remove': ('SRM-Plugin entfernen', 'Remove SRM plugin files'),
     'srm_none': ('SRM-Plugin-Installation: keine gefunden.', 'SRM plugin install: none found.'),
     'srm_found': ('SRM-Plugin-Installation: %s, %s. Dateien: %s', 'SRM plugin install: %s, %s. Files: %s'),
     'srm_starts': ('srm.cfg laedt sie bei jedem Start', 'srm.cfg loads it at every start'),
