@@ -3121,10 +3121,8 @@ static void oeHookOnConn1Thunk(void* selfConn){
 // to our hold page regardless of which audio source is active. All other screens keep stock BMW behavior.
 // Note: on close (open == false), CMacroKeysController already verifies PDC is active (curApp == 10 or state 0x8cab)
 // before calling activateMacroApplication, and curApp is not always 10 when state 0x8cab is active, so we do NOT gate
-// close on inMacro.
-static bool g_pdcManual=false;
-static long long g_pdcManualMs=0;
-static const char* const kPdcToggle="/fs/ram3/bcl-pdc-toggle";
+// close on inMacro. (The web page's park display button, /fs/ram3/bcl-pdc-toggle, went with the web server: owner
+// 2026-12-25.)
 
 // The side view and night vision over our page (issue 230). iDrive closes one at its button's or the speed's "off" only
 // while it is the active application, and makes a page's application the active one only when the page before it is in the
@@ -3158,27 +3156,6 @@ static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
     const int curApp=g_oeOrigGetActiveApp?oeHookGetActiveApp(self):-1;
     const bool inMacro=oeIsMacroApp(curApp,g_oeMacroApps);
     const bool isPark=(macroApp==g_oeMacroApps[0]);
-    const bool fromWeb=(isPark&&unlink(kPdcToggle)==0);
-    if(fromWeb){
-        if(inMacro){
-            g_pdcManual=false;
-            open=false;
-        }else{
-            g_pdcManual=true;
-            g_pdcManualMs=now_ms();
-            open=true;
-        }
-    }else if(isPark){
-        if(open){
-            g_pdcManual=false;
-        }else if(g_pdcManual){
-            if(inMacro||now_ms()-g_pdcManualMs<1000){
-                plog("oe hook: suppressing C22 close while web PDC is open",curApp);
-                return;
-            }
-            g_pdcManual=false;
-        }
-    }
     if(open){
         if(parkOpenCounts(inMacro,entry.holdFocused())){
             if(preserveParkReturn(macroApp,g_oeMacroApps[0],g_pdcActive,g_oeMacroSavedHold!=0))
@@ -3186,8 +3163,8 @@ static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
             else
                 g_oeMacroSavedHold=entry.holdFocused()?1:0;
             char msg[160];
-            snprintf(msg,sizeof msg,"oe hook: activateMacroApplication(app=%d, open=1) curApp=%d holdFocused=%d web=%d",
-                     macroApp,curApp,entry.holdFocused()?1:0,fromWeb?1:0);
+            snprintf(msg,sizeof msg,"oe hook: activateMacroApplication(app=%d, open=1) curApp=%d holdFocused=%d",
+                     macroApp,curApp,entry.holdFocused()?1:0);
             plog(msg,0);
         }
         // the park display can open before CDS says R (car 2026-12-13: 0.37 s): the picture goes now, not with the gear,
@@ -3213,11 +3190,11 @@ static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
     g_oeMacroSavedHold=0;
     {
         char msg[160];
-        snprintf(msg,sizeof msg,"oe hook: activateMacroApplication(app=%d, open=0) curApp=%d savedHold=%d web=%d",
-                 macroApp,curApp,returnToHold?1:0,fromWeb?1:0);
+        snprintf(msg,sizeof msg,"oe hook: activateMacroApplication(app=%d, open=0) curApp=%d savedHold=%d",
+                 macroApp,curApp,returnToHold?1:0);
         plog(msg,0);
     }
-    if(returnToHold||fromWeb){
+    if(returnToHold){
         g_pdcActive=false;
         g_pdcFromAa=false;
         g_pdcBack=false;

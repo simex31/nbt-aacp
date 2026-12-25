@@ -18,7 +18,8 @@ next to iDrive is one more thing that can crash it or slow it down. BimmerConnec
 - **Fewer programs.** No web server, no SSH server of its own (the NBT's own SSH is enough to install), no old Cinemo
   picture path, no Waze or speed sign readers, no test tools in the package.
 - **Coded install only.** iDrive loads it as a normal plugin with REMOTE_HMI and TERMINAL_UI coded. There is no SRM
-  install that patches iDrive in memory to run without them, and nothing is written to `/var/opt/sys`.
+  install that patches iDrive in memory to run without them. Install, update and uninstall write nothing to
+  `/var/opt/sys`; only the installer's two remove buttons (HU Tool's USB SSH unlock, an old SRM install) change it, after a yes.
 - **Smaller and lighter.** The programs ship without symbol tables, CarPlay frames are converted and decrypted in place
   instead of copied, and diagnostics only run when you turn on persistent logging.
 - **Same experience on the cable.** The phone sees the same car as before: CarPlay's identification and sound are byte
@@ -184,12 +185,11 @@ reboot (**System** > **Reboot**).
 - **No BimmerConnect Lite in Multimedia, and holding <kbd>BACK</kbd> does nothing.** Check that REMOTE_HMI and
   TERMINAL_UI are coded, that you restarted the head unit after installing, and that the 2-minute check wasn't cut
   short. If it still doesn't show, run **Install / Update** again.
-- **It's in Multimedia, but holding <kbd>BACK</kbd> does nothing.** Tick **Hold BACK button to open CarPlay / Android
-  Auto** in Settings > Interaction.
+- **It's in Multimedia, but holding <kbd>BACK</kbd> does nothing.** Tick **Hold BACK button to open BimmerConnect
+  Lite** in Settings > Interaction.
 - **The phone is plugged in, but nothing starts.** Tick it in Settings > Connections > Wired (uses USB).
 - **CarPlay keeps connecting and disconnecting, or the Trust prompt disappears.** Almost always the cable, a dirty port
-  or not enough power. Use a good data cable straight into the NBT's port, without adapters, or try **Limit supplied
-  power**.
+  or not enough power. Use a good data cable straight into the NBT's port, without adapters.
 - **No turn arrows in the cluster.** Apple Maps and Google Maps send them; Waze doesn't. Check Navigation > **Show
   directions in cluster / HUD**. `/fs/ram3/nbt-cluster.log` says which cluster was found (`[cluster] detected …`);
   cluster and head-up display options are in [docs/CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md).

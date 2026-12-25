@@ -537,3 +537,13 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   keeps its 500 ms and the iPhone's look in it its 2 s (polls). Cost: HMIReady is seen up to 0.5 s later, so a phone
   plugged in at boot starts up to 0.5 s later (an iPhone's USB part already runs during the wait). Syntax-checked with
   host gcc; not built with qcc or tried on a car.
+- Dead code and docs (owner 2026-12-25). aa_entry_plugin.cpp: the web page's park display button is gone from iDrive's
+  activateMacroApplication hook (kPdcToggle /fs/ram3/bcl-pdc-toggle, fromWeb, g_pdcManual, the "suppressing C22
+  close while web PDC is open" branch, web= in two log lines). Its writer went with the web server (077374b), so
+  fromWeb was always false and g_pdcManual never true: what the hook does is unchanged, it only no longer tries to
+  delete that file at every park display open and close. /fs/ram3/bcl-request stays (experiments/wal-overlay and
+  hwvideo-bringup still read it). Docs: README no longer suggests "Limit supplied power" (gone since 50cadf8), names
+  the checkbox "Hold BACK button to open BimmerConnect Lite" as the menu has it, and says that only the installer's
+  two remove buttons change /var/opt/sys, after a yes; docs/FORK-CHANGES.md marks the rounded corners and 500 mA rows
+  as removed; docs/CAR-SAFETY.md names the RAM files bcl-* (with the few nbt-* kept) and the log limit for both. The
+  plugin's host syntax check gives the same QNX-only errors as before; not built with qcc or tried on a car.

@@ -9,7 +9,9 @@ such code changes.
 Our places:
 - the package folder `/var/opt/hmi/data/rw/BimmerConnectLiteRT` (settings, slots, CarPlay pairing, logs);
 - the plugin folder `/var/opt/hmi/data/rw/Plugins/BimmerConnectLite` (the loader and its manifest);
-- RAM: `/fs/ram3/nbt-*` and the runtime folder `/fs/ram3/bcl-native` (gone at every restart).
+- RAM: `/fs/ram3/bcl-*` (most files since the rename) and the few `/fs/ram3/nbt-*` names kept from valinet's build
+  (`nbt-cluster.log`, `nbt-cp-*`, `nbt-keygen.log`, `nbt-reboot.*`, the audio shim's files), with the runtime folder
+  `/fs/ram3/bcl-native` (gone at every restart).
 
 ## Deletes and moves
 
@@ -21,9 +23,9 @@ All of them name fixed files or folders in our places, except the four that work
 | installer: uninstall | the loader's RAM link and info (`/fs/ram3/bcl-slot`, `bcl-slot-info`), then **the two folders** (by design: Uninstall removes what it installed, settings and pairing included) |
 | boot.sh | flag and mode files in the runtime folder and the package folder (`a2i-shim.trying`); `logs.prev`, then `logs` renamed to `logs.prev`; `/fs/ram3/bcl-logging` |
 | restart.sh | the picture mode files in the package folder (after `cd` into it, the script stops if that fails); **snapshots beyond the newest 5 (from the glob `snapshots/restart-*.txt`)**; `service.lock` |
-| native_service | its runtime files and FIFOs (relative names, its folder is `/fs/ram3/bcl-native`), `/fs/ram3/bcl-*` state files; **logs over their limit (`log_limit`: once half of `/fs/ram3` is used, 6 MB in its folder and 2 MB for `/fs/ram3/nbt-*.log`; 10 MB in the persistent `logs`): the biggest is shortened; only files with `.log` in the name** |
+| native_service | its runtime files and FIFOs (relative names, its folder is `/fs/ram3/bcl-native`), `/fs/ram3/bcl-*` state files; **logs over their limit (`log_limit`: once half of `/fs/ram3` is used, 6 MB in its folder and 2 MB each for `/fs/ram3/nbt-*.log` and `/fs/ram3/bcl-*.log`; 10 MB in the persistent `logs`): the biggest is shortened; only files with `.log` in the name** |
 | plugin (in HmiMain3D) | settings files (fixed names) on a tick or "Reset values"; the slot file and a slot's mark; `/fs/ram3/bcl-*` request and state files |
-| nbt_knob, nbt_decoder, nbt_carplay, oneplus_native, nbt_reset | `/fs/ram3/nbt-*` files by name; nbt_knob also `panel-at-start`, `decoder.panelsize`, `decoder.panelpage2`, `decoder.altoverlay` in the package folder (the cluster's overlay menu); nbt_reset the running slot's mark |
+| nbt_knob, nbt_decoder, nbt_carplay, oneplus_native, nbt_reset | `/fs/ram3/bcl-*` and `/fs/ram3/nbt-*` files by name; nbt_knob also `panel-at-start`, `decoder.panelsize`, `decoder.panelpage2`, `decoder.altoverlay` in the package folder (the cluster's overlay menu); nbt_reset the running slot's mark |
 | accessory_window `--selftest` | its own fixture folder in `/tmp` (only that test mode) |
 
 The installer itself refuses, before sending, any command that changes files outside our places, has `.` or `..`
