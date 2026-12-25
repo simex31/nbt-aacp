@@ -180,9 +180,12 @@ echo "native_service started pid=$!"
 # Android Auto turn-by-turn in the instrument cluster (arrow, distance, street, road shield, lanes; nbt_cluster draws only
 # while the phone guides and yields to the iDrive navigation). Disable: touch $P/cluster-off
 if test -f $S/nbt_cluster -a ! -e $P/cluster-off; then
-  # stop a running copy first: a running binary cannot be overwritten (car 2026-11-10: "cp: Resource busy")
-  slay nbt_cluster 2>/dev/null
-  sleep 1
+  # stop a running copy first: a running binary cannot be overwritten (car 2026-11-10: "cp: Resource busy"); the 1 s
+  # for it to go only when one ran (at boot none does: user 2026-12-25)
+  if pidin -p nbt_cluster arg 2>/dev/null | grep -q nbt_cluster; then
+    slay nbt_cluster 2>/dev/null
+    sleep 1
+  fi
   cp $S/nbt_cluster $R/nbt_cluster && chmod 700 $R/nbt_cluster
   # 6WA or 6WB is asked at the start; touch $P/cluster-6wa or $P/cluster-6wb to skip the question
   CA=

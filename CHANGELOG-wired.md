@@ -397,3 +397,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   segment goes out again after 0.3 s instead of 1.5 s (then 0.9, 2.1, 4.5, 9.3 s), so one lost packet over the cable
   no longer stalls CarPlay for 1.5 s. Only the lwipopts.h line is taken; the commit's resend counter for the log and
   its Wi-Fi test are not.
+- Boot: the 1 s pause before nbt_cluster starts only follows when an old copy was running and had to be stopped (a
+  restart of the service); at boot, when none runs, the cluster program starts 1 s sooner.
