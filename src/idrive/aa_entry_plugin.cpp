@@ -222,8 +222,6 @@ unsigned holdText(unsigned text) {
 // ("running=a", aa_loader.c). boot.sh, nbt_reset and the other programs of this version are in that slot's folder; the
 // settings stay in kPkgDir, shared by both slots. Not loaded from a slot (no such line): kPkgDir, as before.
 const char* const kSlotInfo="/fs/ram3/bcl-slot-info";
-// kSlotSrm (settings.hpp): when it is there the slot checks were already done in the SRM part, so the loader's
-// slot-info is not needed.
 // Start-up after CarPlay / Android Auto was on screen at switch-off (local, user 2026-12-17, F31 NBT_B13185A): iDrive
 // reopens its last screen at start; ours does not exist yet then, so iDrive fell back to our application's menu
 // (Settings, Brightness focused). With the radio on screen at switch-off: no problem. This package file says our page
@@ -235,25 +233,13 @@ const unsigned kStartMenuDelayMs=10000;   // after create (car: create at ~12 s 
 const char* const kSlotProven="proven";
 char g_slot=0;
 char g_slotDir[128];
-bool g_viaSrm=false;
 void slotFind() {
     g_slot=0;
-    g_viaSrm=false;
     char b[64]={0};
-    int fd=open(kSlotSrm,O_RDONLY);
-    if(fd>=0){
-        if(read(fd,b,sizeof(b)-1)<0)b[0]=0;
-        close(fd);
-        const char* s=strstr(b,"slot=");
-        if(s&&(s[5]=='a'||s[5]=='b')){g_slot=s[5];g_viaSrm=true;}
-    }
-    if(!g_slot){
-        b[0]=0;
-        fd=open(kSlotInfo,O_RDONLY);
-        if(fd>=0){if(read(fd,b,sizeof(b)-1)<0)b[0]=0;close(fd);}
-        const char* r=strstr(b,"running=");
-        if(r&&(r[8]=='a'||r[8]=='b'))g_slot=r[8];
-    }
+    const int fd=open(kSlotInfo,O_RDONLY);
+    if(fd>=0){if(read(fd,b,sizeof(b)-1)<0)b[0]=0;close(fd);}
+    const char* r=strstr(b,"running=");
+    if(r&&(r[8]=='a'||r[8]=='b'))g_slot=r[8];
     if(g_slot)snprintf(g_slotDir,sizeof(g_slotDir),"%sslot-%c/",kPkgDir,g_slot);
     else snprintf(g_slotDir,sizeof(g_slotDir),"%s",kPkgDir);
 }
@@ -2243,7 +2229,7 @@ void keysStart() {
 }
 bool sysRunReset() { return runSlotProgram("nbt_reset","",kSysLog,kSysRc); }
 // Queue an uninstall for the boot service (src/srm/aa_service.h); written before nbt_reset, so the next start
-// removes the plugin, SRM support and this request before the plugin is loaded.
+// removes the plugin and this request before the plugin is loaded.
 bool queueUninstallRequest() {
     const char* const dir="/var/opt/hmi/data/rw/BimmerConnectLiteUpdate";
     const char* const path="/var/opt/hmi/data/rw/BimmerConnectLiteUpdate/request";
@@ -2338,7 +2324,6 @@ Entry entry;
 bool created=false;
 static pthread_mutex_t g_createMu=PTHREAD_MUTEX_INITIALIZER;
 static volatile int g_creating=0;
-static volatile int g_srmAttaching=0;
 
 // --- Online Entertainment (OE) service takeover -----------------------------------------------------------------------
 // Takes over BMW's Online Entertainment row in Multimedia (command id 4; audio sources f3 / OE_1 and f6 / OE_2) so it
@@ -4132,14 +4117,13 @@ void rulesLink() {
     rulespatch::bufFree(out);
 }
 
-static bmw::IPluginApp* createImpl(bmw::IDispatcher& d,const char* name,const bmw::Bundle& p,const bmw::Bundle& c,bool fromSrm) {
+bmw::IPluginApp* create(bmw::IDispatcher& d,const char* name,const bmw::Bundle& p,const bmw::Bundle& c) {
     pthread_mutex_lock(&g_createMu);
-    if(created||g_creating||(!fromSrm&&g_srmAttaching)){
+    if(created||g_creating){
         pthread_mutex_unlock(&g_createMu);
         return 0;
     }
     g_creating=1;
-    if(fromSrm)g_srmAttaching=0;
     pthread_mutex_unlock(&g_createMu);
     rulesLink();   // first: before iDrive reads its rules
     g_stopping=0;
@@ -4271,15 +4255,12 @@ static bmw::IPluginApp* createImpl(bmw::IDispatcher& d,const char* name,const bm
         pthread_attr_t at; pthread_t th;
         pthread_attr_init(&at); pthread_attr_setdetachstate(&at,PTHREAD_CREATE_DETACHED);
         if(!serviceStarted)pthread_create(&th,&at,autostartThread,0);
-        plog(g_viaSrm?"loaded from slot via SRM (slot checks skipped)":"loaded from slot",g_slot);
+        plog("loaded from slot",g_slot);
         if(g_slot&&!g_slotProven)pthread_create(&th,&at,provenThread,0);
         else if(g_slot)plog("slot proven before, no mark",0);
         pthread_attr_destroy(&at);
     }
     return reinterpret_cast<bmw::IPluginApp*>(app);
-}
-bmw::IPluginApp* create(bmw::IDispatcher& d,const char* name,const bmw::Bundle& p,const bmw::Bundle& c) {
-    return createImpl(d,name,p,c,false);
 }
 void destroy(bmw::IPluginApp* p) {
     if(!created)return;
@@ -4306,7 +4287,6 @@ void destroy(bmw::IPluginApp* p) {
     pthread_mutex_lock(&g_createMu);
     created=false;
     g_creating=0;
-    g_srmAttaching=0;
     pthread_mutex_unlock(&g_createMu);
 }
 }
@@ -4317,4 +4297,3 @@ struct PluginAppInfo {
 };
 typedef char InfoSize[(sizeof(PluginAppInfo)==20)?1:-1];
 extern "C" { PluginAppInfo pluginAppInfo={1,0,"BimmerConnectLite","NBT-Project",create,destroy}; }
-#include "srm_direct.hpp"

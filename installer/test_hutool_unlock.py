@@ -2,7 +2,8 @@
 """HU Tool's USB SSH unlock in the installer: python installer/test_hutool_unlock.py
 
 A stand-in head unit (no SSH) holds the files HU Tool's NBT-SSH stick puts into /var/opt/sys (srm.cfg, libsrm.so,
-empty.so), or BimmerConnect Lite's own srm.cfg, or both, or kdrcoding's srm.cfg.off. Every command goes through the
+empty.so), or another tool's srm.cfg (valinet's), or both, or kdrcoding's srm.cfg.off. BimmerConnect Lite writes no
+srm.cfg of its own. Every command goes through the
 installer's check (Nbt.run). Covers what the installer finds and how it takes the unlock off."""
 import os
 import sys
@@ -13,9 +14,9 @@ import bimmerconnectlite_installer as m  # noqa: E402
 FAILED = []
 LIB = b'\x7fELF...plugin_cb_main\x00/bin/pfctl -d\x00/bin/sshd -p 31\x00'   # what HU Tool's libsrm.so holds
 CFG = m.HUTOOL_CFG.encode()
-LITE = (b'<SRM-config><BaseSpec><ConnectSinkRetry>3</ConnectSinkRetry></BaseSpec><EnvSpec><EnvSpecEntry><Process>'
-        b'HmiMain3D</Process><Key>LD_PRELOAD</Key><Value>/var/opt/sys/libbimmerconnectlite_guard.so</Value>'
-        b'</EnvSpecEntry></EnvSpec></SRM-config>\n')
+OTHER = (b'<SRM-config><BaseSpec><ConnectSinkRetry>3</ConnectSinkRetry></BaseSpec><EnvSpec><EnvSpecEntry><Process>'
+         b'HmiMain3D</Process><Key>LD_PRELOAD</Key><Value>/var/opt/sys/libnbt_aa_guard.so</Value>'
+         b'</EnvSpecEntry></EnvSpec></SRM-config>\n')   # valinet's SRM install
 
 
 def check(ok, what):
@@ -74,12 +75,12 @@ check(s['active'] and s['found'] and s['files'] == [m.HUTOOL_LIB, m.HUTOOL_EMPTY
 check(lines(HU) == [m.tr('hutool_active')], 'HU Tool unlock: the active line is shown')
 s = state_of({})
 check(not s['found'] and not s['active'] and lines({}) == [m.tr('hutool_none')], 'nothing of HU Tool: not found')
-s = state_of({m.SRM_CFG: LITE})
-check(not s['found'], "Lite's own srm.cfg alone: not HU Tool's")
-s = state_of({m.SRM_CFG: LITE, m.HUTOOL_LIB: LIB, m.HUTOOL_EMPTY: b''})
-check(s['found'] and not s['active'] and lines({m.SRM_CFG: LITE, m.HUTOOL_LIB: LIB, m.HUTOOL_EMPTY: b''}) ==
+s = state_of({m.SRM_CFG: OTHER})
+check(not s['found'], "another tool's srm.cfg alone: not HU Tool's")
+s = state_of({m.SRM_CFG: OTHER, m.HUTOOL_LIB: LIB, m.HUTOOL_EMPTY: b''})
+check(s['found'] and not s['active'] and lines({m.SRM_CFG: OTHER, m.HUTOOL_LIB: LIB, m.HUTOOL_EMPTY: b''}) ==
       [m.tr('hutool_leftover') % (m.HUTOOL_LIB + ', ' + m.HUTOOL_EMPTY)],
-      "Lite's srm.cfg over HU Tool's (an SRM install): its files are shown as left over")
+      "another srm.cfg over HU Tool's: its files are shown as left over")
 s = state_of({m.HUTOOL_CFG_OFF: CFG, m.HUTOOL_LIB: LIB, m.HUTOOL_EMPTY: b''})
 check(s['switched_off'] and not s['active'] and s['found'], "kdrcoding's srm.cfg.off: switched off, found")
 s = state_of({m.SRM_CFG: CFG.replace(b'libsrm', b'libother')})
@@ -91,11 +92,6 @@ m.hutool_check(unit, lambda t: None)
 check(all(m.reads_only(c) for c in unit.sent), 'the check only reads (%d commands)' % len(unit.sent))
 
 # --- removal
-import make_payload  # noqa: E402
-check(m.SRM_CFG_LITE == make_payload.SRM_CFG_TEXT and LITE == m.SRM_CFG_LITE.encode(),
-      "the installer's copy of Lite's srm.cfg is make_payload.py's")
-
-
 def remove(files, port=22, answer=True, ssh22=True):
     unit = Unit(files, port)
     asked = []
@@ -123,19 +119,17 @@ both = dict(HU)
 both[m.SRM_CFG] = m.HUTOOL_CFG.replace('</SRM-config>', '<EnvSpec><EnvSpecEntry><Process>HmiMain3D</Process><Key>'
                                        'LD_PRELOAD</Key><Value>/var/opt/sys/libbimmerconnectlite_guard.so</Value>'
                                        '</EnvSpecEntry></EnvSpec></SRM-config>\n').encode()
-both[m.SRM_GUARD] = b'guard'
 unit, asked, done, err = remove(both)
-check(done and unit.files.get(m.SRM_CFG) == LITE and m.SRM_GUARD in unit.files
-      and m.HUTOOL_LIB not in unit.files and m.HUTOOL_EMPTY not in unit.files,
-      "srm.cfg with HU Tool's entry and Lite's guard: written again as Lite's alone, the guard stays named")
-check(m.tr('hutool_keeps_lite') in asked[0] and m.SRM_CFG not in asked[0].split('.')[0],
-      'the question says srm.cfg is kept for Lite, and does not list it as deleted')
+check(err == m.tr('hutool_unknown') and unit.files == both and not asked,
+      "srm.cfg with HU Tool's entry and a preload next to it: refused before asking, nothing changed")
 
-over = {m.SRM_CFG: LITE, m.SRM_GUARD: b'guard', m.HUTOOL_LIB: LIB, m.HUTOOL_EMPTY: b''}
+GUARD = '/var/opt/sys/libnbt_aa_guard.so'
+over = {m.SRM_CFG: OTHER, GUARD: b'guard', m.HUTOOL_LIB: LIB, m.HUTOOL_EMPTY: b''}
 unit, asked, done, err = remove(over)
-check(done and unit.files.get(m.SRM_CFG) == LITE and set(unit.files) == {m.SRM_CFG, m.SRM_GUARD},
-      "Lite's srm.cfg over HU Tool's: srm.cfg untouched, the two left-over files removed")
-check(not any(m.SRM_CFG + "'" in c and c.startswith(('rm', 'cat >')) for c in unit.sent), "Lite's srm.cfg not written")
+check(done and unit.files.get(m.SRM_CFG) == OTHER and set(unit.files) == {m.SRM_CFG, GUARD},
+      "another tool's srm.cfg over HU Tool's: srm.cfg untouched, the two left-over files removed")
+check(not any(m.SRM_CFG + "'" in c and c.startswith(('rm', 'cat >')) for c in unit.sent),
+      "another tool's srm.cfg not written or removed")
 
 off = {m.HUTOOL_CFG_OFF: CFG, m.HUTOOL_LIB: LIB, m.HUTOOL_EMPTY: b''}
 unit, asked, done, err = remove(off)

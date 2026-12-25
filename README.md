@@ -17,6 +17,8 @@ next to iDrive is one more thing that can crash it or slow it down. BimmerConnec
   Bluetooth hand-off for wireless.
 - **Fewer programs.** No web server, no SSH server of its own (the NBT's own SSH is enough to install), no old Cinemo
   picture path, no Waze or speed sign readers, no test tools in the package.
+- **Coded install only.** iDrive loads it as a normal plugin with REMOTE_HMI and TERMINAL_UI coded. There is no SRM
+  install that patches iDrive in memory to run without them, and nothing is written to `/var/opt/sys`.
 - **Smaller and lighter.** The programs ship without symbol tables, CarPlay frames are converted and decrypted in place
   instead of copied, and diagnostics only run when you turn on persistent logging.
 - **Same experience on the cable.** The phone sees the same car as before: CarPlay's identification and sound are byte

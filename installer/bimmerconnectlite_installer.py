@@ -2,9 +2,9 @@
 """BimmerConnect Lite installer.
 
 Installs the BimmerConnect Lite package (service + iDrive's "BimmerConnect Lite" page, opened by holding BACK) on a
-BMW NBT head unit either over SSH or by writing a generated USB SWIP update file (for a slot A/B, optionally with
-SRM support). In SSH mode the user enters the head unit's IP address and root password; nothing is stored on the
-computer. In USB mode the installer builds the SWIP tar from its bundled payload and writes it to a USB drive or
+BMW NBT head unit either over SSH or by writing a generated USB SWIP update file (for a slot A/B). The head unit needs
+REMOTE_HMI and TERMINAL_UI coded (README); there is no SRM install. In SSH mode the user enters the head unit's IP
+address and root password; nothing is stored on the computer. In USB mode the installer builds the SWIP tar from its bundled payload and writes it to a USB drive or
 folder; the SWIP extractor on the head unit writes it to /var.
 
 What it changes on the head unit (and nothing else):
@@ -14,16 +14,17 @@ What it changes on the head unit (and nothing else):
   /var/opt/hmi/data/rw/Plugins/BimmerConnectLite/  the loader libBimmerConnectLite.so and the manifest: iDrive loads the
                                                 loader, which loads the plugin of a slot (src/idrive/aa_loader.c)
 Installs and uninstalls are staged under /var/opt/hmi/data/rw/BimmerConnectLiteUpdate/ with a request file
-(`install a|b` or `uninstall`), applied on the next start by the shared boot service (src/srm/aa_service.h):
-the SRM guard in SRM mode, or the normal loader libBimmerConnectLite.so in coded mode. The service swaps the whole
-chosen slot (the other stays as fallback), swaps Plugins/BimmerConnectLite, and moves shared files into place.
-Uninstall is a request too: the service removes the SRM files, plugin folders and staging before the plugin loads.
+(`install a|b` or `uninstall`), applied on the next start by the boot service (src/srm/aa_service.h) in the loader
+libBimmerConnectLite.so. The service swaps the whole chosen slot (the other stays as fallback), swaps
+Plugins/BimmerConnectLite, and moves shared files into place. Uninstall is a request too: the service removes the
+plugin folders and staging before the plugin loads. /var/opt/sys (srm.cfg) is only ever read, except when the user
+removes HU Tool's USB SSH unlock (hutool-remove).
 The slot's "unproven"/"proven" 2-minute proof then works as before. Every SSH file is written as <name>.tmp, read
 back and compared, and renamed; USB updates are written atomically with SHA-256 read-back.
 
 GUI:  python3 bimmerconnectlite_installer.py
 CLI:  python3 bimmerconnectlite_installer.py --cli install|uninstall|logs|reboot|hutool-check|hutool-remove [--method ssh|usb] [--host 169.254.199.99]
-          [--slot a|b] [--srm] [--drive E:|folder] [--format] [--dry-run]
+          [--slot a|b] [--drive E:|folder] [--format] [--dry-run]
 Needs: Python 3.8+ with tkinter (GUI) and paramiko (pip install paramiko) for SSH mode. The release builds bundle both.
 """
 import argparse
@@ -69,10 +70,6 @@ SRM_CFG = SRM_DIR + '/srm.cfg'
 # valinet's nbt-aacp (and the wired-only build before the rename) under their own names: literal, product.py leaves them
 OTHER_INSTALL = ('/var/opt/hmi/data/rw/NbtAndroidAutoRT', '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto',
                  '/var/opt/sys/libnbt_aa_guard.so', '/var/opt/hmi/data/rw/NbtAndroidAutoUpdate')
-SRM_GUARD = SRM_DIR + '/libbimmerconnectlite_guard.so'
-SRM_FILES = (SRM_GUARD, SRM_CFG)                # global; the hook lives in each slot (slot-<x>/libbimmerconnectlite_hook.so)
-SRM_MARK = '/fs/ram3/bcl-srm'                # the guard's marker of this boot, in RAM
-SRM_LOG = '/fs/ram3/bcl-srm-hook.log'        # the hook's fallback log, in RAM
 # HU Tool's NBT-SSH unlock (HU Tool: Patching > NBT-SSH > Generate; the stick file UPD12345.bin), as its file unpacks
 # (kdrcoding/bmw-headunit-carplay unlock/NBT_SSH.BIN, sha256 7cb83e55..., read 2026-12-25): a SWIP tar whose link
 # 423/114 -> /var puts three files into /var/opt/sys: libsrm.so (4421 bytes, an SRM start-up plugin that runs
@@ -166,7 +163,7 @@ def refused(command, root=''):
     allowed = [RT_DIR, PLUGIN_DIR, UPDATE_DIR, SLOT_LINK, SLOT_INFO] + (
         [root + RT_DIR, root + PLUGIN_DIR, root + UPDATE_DIR] if root else [])
     allowed_files = set()
-    for path in SRM_FILES + (SRM_MARK, SRM_LOG) + HUTOOL_FILES:   # HU Tool's: only its unlock's removal writes them
+    for path in (SRM_CFG,) + HUTOOL_FILES:   # HU Tool's unlock: only its removal (hutool-remove) deletes them
         for prefix in (('', root) if root else ('',)):
             allowed_files.add(prefix + path)
             allowed_files.add(prefix + path + '.tmp')
@@ -324,18 +321,11 @@ T = {
                      'head unit first (the "Reboot head unit" button), then save the logs again.'),
     'old_payload': ('Das Paket ist von vor den Slots (2026-12-06): mit make_payload.py neu bauen.',
                     'The package is from before the slots (2026-12-06): rebuild it with make_payload.py.'),
-    'srm': ('Mit SRM installieren (ohne REMOTE_HMI-Codierung)', 'Install with SRM (without REMOTE_HMI coding)'),
-    'srm_none': ('Keine SRM-Dateien im Paket: Installer/Payload neu bauen.',
-                 'No SRM files in this package: rebuild the installer/payload.'),
     'other_install': ('valinets nbt-aacp (oder der alte Wired-only-Build) ist auf dem Geraet: zuerst mit dessen eigenem '
                       'Installer deinstallieren, das Geraet neu starten, dann BimmerConnect Lite installieren. Nichts '
                       'wurde geschrieben.',
                       "valinet's nbt-aacp (or the old wired-only build) is on this head unit: uninstall it with its own "
                       'installer first, restart the head unit, then install BimmerConnect Lite. Nothing was written.'),
-    'srm_done': ('SRM-Dateien installiert (Slot-Hook, /var/opt/sys/libbimmerconnectlite_guard.so, srm.cfg)',
-                 'SRM files installed (slot hook, /var/opt/sys/libbimmerconnectlite_guard.so, srm.cfg)'),
-    'srm_removed': ('SRM-Dateien entfernt (falls vorhanden).',
-                    'SRM files removed (if present).'),
     'hutool_none': ('HU-Tool-USB-SSH-Freischaltung: nicht gefunden.', "HU Tool's USB SSH unlock: not found."),
     'hutool_active': ('HU-Tool-USB-SSH-Freischaltung: aktiv. Bei jedem Start schaltet sie die Firewall ab und startet SSH '
                       'auf Port 31 (/var/opt/sys/srm.cfg, libsrm.so, empty.so).',
@@ -345,27 +335,19 @@ T = {
                    "HU Tool's USB SSH unlock: switched off (srm.cfg.off), its files are still there."),
     'hutool_leftover': ('HU-Tool-USB-SSH-Freischaltung: startet nicht mehr (srm.cfg nennt sie nicht), Reste: %s',
                         "HU Tool's USB SSH unlock: no longer starts (srm.cfg does not name it), left over: %s"),
-    'hutool_srm_warning': ('Achtung: Installieren mit SRM ersetzt srm.cfg, die HU-Tool-Freischaltung startet danach nicht '
-                           'mehr (kein SSH auf Port 31 mehr ab dem naechsten Start).',
-                           "Note: installing with SRM replaces srm.cfg, so HU Tool's unlock no longer starts (no SSH on "
-                           'port 31 from the next start).'),
     'hutool': ('HU-Tool-Freischaltung pruefen', 'Check HU Tool unlock'),
     'hutool_remove': ('HU-Tool-Freischaltung entfernen', 'Remove HU Tool unlock'),
-    'hutool_ask': ('HU-Tools USB-SSH-Freischaltung entfernen? Geloescht wird: %s.%s\n\nSSH auf Port 31 ist nach dem '
+    'hutool_ask': ('HU-Tools USB-SSH-Freischaltung entfernen? Geloescht wird: %s.\n\nSSH auf Port 31 ist nach dem '
                    'naechsten Start der Head Unit weg.%s',
-                   "Remove HU Tool's USB SSH unlock? This deletes: %s.%s\n\nSSH on port 31 is gone after the next start "
+                   "Remove HU Tool's USB SSH unlock? This deletes: %s.\n\nSSH on port 31 is gone after the next start "
                    'of the head unit.%s'),
-    'hutool_keeps_lite': (' srm.cfg wird nicht geloescht, sondern ohne den HU-Tool-Eintrag neu geschrieben: der Eintrag von '
-                          'BimmerConnect Lite (SRM) bleibt.',
-                          " srm.cfg is not deleted but written again without HU Tool's entry: BimmerConnect Lite's own "
-                          'entry (SRM) stays.'),
     'hutool_port22': (' SSH auf Port 22 antwortet und bleibt.', ' SSH on port 22 answers and stays.'),
     'hutool_no_ssh': ('\n\nACHTUNG: Port 22 antwortet nicht. Nach dem naechsten Start hat diese Head Unit dann gar kein SSH '
                       'mehr. Zurueck nur mit dem HU-Tool-Stick (iDrive: Einstellungen > Software-Update).',
                       '\n\nWARNING: port 22 does not answer. After the next start this head unit then has no SSH at all. '
                       "The way back is HU Tool's stick again (iDrive: Settings > Software update)."),
-    'hutool_unknown': ('srm.cfg enthaelt ausser dem HU-Tool-Eintrag etwas Unbekanntes. Nichts wurde geaendert.',
-                       "srm.cfg holds something unknown besides HU Tool's entry. Nothing was changed."),
+    'hutool_unknown': ('srm.cfg (oder srm.cfg.off) ist nicht genau der Eintrag von HU Tool. Nichts wurde geaendert.',
+                       "srm.cfg (or srm.cfg.off) is not exactly HU Tool's entry. Nothing was changed."),
     'hutool_cancelled': ('Abgebrochen, nichts wurde geaendert.', 'Cancelled, nothing was changed.'),
     'hutool_changed': ('Die Head Unit hat sich seit der Frage geaendert: bitte erneut entfernen. Nichts wurde geaendert.',
                        'The head unit changed since the question: remove again. Nothing was changed.'),
@@ -564,8 +546,8 @@ def _entry_target(entry):
     return entry['target']
 
 
-def staged_entries(manifest, slot, srm=False):
-    """[(path under UPDATE_DIR, mode string, bytes)] for the boot service (slot/plugin/rt/sys)."""
+def staged_entries(manifest, slot):
+    """[(path under UPDATE_DIR, mode string, bytes)] for the boot service (slot/plugin/rt)."""
     if slot not in ('a', 'b', 'auto'):
         raise InstallError('Install needs slot A, B or auto.')
     entries = []
@@ -577,10 +559,6 @@ def staged_entries(manifest, slot, srm=False):
             rel = 'plugin/' + target[len(PLUGIN_DIR) + 1:]
         elif target.startswith(RT_DIR + '/'):
             rel = 'rt/' + target[len(RT_DIR) + 1:]
-        elif target in SRM_FILES:
-            if not srm:
-                continue
-            rel = 'sys/' + target.rsplit('/', 1)[1]
         else:
             raise InstallError('payload target not supported by the boot service: ' + target)
         entries.append((rel, mode, data))
@@ -588,13 +566,8 @@ def staged_entries(manifest, slot, srm=False):
     return entries
 
 
-def bootstrap_entries(manifest, srm=False):
+def bootstrap_entries(manifest):
     """[(absolute target under /var, mode string, bytes)] written directly so the service can run next boot."""
-    if srm:
-        found = {e['target']: e for e in manifest['files'] if e['target'] in SRM_FILES}
-        if any(target not in found for target in SRM_FILES):
-            raise InstallError(tr('srm_none'))
-        return [(target, found[target]['mode'], found[target]['data']) for target in SRM_FILES]
     plugin = [e for e in manifest['files'] if e['target'].startswith(PLUGIN_DIR + '/')]
     if not any(e['target'].endswith('/libBimmerConnectLite.so') for e in plugin) or \
        not any(e['target'].endswith('/BimmerConnectLite.manifest') for e in plugin):
@@ -602,7 +575,7 @@ def bootstrap_entries(manifest, srm=False):
     return [(e['target'], e['mode'], e['data']) for e in plugin]
 
 
-def build_swip_update(manifest, slot=None, srm=False, action='install'):
+def build_swip_update(manifest, slot=None, action='install'):
     """The SWIP tar: staged files under BimmerConnectLiteUpdate, bootstrap files, request last."""
     root_under_var = UPDATE_DIR[len('/var/'):]
     entries = []
@@ -613,9 +586,9 @@ def build_swip_update(manifest, slot=None, srm=False, action='install'):
             slot = 'auto'
         if slot not in ('a', 'b', 'auto'):
             raise InstallError('Install needs slot A, B or auto.')
-        for rel, mode, data in staged_entries(manifest, slot, srm):
+        for rel, mode, data in staged_entries(manifest, slot):
             entries.append((root_under_var + '/' + rel, int(mode, 8), data))
-        for target, mode, data in bootstrap_entries(manifest, srm):
+        for target, mode, data in bootstrap_entries(manifest):
             if not target.startswith('/var/'):
                 raise InstallError('bootstrap target outside /var: ' + target)
             entries.append((target[len('/var/'):], int(mode, 8), data))
@@ -785,7 +758,7 @@ def format_fat32(root, log=print):
     return info
 
 
-def write_usb_update(target, manifest, slot=None, srm=False, action='install', log=print,
+def write_usb_update(target, manifest, slot=None, action='install', log=print,
                      format_first=False, allow_fixed=False):
     """Build the selected SWIP update and write it atomically as UPD12345.BIN to a folder or formatted USB drive."""
     name = USB_BIN
@@ -794,7 +767,7 @@ def write_usb_update(target, manifest, slot=None, srm=False, action='install', l
     else:
         if slot is None:
             slot = 'auto'
-        data = build_swip_update(manifest, slot, srm)
+        data = build_swip_update(manifest, slot)
     root, info = check_drive(target, allow_fixed=allow_fixed, allow_unformatted=format_first)
     if format_first:
         info = format_fat32(root, log)
@@ -804,9 +777,9 @@ def write_usb_update(target, manifest, slot=None, srm=False, action='install', l
     if action == 'uninstall':
         detail = 'uninstall'
     elif slot == 'auto':
-        detail = 'slot auto (not in use), %s' % ('with SRM' if srm else 'without SRM')
+        detail = 'slot auto (not in use)'
     else:
-        detail = 'slot %s, %s' % (slot.upper(), 'with SRM' if srm else 'without SRM')
+        detail = 'slot %s' % slot.upper()
     log('update file: %s (%d bytes, SHA-256 %s, version %s, %s)'
         % (name, len(data), digest[:16], manifest.get('version', '?'), detail))
     destination = Path(root) / name
@@ -910,42 +883,24 @@ def hutool_report(state, log):
         log(tr('hutool_none'))
 
 
-# BimmerConnect Lite's own srm.cfg (installer/make_payload.py SRM_CFG_TEXT; test_hutool_unlock.py compares them)
-SRM_CFG_LITE = ('<SRM-config><BaseSpec><ConnectSinkRetry>3</ConnectSinkRetry></BaseSpec>'
-                '<EnvSpec><EnvSpecEntry><Process>HmiMain3D</Process><Key>LD_PRELOAD</Key>'
-                '<Value>/var/opt/sys/libbimmerconnectlite_guard.so</Value></EnvSpecEntry></EnvSpec>'
-                '</SRM-config>\n')
-SRM_CFG_EMPTY = '<SRM-config><BaseSpec><ConnectSinkRetry>3</ConnectSinkRetry></BaseSpec></SRM-config>'
-
-
 def _tags(text):
     """An srm.cfg text without the white space between its tags."""
     return re.sub(r'>\s+<', '><', text).strip()
 
 
 def hutool_plan(state):
-    """[(path, None to delete | bytes to write)] that takes HU Tool's unlock off the head unit, srm.cfg first (it must
-    never name a libsrm.so that is gone), or an InstallError. srm.cfg with HU Tool's entry alone is deleted; with
-    BimmerConnect Lite's own entry next to it, it is written again as Lite's alone; anything else stops everything."""
+    """[path to delete] that takes HU Tool's unlock off the head unit, srm.cfg first (it must never name a libsrm.so that
+    is gone), or an InstallError. srm.cfg and srm.cfg.off go only when they are exactly HU Tool's entry; anything else
+    in them stops everything (BimmerConnect Lite writes no srm.cfg of its own)."""
     steps = []
-    if state['active']:
-        text = _tags(state['cfg'].decode('utf-8', 'replace'))
-        rest = text.replace(HUTOOL_TOOLSPEC, '', 1)
-        if HUTOOL_TOOLSPEC not in text:
-            raise InstallError(tr('hutool_unknown'))
-        if rest == SRM_CFG_EMPTY:
-            steps.append((SRM_CFG, None))
-        elif rest == _tags(SRM_CFG_LITE):
-            steps.append((SRM_CFG, SRM_CFG_LITE.encode('ascii')))
-        else:
-            raise InstallError(tr('hutool_unknown'))
-    if state['switched_off']:
-        if _tags(state['off'].decode('utf-8', 'replace')) != HUTOOL_CFG:
-            raise InstallError(tr('hutool_unknown'))
-        steps.append((HUTOOL_CFG_OFF, None))
+    for key, path in (('active', SRM_CFG), ('switched_off', HUTOOL_CFG_OFF)):
+        if state[key]:
+            if _tags(state['cfg' if key == 'active' else 'off'].decode('utf-8', 'replace')) != HUTOOL_CFG:
+                raise InstallError(tr('hutool_unknown'))
+            steps.append(path)
     for path in (HUTOOL_LIB, HUTOOL_EMPTY):
         if path in state['files']:
-            steps.append((path, None))
+            steps.append(path)
     return steps
 
 
@@ -965,38 +920,24 @@ def hutool_prepare(nbt, log, root=''):
     if not state['found']:
         return None
     plan = hutool_plan(state)
-    keeps = any(data is not None for _, data in plan)
     port = getattr(nbt, 'port', 22)
     ssh22 = port == 22 or port_open(getattr(nbt, 'host', DEFAULT_HOST), 22)
-    question = tr('hutool_ask') % (', '.join(path for path, data in plan if data is None) or '-',
-                                   tr('hutool_keeps_lite') if keeps else '',
-                                   tr('hutool_port22') if ssh22 else tr('hutool_no_ssh'))
+    question = tr('hutool_ask') % (', '.join(plan), tr('hutool_port22') if ssh22 else tr('hutool_no_ssh'))
     return plan, question
 
 
 def hutool_apply(nbt, log, root, plan):
-    """Carry out a plan of hutool_plan, in its order; stops at the first step the head unit did not take."""
-    if nbt.dry_run:
-        for path, data in plan:
-            log('  dry run, not %s: %s' % ('removed' if data is None else 'written', path))
-        return
-    lite = None
-    for path, data in plan:
-        target = root + path
-        if data is None:
-            nbt.run("rm -f '%s'" % target)
-            if nbt.run("test -e '%s'" % target, check=False)[0] == 0:
-                raise InstallError('Could not remove %s; the files after it were left as they are.' % path)
-            log('  removed ' + path)
-        else:
-            nbt.put(data, target, '644')
-            lite = data
-            log('  written again without HU Tool\'s entry: ' + path)
-        if path == SRM_CFG:
-            cfg = _read(nbt, target)
-            if (cfg is not None and hutool_named(cfg)) or (lite is not None and cfg != lite):
-                raise InstallError('srm.cfg did not change as it should; libsrm.so and empty.so were left as they are.')
-    log(tr('hutool_removed'))
+    """Delete the files of a plan of hutool_plan, in its order; stops at the first one the head unit did not take."""
+    for path in plan:
+        if nbt.dry_run:
+            log('  dry run, not removed: ' + path)
+            continue
+        nbt.run("rm -f '%s'" % (root + path))
+        if nbt.run("test -e '%s'" % (root + path), check=False)[0] == 0:
+            raise InstallError('Could not remove %s; the files after it were left as they are.' % path)
+        log('  removed ' + path)
+    if not nbt.dry_run:
+        log(tr('hutool_removed'))
 
 
 def hutool_remove(nbt, log, root='', confirm=None):
@@ -1082,68 +1023,47 @@ def install_plugin_folder(nbt, log, root, entries, force):
     log('  %s: the loader and the manifest swapped in' % PLUGIN_DIR)
 
 
-def install_srm(nbt, log, root, entries, force):
-    """Bootstrap the global SRM files (guard and srm.cfg) before the guard can run the service next boot."""
-    if not entries:
-        raise InstallError(tr('srm_none'))
-    log('SRM support:')
-    write_files(nbt, log, entries, force)
-    log(tr('srm_done'))
-
-
 def queue_request(nbt, log, root, text):
     base = root + UPDATE_DIR
     nbt.run("mkdir -p '%s'" % base)
     nbt.put(text.encode('ascii'), base + '/request', '644')
 
 
-def install(nbt, log, root='', force=False, slot=None, srm=False):
+def install(nbt, log, root='', force=False, slot=None):
     nbt.root = root
     manifest = load_manifest()
     if manifest.get('layout') != 'slots':
         raise InstallError(tr('old_payload'))
-    if srm and not any(e['target'] in SRM_FILES for e in manifest['files']):
-        raise InstallError(tr('srm_none'))
     log('Package %s, %d files' % (manifest.get('version', '?'), len(manifest['files'])))
     preflight(nbt, log, root)
-    if srm and nbt.run("test -d '%s'" % (root + SRM_DIR), check=False)[0] != 0:
-        raise InstallError('SRM directory %s not found on the head unit.' % (root + SRM_DIR))
-    if srm and hutool_state(nbt, root)['active']:
-        log(tr('hutool_srm_warning'))
     nbt.run("chmod 700 '%s'" % (root + RT_DIR))
     request_slot = 'auto' if slot in (None, '', 'auto') else slot
     if request_slot not in ('a', 'b', 'auto'):
         raise InstallError('Install needs slot A, B or auto.')
     log('Slot: ' + (tr('slot_auto') if request_slot == 'auto' else request_slot.upper()))
-    # stage the complete package under UPDATE_DIR; the guard (SRM) or loader (normal) applies it before the
+    # stage the complete package under UPDATE_DIR; the loader applies it before the
     # next start's plugin load. The request is written last; 'auto' is resolved there.
     base = root + UPDATE_DIR
     nbt.run("rm -r '%s'" % base, check=False)
     nbt.run("mkdir -p '%s'" % base)
-    staged = staged_entries(manifest, request_slot, srm)
+    staged = staged_entries(manifest, request_slot)
     for directory in sorted({posixpath.dirname(posixpath.join(base, rel)) for rel, _, _ in staged}):
         nbt.run("mkdir -p '%s'" % directory)
     entries = [{'path': base + '/' + rel, 'mode': mode, 'data': data} for rel, mode, data in staged]
     write_files(nbt, log, entries, True)
     # bootstrap the files that have to exist before the service can run at the next boot
-    bootstrap = bootstrap_entries(manifest, srm)
+    bootstrap = bootstrap_entries(manifest)
     boot_entries = [dict({'path': root + target_path, 'mode': mode, 'data': data})
                     for target_path, mode, data in bootstrap]
-    if srm:
-        install_srm(nbt, log, root, boot_entries, force)
-    else:
-        install_plugin_folder(nbt, log, root, boot_entries, force)
+    install_plugin_folder(nbt, log, root, boot_entries, force)
     nbt.put(('install %s\n' % request_slot).encode('ascii'), base + '/request', '644')
     log(tr('slot_staged_auto') if request_slot == 'auto' else tr('slot_staged') % request_slot.upper())
     log(tr('done_install'))
 
 
 def reads_requests(nbt, root=''):
-    """The package on the head unit applies a queued request at its next start: the SRM guard is there, or the loader
-    is one with the boot service (it names UPDATE_DIR; the loaders before it do not). The loader is read and looked
+    """The package on the head unit applies a queued request at its next start: its loader is one with the boot service (it names UPDATE_DIR; the loaders before it do not). The loader is read and looked
     through here: the head unit's own tools are not the same everywhere (the emulator's image has no grep)."""
-    if nbt.run("test -f '%s'" % (root + SRM_GUARD), check=False)[0] == 0:
-        return True
     code, data, _ = nbt.run("cat '%s/libBimmerConnectLite.so'" % (root + PLUGIN_DIR), check=False)
     return code == 0 and posixpath.basename(UPDATE_DIR).encode('ascii') in data
 
@@ -1203,7 +1123,7 @@ def save_logs(nbt, log, target_zip, root=''):
         if nbt.run("test -d '%s'" % directory, check=False)[0] == 0:
             sources += [directory + '/' + name for name in listing(nbt, directory)]
     sources += ['/fs/ram3/bcl-plugin.log', '/fs/ram3/bcl-boot.log', '/fs/ram3/bcl-state', '/fs/ram3/nbt-cluster.log',
-                NATIVE_DIR + '/native.log', '/fs/ram3/nbt-keygen.log', SLOT_INFO, SRM_MARK, SRM_LOG, root + SRM_CFG, root + SLOT_FILE, root + RT_DIR + '/slot-a/version',
+                NATIVE_DIR + '/native.log', '/fs/ram3/nbt-keygen.log', SLOT_INFO, root + SRM_CFG, root + SLOT_FILE, root + RT_DIR + '/slot-a/version',
                 root + RT_DIR + '/slot-b/version', root + UPDATE_DIR + '/request', root + UPDATE_DIR + '/slot/version', root + RT_DIR + '/vid.dpi', '/fs/ram3/nbt-reboot.log']
     # this boot's session logs as they are now, from RAM (2026-12-13): logs/ has only the copy boot.sh makes when the
     # state changes (<kind>-last.log: not the end of a session still running, and of two sessions only the last), and
@@ -1432,13 +1352,13 @@ def run_cli(args):
                 data = build_swip_update(manifest, action='uninstall')
                 label = 'uninstall'
             else:
-                data = build_swip_update(manifest, usb_slot, srm=args.srm)
-                label = 'slot %s, %s' % (usb_slot.upper(), 'with SRM' if args.srm else 'without SRM')
+                data = build_swip_update(manifest, usb_slot)
+                label = 'slot %s' % usb_slot.upper()
             print('DRY RUN: would write %s (%d bytes, SHA-256 %s, %s) to %s' % (
                 USB_BIN,
                 len(data), hashlib.sha256(data).hexdigest()[:16], label, args.drive))
             return
-        write_usb_update(args.drive, manifest, usb_slot, srm=args.srm, action=action,
+        write_usb_update(args.drive, manifest, usb_slot, action=action,
                          format_first=args.format)
         return
     if args.dry_run and args.cli == 'reboot':
@@ -1461,7 +1381,7 @@ def run_cli(args):
             save_logs(nbt, print, args.output or 'BimmerConnectLite-logs-%s.zip' % time.strftime('%Y%m%d-%H%M%S'),
                       args.root)
         elif args.cli == 'install':
-            install(nbt, print, args.root, force=args.force, slot=args.slot, srm=args.srm)
+            install(nbt, print, args.root, force=args.force, slot=args.slot)
         elif args.cli == 'reboot':
             reboot(nbt, print, host=args.host)
         elif args.cli == 'hutool-check':
@@ -1520,9 +1440,6 @@ def run_gui(args):
     fields['format'] = tk.BooleanVar(value=bool(getattr(args, 'format', False)))
     chk_format = ttk.Checkbutton(frame, text=tr('usb_format'), variable=fields['format'])
     chk_format.grid(row=8, column=0, columnspan=4, sticky='w', pady=2)
-    fields['srm'] = tk.BooleanVar(value=bool(args.srm))
-    srm_check = ttk.Checkbutton(frame, text=tr('srm'), variable=fields['srm'])
-    srm_check.grid(row=9, column=0, columnspan=4, sticky='w', pady=2)
     buttons = ttk.Frame(frame)
     buttons.grid(row=10, column=0, columnspan=4, sticky='w', pady=10)
     output = scrolledtext.ScrolledText(frame, height=16, state='disabled', font=('Courier', 9))
@@ -1560,7 +1477,7 @@ def run_gui(args):
         slot_combo.configure(values=choices)
         for widget in ssh_entries:
             widget.configure(state='disabled' if usb or working else 'normal')
-        for widget, normal in ((method_combo, 'readonly'), (slot_combo, 'readonly'), (srm_check, 'normal')):
+        for widget, normal in ((method_combo, 'readonly'), (slot_combo, 'readonly')):
             widget.configure(state='disabled' if working else normal)
         for widget in (usb_combo, browse_btn, refresh_btn, chk_format):
             widget.configure(state='disabled' if working or not usb else 'normal')
@@ -1596,7 +1513,6 @@ def run_gui(args):
         method = current_method()
         if action in ('install', 'uninstall') and method == 'usb':
             slot = None
-            srm = bool(fields['srm'].get())
             if action == 'install':
                 slot = {'A': 'a', 'B': 'b'}.get(fields['slot'].get(), 'auto')
             target = fields['usb_target'].get().strip()
@@ -1614,7 +1530,7 @@ def run_gui(args):
             def work_usb():
                 try:
                     manifest = load_manifest()
-                    write_usb_update(target, manifest, slot, srm=srm, action=action, log=log,
+                    write_usb_update(target, manifest, slot, action=action, log=log,
                                      format_first=do_format)
                 except InstallError as exc:
                     log('%s: %s' % (tr('error'), exc))
@@ -1637,7 +1553,6 @@ def run_gui(args):
             return
         host, user, password = fields['host'].get().strip(), fields['user'].get().strip(), fields['password'].get()
         slot = {'A': 'a', 'B': 'b'}.get(fields['slot'].get())
-        srm = bool(fields['srm'].get())
         working = True
         apply_method()
         log('--- ' + time.strftime('%H:%M:%S') + ' ' + tr('busy'))
@@ -1649,7 +1564,7 @@ def run_gui(args):
                 if action == 'logs':
                     save_logs(nbt, log, extra, args.root)
                 elif action == 'install':
-                    install(nbt, log, args.root, slot=slot, srm=srm)
+                    install(nbt, log, args.root, slot=slot)
                 elif action == 'hutool':
                     hutool_check(nbt, log, args.root)
                 elif action == 'hutool_ask':
@@ -1763,8 +1678,6 @@ def main():
                         help='install method: ssh (head unit, default) or usb (write a SWIP update to --drive)')
     parser.add_argument('--slot', type=str.lower, choices=['a', 'b', 'auto'],
                         help='install: slot A, B or auto (the one not in use/default)')
-    parser.add_argument('--srm', action='store_true',
-                        help='install: also write the SRM support (/var/opt/sys/libbimmerconnectlite_guard.so, srm.cfg; hook is in the slot)')
     parser.add_argument('--drive',
                         help='USB method: target drive root (E:) or folder to receive the generated update file')
     parser.add_argument('--format', action='store_true',

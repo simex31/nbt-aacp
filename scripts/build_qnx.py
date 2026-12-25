@@ -494,14 +494,6 @@ def compile_all(b, work, out, hmi_libs):
     b.must(loader_command(b.qcc, o("libBimmerConnectLite.so")), w / "src/idrive")
     check_loader(out / "libBimmerConnectLite.so")
 
-    b.section("SRM update: libbimmerconnectlite_guard.so (tiny LD_PRELOAD guard) and libbimmerconnectlite_hook.so")
-    # SRM's EnvSpec preloads the tiny guard into HmiMain3D; the guard checks the slot, marks it unproven and
-    # dlopens the slot hook (src/srm)
-    b.must([b.qcc, "-V4.4.2,gcc_ntox86", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC",
-            "aa_guard.c", "-o", o("libbimmerconnectlite_guard.so")], w / "src/srm")
-    b.must([b.qcc, "-V4.4.2,gcc_ntox86", "-O2", "-Wall", "-Wextra", "-shared", "-fPIC",
-            "aa_hook.c", "-o", o("libbimmerconnectlite_hook.so")], w / "src/srm")
-
     b.section("nbt_reset (Reboot: UDS 11 01 to the head unit's own diagnostic server)")
     b.must(b.cc("-O2", "-Wall", "-Wextra", "nbt_reset.c", "-lsocket", "-o", o("nbt_reset")), w / "src/idrive/reboot")
 

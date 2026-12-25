@@ -84,32 +84,21 @@ for name, call in (('uninstall', lambda u: m.uninstall(u, lambda t: None)),
         check(True, '%s: every command passed the check (%d sent)' % (name, len(unit.sent)))
     except m.InstallError as exc:
         check(False, '%s: %s' % (name, exc))
-unit = StandIn()
-m.uninstall(unit, lambda text: None)
-check(unit.files.get(m.UPDATE_DIR + '/request') == b'uninstall\n',
-      'uninstall: queues the uninstall request')
 
 
-class NoGuard(StandIn):
-    """A head unit without the SRM guard, its loader as given: one from before the boot service does not name the
-    update folder."""
+class WithLoader(StandIn):
+    """A head unit with its loader as given: one from before the boot service does not name the update folder."""
 
     def __init__(self, loader):
         StandIn.__init__(self)
         self.files[m.PLUGIN_DIR + '/libBimmerConnectLite.so'] = loader
 
-    def execute(self, command, stdin, timeout, check):
-        if command.startswith('test -f') and m.SRM_GUARD in command:
-            self.sent.append(command)
-            return 1, b'', b''
-        return StandIn.execute(self, command, stdin, timeout, check)
 
-
-unit = NoGuard(b'\x7fELF\0\0 /var/opt/hmi/data/rw/BimmerConnectLiteUpdate/request \0')
+unit = WithLoader(b'\x7fELF\0\0 /var/opt/hmi/data/rw/BimmerConnectLiteUpdate/request \0')
 m.uninstall(unit, lambda text: None)
 check(unit.files.get(m.UPDATE_DIR + '/request') == b'uninstall\n' and not any(c.startswith('rm -r') for c in unit.sent),
       'uninstall with a loader that has the boot service: queued, nothing removed here')
-unit = NoGuard(b'\x7fELF\0\0 /var/opt/hmi/data/rw/BimmerConnectLiteRT/slot \0')
+unit = WithLoader(b'\x7fELF\0\0 /var/opt/hmi/data/rw/BimmerConnectLiteRT/slot \0')
 try:
     m.uninstall(unit, lambda text: None)
     check(True, 'uninstall of an old package: every command passed the check (%d sent)' % len(unit.sent))
@@ -119,48 +108,32 @@ check(m.UPDATE_DIR + '/request' not in unit.files, 'uninstall of an old package:
 check(all(("rm -r '%s'" % d) in unit.sent for d in (m.PLUGIN_DIR, m.RT_DIR)),
       'uninstall of an old package: the plugin folder and the settings folder are removed now')
 
-# --- optional SRM support: bootstrap + staging only with srm=True
-unit = StandIn()
-try:
-    m.install(unit, lambda text: None, srm=True)
-    check(True, 'install srm: every command passed the check (%d sent)' % len(unit.sent))
-except m.InstallError as exc:
-    check(False, 'install srm: %s' % exc)
-for path in (m.SRM_CFG, m.SRM_GUARD):
-    check(path in unit.files, 'install srm: bootstrap written %s' % path)
-    check(m.UPDATE_DIR + '/sys/' + path.rsplit('/', 1)[1] in unit.files,
-          'install srm: staged %s' % path.rsplit('/', 1)[1])
-check(m.UPDATE_DIR + '/slot/libbimmerconnectlite_hook.so' in unit.files, 'install srm: slot hook staged')
+# --- no SRM install (2026-12-25): nothing is written to /var/opt/sys
 unit = StandIn()
 m.install(unit, lambda text: None)
-check(not any(c.startswith("cat > '%s" % m.SRM_DIR) for c in unit.sent),
-      'install without srm: no global SRM file written')
-check(m.UPDATE_DIR + '/slot/libbimmerconnectlite_hook.so' in unit.files,
-      'install without srm: slot hook still staged in slot')
+check(not any(m.SRM_DIR in c and not m.reads_only(c) for c in unit.sent),
+      'install: nothing written or removed in /var/opt/sys')
+check(not any(k.startswith(m.SRM_DIR) or '/sys/' in k[len(m.UPDATE_DIR):] for k in unit.files if k.startswith(
+      (m.SRM_DIR, m.UPDATE_DIR))), 'install: no SRM file staged or written')
 
-# --- USB payload generation: staged tree, bootstrap, request last, SRM only with SRM
+# --- USB payload generation: staged tree, loader bootstrap, request last, nothing for /var/opt/sys
 manifest = m.load_manifest()
-for slot, srm in (('a', False), ('b', True)):
-    data = m.build_swip_update(manifest, slot, srm)
+for slot in ('a', 'b'):
+    data = m.build_swip_update(manifest, slot)
     with tarfile.open(fileobj=io.BytesIO(data)) as tar:
         members = tar.getmembers()
         names = [member.name for member in members]
         request = tar.extractfile(members[-1]).read()
     stage_prefix = '/opt/hmi/data/rw/BimmerConnectLiteUpdate/'
     check(members[-1].name.endswith(stage_prefix + 'request') and request == ('install %s\n' % slot).encode(),
-          'USB %s/%s: request last = install %s' % (slot, srm, slot))
+          'USB %s: request last = install %s' % (slot, slot))
     check(any(name.endswith(stage_prefix + 'slot/libBimmerConnectLiteMain.so') for name in names),
-          'USB %s/%s: slot files staged' % (slot, srm))
-    check(any(name.endswith(stage_prefix + 'slot/libbimmerconnectlite_hook.so') for name in names),
-          'USB %s/%s: slot hook staged' % (slot, srm))
-    sys_files = [name for name in names if '/opt/sys/' in name]
-    staged_sys = [name for name in names if stage_prefix + 'sys/' in name]
-    check(bool(staged_sys) == srm, 'USB %s/%s: staged SRM files only with SRM' % (slot, srm))
-    direct_sys = [name for name in names if '/opt/sys/' in name and stage_prefix not in name]
-    check(bool(direct_sys) == srm, 'USB %s/%s: SRM bootstrap only with SRM' % (slot, srm))
+          'USB %s: slot files staged' % slot)
+    check(not any('/opt/sys/' in name or stage_prefix + 'sys/' in name for name in names),
+          'USB %s: nothing for /var/opt/sys' % slot)
     direct_loader = [name for name in names if '/Plugins/BimmerConnectLite/' in name and stage_prefix not in name]
-    check(bool(direct_loader) == (not srm), 'USB %s/%s: loader bootstrap only without SRM' % (slot, srm))
-data = m.build_swip_update(manifest, 'auto', False)
+    check(bool(direct_loader), 'USB %s: loader bootstrap' % slot)
+data = m.build_swip_update(manifest, 'auto')
 with tarfile.open(fileobj=io.BytesIO(data)) as tar:
     members = tar.getmembers()
     request = tar.extractfile(members[-1]).read()
@@ -177,10 +150,10 @@ with tarfile.open(fileobj=io.BytesIO(data)) as tar:
 check(len(members) == 3 and members[-1].name.endswith('/BimmerConnectLiteUpdate/request') and request == b'uninstall\n',
       'USB uninstall: one request file')
 usb_dir = tempfile.mkdtemp()
-for action, slot, srm in (('install', None, False), ('install', 'b', True), ('uninstall', None, False)):
-    written = m.write_usb_update(usb_dir, manifest, slot=slot, srm=srm, action=action, log=lambda text: None)
+for action, slot in (('install', None), ('install', 'b'), ('uninstall', None)):
+    written = m.write_usb_update(usb_dir, manifest, slot=slot, action=action, log=lambda text: None)
     check(written.is_file() and written.name == 'UPD12345.BIN',
-          'write_usb_update (%s, slot=%s, srm=%s) writes UPD12345.BIN' % (action, slot, srm))
+          'write_usb_update (%s, slot=%s) writes UPD12345.BIN' % (action, slot))
 
 # --- the dry run sends only what reads
 unit = StandIn(dry_run=True)
@@ -199,6 +172,7 @@ for command in ["rm -rf '%s/.'" % S, "rm -rf '%s/..'" % S, "rm -rf '%s/../..'" %
                 "touch '/var/opt/hmi/data/rw/BimmerConnectLiteRTx'", "chmod 777 /", "mkdir -p '%s/../x'" % m.RT_DIR,
                 "rm -rf '%s'" % m.SRM_DIR, "rm -f '%s/other'" % m.SRM_DIR,
                 "cat > '%s/other.tmp'" % m.SRM_DIR, "rm -f '%s/bcl-slotx'" % '/fs/ram3',
+                "rm -f '/var/opt/sys/libbimmerconnectlite_guard.so'", "rm -f '/fs/ram3/bcl-srm'",
                 "rm -rf '%sx'" % m.UPDATE_DIR]:
     problem = m.refused(command)
     check(problem is not None, 'refused %-60s %s' % (command, problem))
@@ -216,9 +190,7 @@ for command in ["rm -rf '%s/old'" % S, "rm -f '%s/unproven'" % m.SLOT_LINK, "rm 
                 "test -f '%s/vid.dpi' || echo 100 > '%s/vid.dpi'" % (m.RT_DIR, m.RT_DIR),
                 "cksum '%s/boot.sh' 2>/dev/null" % S, "cd '%s' && rm -f 'a' && rm -f 'b'" % m.RT_DIR,
                 'uname -a; pidin 2>&1 | grep -e native_service', "cat '%s/logs/a$(b)`c`'" % m.RT_DIR,
-                "rm -f '%s'" % m.SRM_CFG, "cat > '%s.tmp'" % m.SRM_GUARD,
-                "chmod 644 '%s.tmp' && mv '%s.tmp' '%s'" % ((m.SRM_GUARD,) * 3),
-                "rm -f '%s' '%s'" % (m.SRM_MARK, m.SRM_LOG),
+                "rm -f '%s'" % m.SRM_CFG, "rm -f '%s'" % m.HUTOOL_LIB,
                 "rm -r '%s'" % m.UPDATE_DIR, "mkdir -p '%s/slot'" % m.UPDATE_DIR,
                 "cat > '%s/request'" % m.UPDATE_DIR]:
     check(m.refused(command) is None, 'allowed %s' % command)

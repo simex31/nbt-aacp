@@ -351,3 +351,15 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   HU Tool's. The command check allows these three HU Tool paths, nothing else in /var/opt/sys. Tests in
   installer/test_hutool_unlock.py (Lite's guard in srm.cfg, Lite's srm.cfg over HU Tool's, srm.cfg.off, unknown
   entries, port 31 with and without port 22, a stuck rm, the dry run).
+- No SRM install any more (Boris: this is lite, no workarounds): BimmerConnect Lite installs only as a normal plugin,
+  with REMOTE_HMI and TERMINAL_UI coded. Gone: the SRM guard (src/srm/aa_guard.c) and the slot hook (aa_hook.c) that
+  patched HmiMain3D in memory to run without that coding, the plugin's direct attach (src/idrive/srm_direct.hpp),
+  their offline resolver test, the installer's Install with SRM checkbox and --srm, the payload's guard, hook and
+  srm.cfg, the build of the two libraries, build_all's --hook and the emulator's preload, docs/SRM.md; the loader and
+  About no longer look for /fs/ram3/bcl-srm. About 2,900 lines less. Every safety net stays, as all of them are in the
+  loader's coded path too: the stick and disabled file, the unproven mark and the fallback slot, the 2-minute proof,
+  the boot service's install, update and uninstall, the refusal next to valinet's build (it still recognises valinet's
+  guard and srm.cfg, read only). The boot service and the installer no longer write or delete anything in /var/opt/sys (only the HU Tool removal, after its yes): before, an uninstall deleted srm.cfg whatever it held, which would have removed HU Tool's SSH unlock.
+  No cleanup of an earlier Lite SRM install: no Lite build was known to run on a car yet. The HU Tool removal now deletes
+  srm.cfg only when it is exactly HU Tool's entry (no Lite line to keep), and the warning before an SRM install is
+  gone with the SRM install.

@@ -25,31 +25,29 @@ Unlocking SSH changes the head unit's configuration. Like everything here, you d
    - macOS: `BimmerConnectLite-Installer.app`; the first time open it with right-click → Open (the app is not signed).
 3. Choose **Method** **SSH (head unit)** or **USB stick**.
    - SSH: enter the IP address and password, optionally choose a slot, click **Install / Update**.
-   - USB: choose the slot (the one not in use by default, or A/B), select the USB drive or folder (or browse to it), optionally tick **Install with SRM**
-     and/or **Format the drive as FAT32 first**, click **Write USB update** (writes `UPD12345.BIN`), then plug the stick into the car and
+   - USB: choose the slot (the one not in use by default, or A/B), select the USB drive or folder (or browse to it), optionally tick
+     **Format the drive as FAT32 first**, click **Write USB update** (writes `UPD12345.BIN`), then plug the stick into the car and
      start **Settings > Software update** in iDrive. **Uninstall** in USB mode writes an uninstall-only `UPD12345.BIN` to the same target.
    - In iDrive, **Settings > System > Uninstall** asks for confirmation and queues the same uninstall request before
      rebooting the head unit (removed on the next start).
-   Tick **Install with SRM** when the head unit does not have `REMOTE_HMI` / `TERMINAL_UI` coded; the installer then
-   also writes `/var/opt/sys/srm.cfg` and `libbimmerconnectlite_guard.so` so SRM preloads the guard into `HmiMain3D` before
-   iDrive starts. The hook is part of the slot (`slot-<a|b>/libbimmerconnectlite_hook.so`).
+   The head unit needs `REMOTE_HMI` and `TERMINAL_UI` coded: BimmerConnect Lite has no SRM install that works around
+   them (valinet's nbt-aacp has one).
 4. Restart iDrive — click **Reboot head unit** or hold the power button for about 30 s.
 5. Plug in the phone: it comes up by itself at the first connection after the car starts; later hold BACK.
 
 **Update:** run the installer of the new release the same way; settings are kept. The installer stages the update
 and the boot service applies it before the plugin loads on the next start. **Uninstall** (SSH or USB) queues the same
-uninstall request; the next start removes the two installed folders, the SRM guard/`srm.cfg` (if present) and any
-legacy global hook. **Save diagnostic logs** downloads the logs as a zip, e.g. for a bug report.
+uninstall request; the next start removes the installed folders; `/var/opt/sys` (and an `srm.cfg` of another tool there)
+is left as it is. **Save diagnostic logs** downloads the logs as a zip, e.g. for a bug report.
 
 **HU Tool's USB SSH unlock:** **Check HU Tool unlock** (`--cli hutool-check`) shows whether the head unit still has
 the start-up entry that HU Tool's NBT-SSH stick (UPD12345.bin) put into `/var/opt/sys`: `srm.cfg`, `libsrm.so` and
 `empty.so`, which turn the firewall off and start SSH on port 31 at every start. Install and update show it
-too. Installing with SRM replaces that `srm.cfg` with BimmerConnect Lite's, so the unlock no longer starts afterwards.
-**Remove HU Tool unlock** (`--cli hutool-remove`) takes it off after a yes: it deletes HU Tool's `srm.cfg` (or, when
-BimmerConnect Lite's own SRM entry is in it too, writes it again with Lite's entry alone), then `libsrm.so` and
-`empty.so` (and kdrcoding's `srm.cfg.off`). SSH on port 31 ends with the next start. The question says whether SSH on
+too.
+**Remove HU Tool unlock** (`--cli hutool-remove`) takes it off after a yes: it deletes HU Tool's `srm.cfg`, then
+`libsrm.so` and `empty.so` (and kdrcoding's `srm.cfg.off`). SSH on port 31 ends with the next start. The question says whether SSH on
 port 22 answers; if it does not, the head unit has no SSH after that start, and only HU Tool's stick brings it back. An
-`srm.cfg` with anything else in it is left as it is, and nothing is changed.
+`srm.cfg` that is not exactly HU Tool's entry is left as it is, and nothing is changed.
 
 ## Slots and the USB stick
 
@@ -77,9 +75,8 @@ out and restart: everything is as before. Not tried in the car yet: whether the 
 
 | Folder | Content |
 |---|---|
-| `/var/opt/hmi/data/rw/BimmerConnectLiteRT/` | Settings files, CarPlay pairing (`carplay/`), `logs/`, `snapshots/`, the slot file `slot`, and the two slots `slot-a/` and `slot-b/`: each a complete version (the iDrive plugin and its pages, its `libbimmerconnectlite_hook.so`, `boot.sh`, the programs, the certificates) |
+| `/var/opt/hmi/data/rw/BimmerConnectLiteRT/` | Settings files, CarPlay pairing (`carplay/`), `logs/`, `snapshots/`, the slot file `slot`, and the two slots `slot-a/` and `slot-b/`: each a complete version (the iDrive plugin and its pages, `boot.sh`, the programs, the certificates) |
 | `/var/opt/hmi/data/rw/Plugins/BimmerConnectLite/` | The small loader iDrive loads, which loads the plugin of a slot, and its manifest |
-| `/var/opt/sys/` (only with **Install with SRM**) | `srm.cfg`, `libbimmerconnectlite_guard.so`: SRM's config and global preload guard; the matching hook is in the slot |
 | `/var/opt/hmi/data/rw/BimmerConnectLiteUpdate/` | transient staged package + request applied by the boot service on the next start, then removed |
 
 Every SSH file is written as `.tmp` first, read back, compared byte by byte and only then renamed. Installs are
@@ -97,8 +94,8 @@ library loaded until then (it only passes the car's audio through while no CarPl
 ```
 pip3 install "paramiko>=3.4,<4"
 python3 bimmerconnectlite_installer.py
-python3 bimmerconnectlite_installer.py --cli install [--srm] [--slot a|b]
-python3 bimmerconnectlite_installer.py --cli install --method usb --drive E:\ --slot a [--srm] [--format]
+python3 bimmerconnectlite_installer.py --cli install [--slot a|b]
+python3 bimmerconnectlite_installer.py --cli install --method usb --drive E:\ --slot a [--format]
 python3 bimmerconnectlite_installer.py --cli uninstall --method usb --drive E: [--format]
 ```
 

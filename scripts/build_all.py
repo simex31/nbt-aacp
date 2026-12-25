@@ -65,7 +65,7 @@ PROGRAMS = {"oneplus_native": "slot", "native_service": "slot",
             "libBimmerConnectLite.so": "plugin", "libBimmerConnectLiteMain.so": "slot", "nbt_reset": "slot", "nbt_key": "test",
             "nbt_a2i_beep": "test", "nbt_decoder": "slot",
             "nbt_carplay": "slot", "libnbt_a2i_shim.so": "slot",
-            "nbt_keygen": "slot", "libbimmerconnectlite_hook.so": "slot", "libbimmerconnectlite_guard.so": "srm"}
+            "nbt_keygen": "slot"}
 
 
 def git(*args, cwd=None):
@@ -208,9 +208,6 @@ def main():
     parser.add_argument("--headless", action="store_true",
                         help="--emulator: no window; the web page (port 8000) shows and drives it; "
                              "python scripts/emulator.py --stop ends it")
-    parser.add_argument("--hook", action="store_true",
-                        help="--emulator: libbimmerconnectlite_guard.so (src/srm) preloaded into HmiMain3D, as the car's srm does "
-                             "it: the plugin without REMOTE_HMI (with --coding REMOTE_HMI=nicht_aktiv ...)")
     parser.add_argument("--phone", choices=emulator.PHONES,
                         help="--emulator: the phone session it plays (default carplay; none = no phone connected)")
     args = parser.parse_args()
@@ -220,8 +217,8 @@ def main():
         raise SystemExit("the private files folder is called local now (it was .local): ren .local local")
     if not local_setup.checklist():
         raise SystemExit("missing files in local (above): nothing built")
-    if (args.coding or args.chairplay or args.headless or args.hook) and not args.emulator:
-        raise SystemExit("--coding, --chairplay, --headless, --hook: only with --emulator")
+    if (args.coding or args.chairplay or args.headless) and not args.emulator:
+        raise SystemExit("--coding, --chairplay, --headless: only with --emulator")
     if args.emulator:
         local_setup.use_mingit()
         if args.emulator.resolve() == emulator.EMULATOR.resolve():
@@ -242,8 +239,7 @@ def main():
         install_on_car(*car, force=args.force, dry_run=args.dry_run, slot=args.slot)
     if args.emulator:
         emulator.deploy(args.emulator, ROOT / "installer/payload", local_setup.LOCAL / "emulator",
-                        phone=args.phone, coding=args.coding, chairplay_at=args.chairplay, headless=args.headless,
-                        hook=out / "programs/libbimmerconnectlite_hook.so" if args.hook else None)
+                        phone=args.phone, coding=args.coding, chairplay_at=args.chairplay, headless=args.headless)
     print("done in", build_qnx.duration(time.monotonic() - started))
     return 0
 

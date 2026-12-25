@@ -47,7 +47,6 @@
 #define MARK "unproven"
 #define PROVEN "proven"
 #define STICK "disable_bimmerconnectlite.txt"
-#define SRM "/fs/ram3/bcl-srm"
 
 /* as aa_entry_plugin.cpp's PluginAppInfo (20 bytes): the symbol iDrive looks up */
 struct PluginAppInfo {
@@ -120,18 +119,6 @@ static int valid(char slot)
     slotPath(p, slot, MARK);
     return !exists(p);
 }
-/* non-zero when the SRM guard (aa_guard.c) chose a slot this boot */
-static char srmSelected(void)
-{
-    char buf[32];
-    int i, n = readSmall(SRM, buf, sizeof(buf));
-    for (i = 0; i < n; ++i) {
-        if (buf[i] == 'b' || buf[i] == 'B') return 'b';
-        if (buf[i] == 'a' || buf[i] == 'A') return 'a';
-    }
-    return 0;
-}
-
 static void info(char running, char sel)
 {
     char text[48], *p = put(text, "running=");
@@ -144,21 +131,14 @@ static void info(char running, char sel)
 
 static void *create(void *dispatcher, const char *name, const void *parameters, const void *configuration)
 {
-    char path[128], sel, run, srm;
+    char path[128], sel, run;
     void *library;
     int svc;
     svc = aa_service_process();
     if (svc == AA_SVC_UNINSTALLED || svc == AA_SVC_ERROR) { info(0, 0); return 0; }
     if (exists("/fs/usb0/" STICK) || exists("/fs/usb1/" STICK) || exists(RT "disabled")) { info(0, 0); return 0; }
-    srm = srmSelected();
-    if (srm) {
-        /* SRM guard already checked the slot and marked it unproven before loading the hook */
-        sel = selected();
-        run = hasMain(srm) ? srm : 0;
-    } else {
-        sel = selected();
-        run = valid(sel) ? sel : valid(other(sel)) ? other(sel) : 0;
-    }
+    sel = selected();
+    run = valid(sel) ? sel : valid(other(sel)) ? other(sel) : 0;
     info(run, sel);
     if (!run) return 0;
     slotPath(path, run, "");

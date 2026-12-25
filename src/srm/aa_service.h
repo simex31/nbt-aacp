@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Valentin Radu
-/* Boot-time install/update/uninstall service shared by aa_guard.c (SRM) and aa_loader.c (normal).
+/* Boot-time install/update/uninstall service of the loader (aa_loader.c).
  *
  * Installers never touch a slot, the plugin folder or the markers themselves. They put the new files under
- * /var/opt/hmi/data/rw/BimmerConnectLiteUpdate/{slot,plugin,rt,sys}/ and write .../request last:
+ * /var/opt/hmi/data/rw/BimmerConnectLiteUpdate/{slot,plugin,rt}/ and write .../request last:
  *
  *     install a\n      or      install b\n
  *     uninstall\n
  *
  * aa_service_process() applies the request before the plugin is loaded:
  *   install: swaps the whole target slot directory (old version replaced; no old unproven/proven mark survives),
- *            swaps Plugins/BimmerConnectLite, copies shared rt files into BimmerConnectLiteRT, global SRM files into
- *            /var/opt/sys, writes the slot file and removes the update directory. A proven/new slot then goes
- *            through the usual unproven -> 2-minute proof in the loader/guard/plugin.
- *   uninstall: removes srm.cfg first, then the guard/hook, the plugin folder, BimmerConnectLiteRT and the update dir.
+ *            swaps Plugins/BimmerConnectLite, copies shared rt files into BimmerConnectLiteRT, writes the slot file and
+ *            removes the update directory. A proven/new slot then goes through the usual unproven -> 2-minute proof
+ *            in the loader and the plugin.
+ *   uninstall: removes the plugin folder, BimmerConnectLiteRT and the update dir. /var/opt/sys (srm.cfg) is never
+ *            touched: BimmerConnect Lite installs no SRM part (2026-12-25), and srm.cfg may be another tool's.
  * Return: AA_SVC_NONE (no request), AA_SVC_INSTALLED (continue starting the plugin), AA_SVC_UNINSTALLED or
  * AA_SVC_ERROR (do not load the plugin).
  */
@@ -42,9 +43,6 @@
 #ifndef AA_SVC_PLUGINS_PARENT
 #define AA_SVC_PLUGINS_PARENT "/var/opt/hmi/data/rw/Plugins"
 #endif
-#ifndef AA_SVC_SRM
-#define AA_SVC_SRM "/var/opt/sys"
-#endif
 
 /* valinet's nbt-aacp, and this project's wired-only build before the rename, under their names (owner 2026-12-24: the
  * two must not be installed together, they would both start at boot): with any of these on the head unit an install is
@@ -58,12 +56,6 @@
 #ifndef AA_SVC_OTHER_GUARD
 #define AA_SVC_OTHER_GUARD "/var/opt/sys/libnbt_aa_guard.so"
 #endif
-/* srm.cfg as the other build's installer writes it (its make_payload.py), to put back after a refused USB update */
-#define AA_SVC_OTHER_SRM_CFG                                                                                          \
-    "<SRM-config><BaseSpec><ConnectSinkRetry>3</ConnectSinkRetry></BaseSpec>"                                        \
-    "<EnvSpec><EnvSpecEntry><Process>HmiMain3D</Process><Key>LD_PRELOAD</Key>"                                         \
-    "<Value>/var/opt/sys/libnbt_aa_guard.so</Value></EnvSpecEntry></EnvSpec>"                                         \
-    "</SRM-config>\n"
 
 #define AA_SVC_NONE 0
 #define AA_SVC_INSTALLED 1
@@ -249,17 +241,14 @@ static int aa_svc_read_trimmed(const char *path, char *buf, size_t size)
 
 /* Guard against BMW SWIP automatically re-extracting UPD12345.BIN from a USB stick left plugged in:
  *  - If target_slot (or either slot for `auto`) already has `unproven` for the exact same staged `version`,
- *    refuse to overwrite it so the unproven guard stays intact instead of looping the stability check forever.
- *  - For `install auto`, if the selected slot is already valid with the exact same `version` (and we are not
- *    upgrading from non-SRM to SRM), skip redundant re-installation into the other slot.
+ *    refuse to overwrite it so the unproven mark stays intact instead of looping the stability check forever.
+ *  - For `install auto`, if the selected slot is already valid with the exact same `version`, skip redundant
+ *    re-installation into the other slot.
  * Returns 1 if the staged update should be discarded without installing. */
 static int aa_svc_skip_redundant_install(char target_slot, int is_auto)
 {
     char staged_ver[128], slot_ver[128], path[512];
-    int srm_upgrade;
     if (!aa_svc_read_trimmed(AA_SVC_DIR "/slot/version", staged_ver, sizeof(staged_ver))) return 0;
-    srm_upgrade = aa_svc_exists(AA_SVC_DIR "/sys/srm.cfg") && !aa_svc_exists(AA_SVC_SRM "/srm.cfg");
-    if (srm_upgrade) return 0;
 
     /* Never wipe an unproven mark for the exact same failing version. */
     {
@@ -292,7 +281,7 @@ static int aa_svc_skip_redundant_install(char target_slot, int is_auto)
     return 0;
 }
 
-/* the slot the loader/guard would not start now: the other of the valid selected/fallback slot */
+/* the slot the loader would not start now: the other of the valid selected/fallback slot */
 static char aa_svc_auto_slot(void)
 {
     char sel = aa_svc_selected_slot(), other, run = 0;
@@ -322,59 +311,18 @@ static int aa_svc_write_text(const char *path, const char *text)
     return 0;
 }
 
-/* whether text holds word: a search of our own, as the loader (aa_loader.c, -nostdlib) may only use the few libc
- * functions in scripts/build_qnx.py's LOADER_IMPORTS, and strstr is not one of them */
-static int aa_svc_holds(const char *text, const char *word)
-{
-    const size_t n = strlen(word);
-    for (; *text; ++text)
-        if (strncmp(text, word, n) == 0) return 1;
-    return 0;
-}
-
 static int aa_svc_other_installed(void)
 {
     return aa_svc_exists(AA_SVC_OTHER_RT) || aa_svc_exists(AA_SVC_OTHER_PLUGIN) || aa_svc_exists(AA_SVC_OTHER_GUARD);
 }
 
 /* An install refused next to the other build: over SSH nothing was written (the installer refuses first), but BMW's
- * updater unpacks a USB update whole, so its first files are already in place: the staged package, our loader
- * (Plugins/...) and, with SRM, our guard and an srm.cfg that now preloads it instead of the other build's guard. When we
- * were never installed here (no RT folder), take all of that back, srm.cfg as the other build's installer writes it, so
- * the head unit runs only the other build again from the next start. */
+ * updater unpacks a USB update whole, so its first files are already in place: the staged package and our loader
+ * (Plugins/...). When we were never installed here (no RT folder), take them back, so the head unit runs only the
+ * other build again from the next start. */
 static void aa_svc_refused_next_to_other(void)
 {
-    char cfg[1024];
-    int fd, n = -1;
-    if (!aa_svc_exists(AA_SVC_RT)) {
-        aa_svc_rm_rf(AA_SVC_PLUGIN);
-        fd = open(AA_SVC_SRM "/srm.cfg", O_RDONLY);
-        if (fd >= 0) {
-            n = (int)read(fd, cfg, sizeof(cfg) - 1);
-            close(fd);
-        }
-        if (n > 0) {
-            cfg[n] = 0;
-            if (aa_svc_holds(cfg, "libbimmerconnectlite_guard.so")) {
-                if (aa_svc_exists(AA_SVC_OTHER_GUARD))
-                    (void)aa_svc_write_text(AA_SVC_SRM "/srm.cfg", AA_SVC_OTHER_SRM_CFG);
-                else
-                    (void)unlink(AA_SVC_SRM "/srm.cfg");
-            }
-        }
-        /* our guard goes only once srm.cfg is gone or no longer preloads it: a preload of a missing library stops
-         * HmiMain3D (as the uninstall below). Unreadable or still naming it (the rewrite failed, /var full): the guard
-         * stays and refuses again at the next start */
-        n = -1;
-        fd = open(AA_SVC_SRM "/srm.cfg", O_RDONLY);
-        if (fd >= 0) {
-            n = (int)read(fd, cfg, sizeof(cfg) - 1);
-            close(fd);
-            if (n >= 0) cfg[n] = 0;
-        }
-        if (fd < 0 ? !aa_svc_exists(AA_SVC_SRM "/srm.cfg") : (n >= 0 && !aa_svc_holds(cfg, "libbimmerconnectlite_guard.so")))
-            (void)unlink(AA_SVC_SRM "/libbimmerconnectlite_guard.so");
-    }
+    if (!aa_svc_exists(AA_SVC_RT)) aa_svc_rm_rf(AA_SVC_PLUGIN);
     aa_svc_rm_rf(AA_SVC_DIR);
     sync();
 }
@@ -407,22 +355,6 @@ static int aa_svc_do_install(char slot)
     if (!err && snprintf(src, sizeof(src), "%s/rt", AA_SVC_DIR) < (int)sizeof(src) && aa_svc_exists(src)) {
         if (aa_svc_move_contents(src, AA_SVC_RT) != 0) err = 1;
     }
-    if (!err && snprintf(src, sizeof(src), "%s/sys", AA_SVC_DIR) < (int)sizeof(src) && aa_svc_exists(src)) {
-        if (aa_svc_mkdir_p(AA_SVC_SRM) != 0) {
-            err = 1;
-        } else {
-            /* Always place the guard before srm.cfg so srm.cfg never points at a missing preload library. */
-            char gs[512], gd[512];
-            struct stat gst;
-            if (snprintf(gs, sizeof(gs), "%s/libbimmerconnectlite_guard.so", src) < (int)sizeof(gs) &&
-                snprintf(gd, sizeof(gd), "%s/libbimmerconnectlite_guard.so", AA_SVC_SRM) < (int)sizeof(gd) &&
-                lstat(gs, &gst) == 0 && !S_ISDIR(gst.st_mode)) {
-                if (aa_svc_move_file(gs, gd, gst.st_mode) != 0) err = 1;
-            }
-            if (!err && aa_svc_move_contents(src, AA_SVC_SRM) != 0) err = 1;
-            if (!err) (void)unlink(AA_SVC_SRM "/libbimmerconnectlite_hook.so");   /* legacy global hook; now in the slot */
-        }
-    }
     if (err) {
         (void)unlink(AA_SVC_REQUEST);
         return AA_SVC_ERROR;
@@ -442,11 +374,6 @@ static int aa_svc_do_install(char slot)
 
 static int aa_svc_do_uninstall(void)
 {
-    (void)unlink(AA_SVC_SRM "/srm.cfg");
-    /* Never delete the guard while srm.cfg is still present (ldqnx fatal preload error on next boot). */
-    if (!aa_svc_exists(AA_SVC_SRM "/srm.cfg"))
-        (void)unlink(AA_SVC_SRM "/libbimmerconnectlite_guard.so");
-    (void)unlink(AA_SVC_SRM "/libbimmerconnectlite_hook.so");
     aa_svc_rm_rf(AA_SVC_PLUGIN);
     aa_svc_rm_rf(AA_SVC_RT);
     aa_svc_rm_rf(AA_SVC_DIR);
