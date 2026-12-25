@@ -297,3 +297,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   The option was for iPhones that left USB right after the 1000 mA offer on some cars (JayJay #157, #162, #35).
   carplay.500ma stays in Reset's list, so Reset still deletes it after an older install. Host tests 45 of 57 as
   before, cp_iap2.c compiles here with no message, the menu file parses and the texts build.
+- Build fix (audit 2026-12-25, owner: fix all 8): the boot service's refusal next to valinet's build (aa_service.h,
+  aa_svc_refused_next_to_other) searched srm.cfg with strstr, which the loader is not allowed to import (build_qnx.py
+  LOADER_IMPORTS), so check_loader() stopped every QNX build. It now uses a small search of its own (aa_svc_holds,
+  strlen and strncmp, both on the list). New host check scripts/check_loader_imports.py builds the loader with the
+  host's gcc -nostdlib and compares its imports with LOADER_IMPORTS: it fails on the old code (strstr) and passes now.
+  Boot service host test (test_aa_service_host, 68 checks) passes.

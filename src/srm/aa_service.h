@@ -322,6 +322,16 @@ static int aa_svc_write_text(const char *path, const char *text)
     return 0;
 }
 
+/* whether text holds word: a search of our own, as the loader (aa_loader.c, -nostdlib) may only use the few libc
+ * functions in scripts/build_qnx.py's LOADER_IMPORTS, and strstr is not one of them */
+static int aa_svc_holds(const char *text, const char *word)
+{
+    const size_t n = strlen(word);
+    for (; *text; ++text)
+        if (strncmp(text, word, n) == 0) return 1;
+    return 0;
+}
+
 static int aa_svc_other_installed(void)
 {
     return aa_svc_exists(AA_SVC_OTHER_RT) || aa_svc_exists(AA_SVC_OTHER_PLUGIN) || aa_svc_exists(AA_SVC_OTHER_GUARD);
@@ -345,7 +355,7 @@ static void aa_svc_refused_next_to_other(void)
         }
         if (n > 0) {
             cfg[n] = 0;
-            if (strstr(cfg, "libbimmerconnectlite_guard.so")) {
+            if (aa_svc_holds(cfg, "libbimmerconnectlite_guard.so")) {
                 if (aa_svc_exists(AA_SVC_OTHER_GUARD))
                     (void)aa_svc_write_text(AA_SVC_SRM "/srm.cfg", AA_SVC_OTHER_SRM_CFG);
                 else
@@ -362,7 +372,7 @@ static void aa_svc_refused_next_to_other(void)
             close(fd);
             if (n >= 0) cfg[n] = 0;
         }
-        if (fd < 0 ? !aa_svc_exists(AA_SVC_SRM "/srm.cfg") : (n >= 0 && !strstr(cfg, "libbimmerconnectlite_guard.so")))
+        if (fd < 0 ? !aa_svc_exists(AA_SVC_SRM "/srm.cfg") : (n >= 0 && !aa_svc_holds(cfg, "libbimmerconnectlite_guard.so")))
             (void)unlink(AA_SVC_SRM "/libbimmerconnectlite_guard.so");
     }
     aa_svc_rm_rf(AA_SVC_DIR);
