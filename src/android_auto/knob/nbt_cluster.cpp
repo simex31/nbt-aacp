@@ -465,14 +465,19 @@ std::vector<uint8_t> forHud(uint16_t fkt, const std::vector<uint8_t>& data) {
     }
     return o;
 }
-// what went to the cluster, for the web page's simulated cluster (cluster_scene.hpp): written to kSceneFile when it changed,
-// at most every 100 ms (sceneFlush, main loop); a few KB in RAM, read by nbt_remote only while a page shows Live view
+// what went to the cluster (cluster_scene.hpp), for the emulator's scripted guidance (scripts/emulator/nav_feed.c), which
+// compares two nbt_cluster builds step by step: written to kSceneFile when it changed, at most every 100 ms (sceneFlush,
+// main loop), and only while kSceneOn exists (owner 2026-12-25). Its other reader, the web page's Live view, went with
+// the web server, so in the car nothing creates kSceneOn and no JSON is built or written; nav_feed creates it at its
+// start. The scene is still recorded (record() in send), so a file asked for later shows all that is drawn.
 cscene::Scene g_scene;
 const char* const kSceneFile = "/fs/ram3/nbt-cluster-scene";
+const char* const kSceneOn = "/fs/ram3/nbt-cluster-scene.on";
 void sceneFlush(long long now) {
     static long long last = 0;
     if (!g_scene.dirty() || now - last < 100) return;
     last = now;
+    if (access(kSceneOn, F_OK) != 0) return;   // stays dirty: written once it is asked for
     const std::string j = g_scene.json(g_wide6wa ? "6wa-wide" : g_6wa ? "6wa" : "6wb");
     const std::string tmp = std::string(kSceneFile) + ".tmp";
     if (FILE* f = fopen(tmp.c_str(), "w")) {

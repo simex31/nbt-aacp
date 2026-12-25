@@ -547,3 +547,12 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   two remove buttons change /var/opt/sys, after a yes; docs/FORK-CHANGES.md marks the rounded corners and 500 mA rows
   as removed; docs/CAR-SAFETY.md names the RAM files bcl-* (with the few nbt-* kept) and the log limit for both. The
   plugin's host syntax check gives the same QNX-only errors as before; not built with qcc or tried on a car.
+- nbt_cluster writes its scene file only when asked (owner 2026-12-25): /fs/ram3/nbt-cluster-scene (the JSON of what
+  went to the cluster) was built and written up to 10 times a second during guidance for the web page's Live view,
+  which went with the web server (077374b). Now it is written only while /fs/ram3/nbt-cluster-scene.on exists; nothing
+  in the car creates it, so in the car no JSON is built and nothing is written (one access() at most every 100 ms
+  while the scene changes, instead of the JSON, the write and the rename). The emulator's scripted guidance
+  (scripts/emulator/nav_feed.c, NBT_EMULATOR_FEED) creates the switch at its start, before its first step, and keeps
+  working as before: the scene is still recorded all the time, so the first write after the switch shows everything
+  drawn. Host tests (test_cluster_stream_host and the other cluster tests) pass; nav_feed.c syntax-checked with host
+  gcc; not built with qcc, run in the emulator or tried on a car.

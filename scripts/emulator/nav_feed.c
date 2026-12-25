@@ -28,6 +28,7 @@
 #define NAV_DIR "/fs/ram3/bcl-native"
 #define NAV NAV_DIR "/nav.state"
 #define SCENE "/fs/ram3/nbt-cluster-scene"
+#define SCENE_ON SCENE ".on"   /* nbt_cluster writes SCENE only while this exists (owner 2026-12-25) */
 
 struct step { long ticks; char flags[8]; char label[160]; char nav[1200], path[120], text[80]; };
 
@@ -79,6 +80,11 @@ int main(int argc, char** argv)
     }
     fclose(f);
     mkdir(NAV_DIR, 0755);
+    {   /* ask nbt_cluster for its scene file, before the first step: it looks for this at every write (at most 100 ms) */
+        const int on = open(SCENE_ON, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (on >= 0) close(on);
+        else printf("[feed] %s could not be created: nbt_cluster writes no scene\n", SCENE_ON);
+    }
     printf("[feed] %d steps, %ld ms a tick\n", n, tick);
     for (i = 0; i < n; ++i) {
         const struct step* p = &s[i];
