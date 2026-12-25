@@ -326,3 +326,10 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   with the trip box now fit right-hand-drive cars too. The box goes next to the bar only when it is on the bar's side
   (nbt_decoder.c, panel_geometry), so "Show overlay on the left side" is ticked in a left-hand-drive car and left
   unticked in a right-hand-drive car; the steps of 2026-12-24 said to tick it in every car.
+- Docs no longer describe removed parts as if they were in this build: CLUSTER-GUIDANCE.md (the Waze reader on
+  CarPlay's AltScreen and the speed sign read off Waze's map: now one paragraph each, that Lite has neither and that
+  only nbt_cluster's demo still draws signs), CARPLAY.md (Waze's arrows in the replay note; the keep-alive's header is
+  nbt_decoder_shared.h, not nbt_sn_readback.h), CAR_INPUTS.md (the bridge board and wireless steps in bt-own-id,
+  jitter-values, session-steps and persistent-logging), DEVELOPMENT.md (the emulator's Waze turn card and AltScreen;
+  the loader row names scripts/check_loader_imports.py), ANDROID-AUTO.md (test_decoder_deadline.c is gone) and
+  experiments/README.md (nbt_hwvideo is valinet's, not ours). docs/history and FORK-CHANGES.md stay as history.

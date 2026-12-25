@@ -34,36 +34,17 @@ our own arrows was drawn then.
 | iPhone (CarPlay) | Apple Maps, Google Maps | Waze |
 | Android (Android Auto) | Google Maps | |
 
-> On the `wired-only` branch the Waze reader below (the AltScreen and the speed sign) is gone: Waze on the iPhone
-> gives the cluster nothing there ([CHANGELOG-wired.md](../CHANGELOG-wired.md)).
-
-Waze on the iPhone (always on since 2026-12-21, an option until then): nbt_carplay gives the iPhone a second screen,
-CarPlay's instrument-cluster screen (the "AltScreen", 1280 x 200), and
-asks for the turn card alone there (`src/carplay/cp_alt.c`). The navigation app draws on it the same card at every
-turn, whatever the main screen shows (another app, the CarPlay home, iDrive's own pages): the arrow, or the
-roundabout's ring with the exit's number; the distance; the street, not cut off; and on a
-bar under it the lanes (white: the lanes to take) or the next turn. nbt_carplay decodes it on the CPU (it is small, and
-the iPhone sends a picture only when something changes) and reads it (`src/carplay/cp_alt_card.h`, templates recorded
-off Waze's card) into `nav.state`. Letters with marks are read as their letter and the mark over or under it
-(Lithuanian, Latvian, Polish, Romanian, Czech, ...); ß æ ø ł đ are not known yet and left out. While something moves the
-iPhone sends up to 30 pictures a second, more than the head unit can read: only the newest is read. A reading counts
-once it stood 300 ms (a new distance alone 100 ms): a card sliding in or out is not read half.
-While Waze computes its route again (it shows "Rerouting", then "Proceed to route", between the old route's card and
-the new one's) the card shown stays, for as long as it does; with those words in another language, or anything else
-that is no card, for 8 s; an empty AltScreen (the navigation ended) clears it after 1 s.
-Apple Maps and Google Maps send their own guidance and always come first.
-Without the second screen (an iPhone that does not offer it) nothing is shown.
-Before 2026-12-19 the card was read off the main CarPlay picture, only while Waze was on screen.
-
-Waze joins several streets with " • " ("Bd. Iuliu Maniu • DN7"): the mark is left out and as much of the line as fits
-is shown.
+Waze on the iPhone sends no turns of its own, so BimmerConnect Lite shows nothing in the cluster for it. valinet's
+nbt-aacp reads Waze's turn card off CarPlay's second screen (the "AltScreen") for the cluster; that reader, and the
+speed sign it read off Waze's map, are not part of this build ([CHANGELOG-wired.md](../CHANGELOG-wired.md)). Apple Maps
+and Google Maps send their own guidance.
 
 The lanes are drawn as BMW's lane row (BMW's own shapes from its guidance files: the lanes to take marked, at most 8
 lanes, a window of 8 round the ones to take when there are more); in a plain 6WA's wide area the row ends at x 196, where
 BMW's bar starts, and 7 or 8 lanes are made smaller to fit x 0..196 (owner 2026-12-19). A roundabout far away is BMW's far view, its arrow with the
-small roundabout on top, the exit number (Waze's ring, Android Auto's maneuver, the iPhone's route guidance: nav.state's
+small roundabout on top, the exit number (Android Auto's maneuver, the iPhone's route guidance: nav.state's
 `exitno=`) beside it; near (from 320 m), our own roundabout: the far view's small one drawn large, three grey arcs with
-arrowheads the way the traffic goes round (radius 42 at 86,64), the number in its middle; a roundabout that comes with its way out and no number (Waze's picture of a ring with its arrow) is BMW's near view whole, its arrow through the ring to that exit (owner 2026-12-23); straight on near, BMW's near
+arrowheads the way the traffic goes round (radius 42 at 86,64), the number in its middle; a roundabout that comes with its way out and no number is BMW's near view whole, its arrow through the ring to that exit (owner 2026-12-23); straight on near, BMW's near
 view's straight arrow alone (BMW keeps its far view there) (owner 2026-12-19). The destination is our own chequered flag, as Waze shows it (BMW's: an arrow to a dot). The speed
 sign goes last, over everything, in a 3.5 px black outline, the alert before it; sharp turns' near views at 95 % (owner
 2026-12-19).
@@ -154,23 +135,13 @@ Street names over road numbers (always since 2026-12-21, an option until then; R
 Auto session appends a step's cue to its road in `nav.state` ("Road 45 / Pärnu mnt") and the street lines show the first
 part that is more than a road number (`ctext::preferStreet` in `cluster_text.hpp`).
 
-With `decoder.speedlimit` ("Show speed limit" in the menu: the file's word `both`; `cluster` / `hud` by hand, an empty
-file is both; Rainer Tok's, discussion 56) nbt_decoder writes the speed
-limit sign and alert badge it reads off Waze's map to `/fs/ram3/bcl-speedlimit`, and while the Waze reader guides
-(`src=screen`) they show where the word says. The alert: Waze's amber badge in the top left, its report card (a pothole,
-police, a hazard: the vivid blue of its "Still there" button, a fifth of the picture wide, 20 rows or more, in the left
-half below the turn card; the owner's screenshot, 2026-12-19), and Waze's pulse of a new limit, held 4 s after the last
-read of it (so the driver notices the new limit). The sign and the pulse are looked for only in the top half of the
-picture, all its width (Waze's sign: top right on the map, elsewhere on CarPlay's home screen): the whole picture was
-searched, and red with white digits low on the map read as a limit (car log 2026-12-19: 90 read as 50 and 5 right
-after recalculations). Waze's only, never for Apple Maps or Google Maps. In the cluster: on a 6WB in the road sign
-picture 0x18 / 0x19 after the shield; on a 6WA as filled polygons after the picture in its buffers. In the HUD: on a
-6WB's as filled polygons after the arrow on its plane, the sign left of the arrow's box and the alert under it (x 9..45,
-y 34..98 of 176 x 116); with `hud-6wa-05` at 18,49 and 102,49; on the colour HUD at the bottom left (ring and triangle
-colour 0x02, digits 0x04). A 6WA drawing into 0x09 / 0x0A has the sign at 168,96 (radius 28, 64 sides: a
-white disc, a red ring 0x0B, black digits 0x0A) and the alert above it at 168,49 (radius 28), the picture moved 13 right
-and drawn at 80 % (the owner's values from the Cluster page, 2026-12-21; until then the sign at 175,34 r 25, the alert
-at 175,88 r 16, the picture as it comes).
+Speed limit signs: nbt_cluster can still draw a limit sign and an alert badge in the cluster and the HUD, but on this
+build only its demo does (`decoder.speedlimit` in the package places it: `both`, `cluster` or `hud`). The sign came from
+nbt_decoder's reader of Waze's map, which is not part of BimmerConnect Lite, and "Show speed limit" is gone from the
+menu. Where the demo draws it: in the cluster, on a 6WB in the road sign picture 0x18 / 0x19 after the shield, on a 6WA
+as filled polygons after the picture in its buffers (in 0x09 / 0x0A the sign at 168,96, radius 28, and the alert at
+168,49); in the HUD, on a 6WB's after the arrow on its plane (x 9..45, y 34..98 of 176 x 116), with `hud-6wa-05` at
+18,49 and 102,49, and on the colour HUD at the bottom left.
 
 Test options of `nbt_cluster` (stop the running one first: both would use the same link; each logs every answer):
 `--fill X,Y,W,H [--inst HEX] [--colour HEX]` a rectangle into an area (without `--inst` a 6WA's arrow pair);

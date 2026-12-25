@@ -289,14 +289,13 @@ emulator runs no Connectivity (so `ENT_BTAS_IAP` does nothing there).
   shapes come from the copy built into nbt_cluster (below), as the emulator has no navigation. Its guidance
   (`nav.state`) comes from `scripts/emulator/nav_emu.c`, which compiles nbt_carplay's own code: the iPhone's route
   guidance (Apple Maps, Google Maps: cp_iap2.c) from ChairPlay's `GET /api/guidance` (`patches/chairplay/0003`, the
-  messages as the iPhone sent them), and Waze's turn card (cp_alt_card.h / cp_alt_pub.h, with "Show Waze arrows") from
-  ChairPlay's AltScreen picture. The network part of the boot is a script in the image (`/boot/aa/emu-net.sh`): the
+  messages as the iPhone sent them); there is no Waze turn card on this branch, so ChairPlay's AltScreen is off. The
+  network part of the boot is a script in the image (`/boot/aa/emu-net.sh`): the
   boot command has a length limit.
 - A real iPhone through ChairPlay (`modules/ChairPlay`, with `patches/chairplay`). With the CarPlay session (the
   default `--phone`), `build_all.py --emulator` builds it (`gradlew installDist`, JDK 17; the first build takes
   minutes and the network) and starts it with its settings folder `local\emulator\chairplay\` (put its `offline-mfi\`
-  there once; the iPhone's pairing stays there), set as the car's screens: CarPlay 1280x480 at 30 fps and the
-  AltScreen 1280x200 with the turn card (Waze's card for the cluster). A ChairPlay already running on its port is kept
+  there once; the iPhone's pairing stays there), set as the car's screen: CarPlay 1280x480 at 30 fps (no AltScreen). A ChairPlay already running on its port is kept
   and gets those settings through its API. `--chairplay HOST[:PORT]` uses a ChairPlay on another PC instead (our
   patched build: `gradlew jpackageImage` in `modules/ChairPlay` makes `build\jpackage\ChairPlay\`, with its own Java;
   add `offline-mfi\`, and open port 7529 in that PC's firewall): nothing is built or started here, it gets the
@@ -351,7 +350,7 @@ What `build_all.py` puts together and `scripts/build_qnx.py` compiles:
 | `nbt_knob`, `nbt_cluster` | C++ `-O1`, with the MOST/DSI client from `knob/ref/` |
 | `nbt_keygen` | C, `-O2` + Mbed TLS's crypto, with its own copies of `bignum.c` and `bignum_core.c` (`scripts/mbedtls_fast_primes.py`); every other program has the unchanged ones |
 | `libBimmerConnectLiteMain.so` | the iDrive plugin (in a slot): C++ shared library without exceptions/RTTI, linked against the two HMI libraries |
-| `libBimmerConnectLite.so` | the loader iDrive loads (`src/idrive/aa_loader.c`): C, `-nostdlib`, no library named; `build_qnx.py` stops if it names one or imports more than `LOADER_IMPORTS` from the libc iDrive runs on |
+| `libBimmerConnectLite.so` | the loader iDrive loads (`src/idrive/aa_loader.c`): C, `-nostdlib`, no library named; `build_qnx.py` stops if it names one or imports more than `LOADER_IMPORTS` from the libc iDrive runs on (`python scripts/check_loader_imports.py` makes the same check with the host's gcc, without QNX) |
 
 **Verified on 2026-11-11** against installer 2026.11.10.2: `native_service`, `decode_runner`, `fifo_http`,
 `accessory_window`, `nbt_knob`, `nbt_cluster` and `libBimmerConnectLite.so` are byte-identical, `oneplus_native` is

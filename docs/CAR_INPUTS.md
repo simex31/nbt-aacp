@@ -127,14 +127,13 @@ it comes back afterwards. If it connects again, the car builds its own Bluetooth
 ## bt-own-id
 
 **Unknown:** with "Maintain Bluetooth" unticked the iPhone stayed connected to the car's Bluetooth (car 2026-12-03).
-Until then `/info` told it only the bridge board's Bluetooth address (wireless) or a made-up one (wired), so to the
-iPhone the car's own Bluetooth was another device. Now nbt_knob reads the car's own address from 204C (54/00 fkt 201
+Until then `/info` told it only a made-up Bluetooth address, so to the iPhone the car's own Bluetooth was another
+device. Now nbt_knob reads the car's own address from 204C (54/00 fkt 201
 `BD_Address`, from HmiMain3D's Bluetooth proxy) and nbt_carplay adds it to `bluetoothIDs` in this mode. Car
 2026-12-03: some boots the iPhone left the car's Bluetooth, some not; /info can come before 204C answers, so the
 address is also kept in the package (`bt-own-addr`) and used from the next boot on. Not known:
-whether the iPhone then leaves the car's Bluetooth while CarPlay runs, whether it comes back after, and whether
-wireless CarPlay still finds the bridge board at the next start. The package file `carplay.no-car-btid` leaves the
-address out again.
+whether the iPhone then leaves the car's Bluetooth while CarPlay runs, and whether it comes back after. The package file
+`carplay.no-car-btid` leaves the address out again.
 
 **In the car** (Maintain Bluetooth unticked, after the reboot, CarPlay connected):
 
@@ -147,7 +146,7 @@ address out again.
 %CAR% "grep -h -e bluetoothIDs -e disableBluetooth /fs/ram3/bcl-native/carplay-*.log"
 ```
 3. On the iPhone, Settings > Bluetooth: is the car connected? In iDrive, Settings > Mobile devices: is the iPhone?
-4. If wireless CarPlay no longer starts: switch it off and reboot (then send step 1 and 2 of the run before):
+4. If CarPlay no longer starts: switch the address off and reboot (then send step 1 and 2 of the run before):
 ```
 %CAR% "touch /var/opt/hmi/data/rw/BimmerConnectLiteRT/carplay.no-car-btid"
 ```
@@ -230,8 +229,7 @@ paths then fail after 3 s and the call plays in CarPlay's sound, as before.
 
 **Unknown:** the call path's jitter buffer between the iPhone's bursts and the NAD links' 8 ms clock (`cp_tel.c`):
 500 ms long, played from 60 ms on, trimmed back to 60 ms when above 200 ms. These are the knowledge base's values
-(1-2 gaps per call at its start, no trims in its car, wired), provisional here. Wireless CarPlay (through the bridge
-board) starts at 100 ms and trims above 300 ms: a guess from the iPhone's own audioLatencyMs (80), not from a car.
+(1-2 gaps per call at its start, no trims in its car, wired), provisional here.
 `NBT_CALL_JITTER="<start>,<trim>"` (ms)
 overrides them for a run (as `NBT_AM_REG` in boot.sh, see [am-registration](#am-registration)).
 
@@ -472,14 +470,14 @@ Reboot) now only uses `127.0.0.1:6801` (`src/idrive/reboot/hsfz.h`).
 ## session-steps
 
 **Unknown:** whether each session program writes its stages where expected in the car, and how long each stage
-takes (wireless CarPlay used to say "Device connected" while the board and the iPhone were still setting up). The
+takes. The
 main page shows the stage on two lines until the first picture, then "Device connected" (docs/FORK-CHANGES.md,
 "Session stages").
 
-**In the car,** with the CarPlay / Android Auto page on screen (hold BACK) before plugging in, once each for wired
-CarPlay, wireless CarPlay (the bridge board plugged in) and Android Auto:
+**In the car,** with the CarPlay / Android Auto page on screen (hold BACK) before plugging in, once each for
+CarPlay and Android Auto:
 
-1. Plug in (or switch the iPhone's Wi-Fi / Bluetooth on for wireless) and watch the page until the picture comes. If it
+1. Plug in and watch the page until the picture comes. If it
    stops at a stage for more than a minute, the stage it shows:
 ```
 %CAR% "cat /fs/ram3/bcl-step"
@@ -504,7 +502,7 @@ FORK-CHANGES.md "Logs"), and the storage's size and free space there.
 **In the car,** after installing:
 
 1. System > Developer Options > Logging: tick "Enable persistent logging", then reboot (System > Reboot).
-2. Connect the phone once (CarPlay wired or wireless, or Android Auto), use it a minute, then open the Logging page
+2. Connect the phone once (CarPlay or Android Auto), use it a minute, then open the Logging page
    again and note its grey lines.
 3. The files:
 ```
