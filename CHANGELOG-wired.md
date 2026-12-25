@@ -322,3 +322,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   path no version ever wrote (the hook has always been in the slots). Its rm after the SRM files and its entry in the
   command check are gone. The boot service keeps its own two harmless unlinks of that path (aa_service.h).
   test_installer_guard.py: all passed; pyflakes clean.
+- docs/CAR_INPUTS.md (cp-navbar-width, aa-navbar-width): the steps that measure CarPlay's dock and Android Auto's rail
+  with the trip box now fit right-hand-drive cars too. The box goes next to the bar only when it is on the bar's side
+  (nbt_decoder.c, panel_geometry), so "Show overlay on the left side" is ticked in a left-hand-drive car and left
+  unticked in a right-hand-drive car; the steps of 2026-12-24 said to tick it in every car.
