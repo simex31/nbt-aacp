@@ -409,3 +409,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - native_service: the plugin's log and boot.log are cut again when the RAM disk is more than half full. The rename
   made them bcl-plugin.log and bcl-boot.log, but the cap still looked only for names starting nbt-, so they could grow
   without a limit; now both prefixes, 2 MB each. Found while adding Turn off all logs; host test added.
+- native_service: every log in RAM is capped at 256 KB, from simex31's valinet PR 205. Looked at every 5 s: a log past
+  it keeps its first line (what wrote it), a line saying how much was cut, and its newest 64 KB from a line start, so
+  the end of a fault stays. That covers the runtime directory's logs, nbt-cluster.log and bcl-plugin.log; the writers
+  append, so they go on at the new end. A line written in the moment of the cut can be lost. The overall limit (when
+  the RAM disk is half full) stays as the backstop, and the persistent logs folder is not cut. Host-tested
+  (test_ram_logs_host).

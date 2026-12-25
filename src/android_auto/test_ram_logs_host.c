@@ -57,6 +57,7 @@ int main(void)
     if (system("rm -rf /tmp/nbt-tests/ram_logs && mkdir -p /tmp/nbt-tests/ram_logs/run /tmp/nbt-tests/ram_logs/kept") ||
         chdir("/tmp/nbt-tests/ram_logs/run"))
         return 2;
+    g_log_ram_cap = 1L << 40;   /* the overall limit's checks first, without the 256 KB a log (checked at the end) */
 
     /* five hours as on the car, and files that are not our logs */
     add("carplay-1.log", 1900);
@@ -118,6 +119,54 @@ int main(void)
     add("../kept/carplay-1.log", 1000);
     report("running", 1);
     check(i == 10000 && kb("../kept/carplay-1.log") == 2560 + 16, "10 MB there");
+
+    /* each RAM log at most 256 KB (simex31's PR 205): its first line, a note and its newest 64 KB from a line start */
+    g_log_dir = 0;
+    g_log_ram_cap = LOG_RAM_CAP;
+    g_free = 100;
+    if (system("rm -f *.log ../*.log"))
+        return 2;
+    {
+        FILE* f = fopen("capture-3.log", "w");
+        fprintf(f, "=== capture-3.log 2026-12-25 version x: ./oneplus_native\n");
+        for (i = 1; i <= 40000; ++i)
+            fprintf(f, "line %d of a repeated error\n", i);
+        fclose(f);
+    }
+    add("small.log", 200);
+    add("../nbt-cluster.log", 300);
+    add("../bcl-plugin.log", 300);
+    add("../hmi.log", 300);
+    g_log_cap_next = 0;
+    report("running", 1);
+    check(kb("capture-3.log") >= 63 && kb("capture-3.log") <= 65 && has("capture-3.log", "^=== capture-3.log ") &&
+          has("capture-3.log", "log cut: ") && has("capture-3.log", "^line 40000 of a repeated error$") &&
+          !has("capture-3.log", "^line 1 of"), "past 256 KB: its first line, the note and its newest 64 KB");
+    {   /* the kept part starts at a line's start: the line after the note is a whole one */
+        FILE* f = fopen("capture-3.log", "r");
+        char a[200], b[200], c2[200];
+        check(f && fgets(a, sizeof(a), f) && fgets(b, sizeof(b), f) && fgets(c2, sizeof(c2), f) && !strncmp(c2, "line ", 5),
+              "the kept part starts at a whole line");
+        if (f)
+            fclose(f);
+    }
+    check(kb("small.log") == 200, "a log under 256 KB is left as it is");
+    check(kb("../nbt-cluster.log") <= 65 && kb("../bcl-plugin.log") <= 65 && kb("../hmi.log") == 300,
+          "nbt-cluster.log and bcl-plugin.log too, iDrive's files not");
+    add("capture-3.log", 300);
+    report("running", 1);
+    check(kb("capture-3.log") > 300, "looked at again only after 5 s");
+    {   /* a writer with O_APPEND goes on at the new end */
+        int fd = open("app.log", O_WRONLY | O_CREAT | O_APPEND, 0644);
+        for (i = 0; i < 4000; ++i)
+            if (write(fd, "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789\n", 101) != 101)
+                return 2;
+        log_cut("app.log");
+        if (write(fd, "after the cut\n", 14) != 14)
+            return 2;
+        close(fd);
+        check(kb("app.log") <= 65 && has("app.log", "^after the cut$"), "an O_APPEND writer goes on at the new end");
+    }
 
     /* "Turn off all logs" (BCL_LOGS=off): every log to /dev/null, but the two this service reads */
     g_log_dir = 0;

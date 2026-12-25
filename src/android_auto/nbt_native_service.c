@@ -181,6 +181,72 @@ static void log_limit(const char* dir, const char* prefix, off_t limit)
     close(fd);
 }
 
+/* One RAM log past LOG_RAM_CAP (simex31's valinet PR 205, 2026-12-25): in place, it keeps its first line (what wrote it,
+ * "=== ..."), a line saying how much was cut, and its newest LOG_RAM_TAIL from a line's start, so the end of a fault
+ * is still there. The writers have it open with O_APPEND (spawn, boot.sh, the plugin), so they go on at the new end; a
+ * line written between the read and the rewrite can be lost. Looked at every 5 s (report, log_cap). The overall limit
+ * (log_limit, when the RAM disk is half full) stays as the backstop; the persistent folder is never cut here. */
+#define LOG_RAM_CAP (256L * 1024)
+#define LOG_RAM_TAIL (64L * 1024)
+static long g_log_ram_cap = LOG_RAM_CAP;   /* a variable for the host test */
+
+static void log_cut(const char* path)
+{
+    static char tail[LOG_RAM_TAIL];
+    char head[400], note[120];
+    struct stat st;
+    ssize_t h = 0, t = 0;
+    int fd, m;
+    const char* from;
+    if (stat(path, &st) || !S_ISREG(st.st_mode) || st.st_size <= g_log_ram_cap)
+        return;
+    fd = open(path, O_RDONLY);
+    if (fd < 0)
+        return;
+    h = pread(fd, head, sizeof(head), 0);
+    t = pread(fd, tail, sizeof(tail), st.st_size - (off_t)sizeof(tail));
+    close(fd);
+    if (h > 0) {
+        const char* nl = memchr(head, '\n', (size_t)h);
+        h = nl && !strncmp(head, "===", 3) ? nl - head + 1 : 0;   /* only a writer's own first line */
+    } else
+        h = 0;
+    if (t < 0)
+        t = 0;
+    from = memchr(tail, '\n', (size_t)t);   /* from the start of a line */
+    from = from ? from + 1 : tail + t;
+    m = snprintf(note, sizeof(note), "[native] %lld.%03lld log cut: %ld KB, its first line and newest %ld KB kept\n",
+                 ms() / 1000, ms() % 1000, (long)(st.st_size / 1024), LOG_RAM_TAIL / 1024);
+    fd = open(path, O_WRONLY | O_TRUNC | O_APPEND);
+    if (fd < 0)
+        return;
+    if ((h > 0 && write(fd, head, (size_t)h) < 0) || write(fd, note, (size_t)m) < 0 ||
+        write(fd, from, (size_t)(tail + t - from)) < 0) {
+    }
+    close(fd);
+}
+
+static long long g_log_cap_next;   /* when log_cap looks again */
+
+static void log_cap(void)
+{
+    DIR* d;
+    struct dirent* e;
+    if (g_logs_off || ms() < g_log_cap_next)
+        return;
+    g_log_cap_next = ms() + 5000;
+    d = opendir(".");
+    while (d && (e = readdir(d))) {
+        const size_t n = strlen(e->d_name);
+        if (n > 4 && !strcmp(e->d_name + n - 4, ".log"))
+            log_cut(e->d_name);
+    }
+    if (d)
+        closedir(d);
+    log_cut("../nbt-cluster.log");   /* /fs/ram3, as the runtime directory's parent (log_limit) */
+    log_cut("../bcl-plugin.log");
+}
+
 /* where log goes (RAM, or the persistent folder for a session log) and the line it starts with */
 static const char* log_place(char* const args[], const char* log, char* path, size_t size, char* head, size_t hsize)
 {
@@ -270,6 +336,7 @@ static void report(const char* state, unsigned session)
     }
     if (g_log_dir)
         log_limit(g_log_dir, "", 10 << 20);
+    log_cap();   /* each log in RAM: at most 256 KB, looked at every 5 s */
     f = fopen("status.tmp", "w");
     if (f) {
         fprintf(f, "pid=%d\nstate=%s\nsession=%u\nphone=%d\nreboot=%d\n", (int)getpid(), state, session,
