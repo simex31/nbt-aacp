@@ -1423,7 +1423,10 @@ int main(int argc, char** argv)
                 carplay_failures = 0;   /* unplugged: the next iPhone starts with all its tries */
             }
             report(g_phone_present ? "several_devices" : "waiting_for_phone", session);
-            sleep(1);
+            /* each look runs the usb tool in a shell: every second in the first 10 s (a phone coming back after our USB
+             * reset or a short unplug is found as before), every 2 s once nothing has been there for 10 s, which is most
+             * of a drive without a phone (user 2026-12-25) */
+            sleep(ms() - absent_since > 10000 ? 2 : 1);
             continue;
         }
         absent_since = 0;

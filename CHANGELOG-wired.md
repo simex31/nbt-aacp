@@ -389,3 +389,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   element by its tag). Known ones are labelled HU Tool, Lite's old SRM install or valinet; everything else is marked
   UNKNOWN, and the check no longer says none found while srm.cfg holds unknown entries. It only reads; tests for an
   srm.cfg with only an unknown entry, a mixed one and an unreadable one.
+- native_service: with no phone plugged in, it looks for one every 2 s instead of every second once nothing has been
+  there for 10 s (each look runs the usb tool in a shell, for most of a drive without a phone). In the first 10 s it
+  still looks every second, so a phone that comes back after a USB reset or a short unplug is found as before; a newly
+  plugged phone is found up to 1 s later.
