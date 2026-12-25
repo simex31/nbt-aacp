@@ -452,3 +452,12 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   microcode assist on x87 (about 600 ns a frame instead of 20 in an x87 host build). A state below 1e-20 is now 0; the
   sound is sample for sample the same. Applied without changes; new host test test_audio_gain_host 11 of 11 (10 of
   them failed before), all others as before. Not built with qcc or tried on a car.
+- CarPlay on a 12 Mbit/s (full-speed) USB link: every block now ends for the iPhone, from valinet/nbt-aacp 2ef4fac
+  (ghreyy59). On such a link the packets are 64 bytes, not 512, and a block of whole packets with no short packet at
+  the end never reached the iPhone: in valinet's discussion 228 that was the last answer of the pairing, and the iPhone
+  closed the connection 10 s later. The NCM sender now pads on the link's own packet size (cp_ncm.c, told by
+  nbt_carplay.c), and the USB multiplexor sends a frame of whole packets as two (cp_lockdown.c). Adapted: the
+  nbt_carplay.c change goes into the wired-only start, and cp_usb.c takes 512 if a pipe ever reports a packet size of 0,
+  so neither sender can divide by 0 (before, 512 was fixed). Host tests: the new test_mux_host passes (31 of the 64-byte
+  and 3 of the 512-byte frames had no end on the old code), test_ncm_host (now on a 64-byte link) passes, built
+  against lwIP 2.2.1 and Mbed TLS 3.6.7; all others as before. Not built with qcc or tried on a car.

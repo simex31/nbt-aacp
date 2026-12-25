@@ -376,6 +376,8 @@ static int open_bulk(struct usbd_device* dev, unsigned cfg, unsigned ifc, unsign
     p_out->ep = bout->endpoint.bEndpointAddress;
     p_in->packet = bin->endpoint.wMaxPacketSize & 0x7ff;
     p_out->packet = bout->endpoint.wMaxPacketSize & 0x7ff;
+    if (!p_out->packet)   /* never 0: the senders take a block modulo it; 512 as before 2026-12-25 */
+        p_out->packet = 512;
     p_in->max_in = usb_fs_read(p_in->packet, size);
     if (p_in->max_in != size)
         say("usb: interface %u is on a full-speed link (%u-byte packets, 12 Mbit/s, not 480): reads of %u bytes "

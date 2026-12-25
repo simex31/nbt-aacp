@@ -120,7 +120,7 @@ const char* net_text(const struct net_addr* a, char* buf, unsigned size);
 /* ---- cp_ncm.c: the CDC NCM link (NTB16) and its lwIP interface ---- */
 
 typedef int (*ncm_send_fn)(void* ctx, const unsigned char* block, unsigned n);
-int ncm_start(const unsigned char mac[6], ncm_send_fn send, void* ctx);
+int ncm_start(const unsigned char mac[6], unsigned packet, ncm_send_fn send, void* ctx);
 void ncm_input(const unsigned char* data, unsigned n);   /* bytes from the bulk IN pipe */
 const char* ncm_address(void);                           /* our link-local IPv6 address as text */
 void ncm_counts(unsigned long long* in, unsigned long long* out);   /* frames */
