@@ -480,3 +480,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   the car's side yet); Always resume playback is off by default; during CarPlay TEL stays with iDrive while a phone is
   connected over Bluetooth; Dead reckoning is CarPlay only; with persistent logging off only lum.log (up to 32 KB) is
   kept on flash; new rows for Turn off all logs and Uninstall; the Rounded corners row is gone with the option.
+- Reverse on a car without a camera: the picture no longer goes black for 1 s at every R. The plugin reads BMW's own
+  coding (no camera, no rear view, no parking display: coding_row.hpp) and then writes /fs/ram3/bcl-no-reverse-view,
+  which nbt_decoder looks at when reverse is engaged; not known means as before. The parking assistant still hides the
+  picture. From valinet/nbt-aacp 983b103 and its fix fc1b5bb (ghreyy59): only the car's own coding counts, not a stack
+  address or iDrive's zeros for an uncoded block. Host test test_coding_row_host; not built with qcc or tried on a
+  car.

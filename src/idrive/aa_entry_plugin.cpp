@@ -31,6 +31,7 @@
 #include "oe_probe.hpp"
 #include "oe_audio_probe.hpp"
 #include "lum_probe.hpp"
+#include "coding_row.hpp"
 #include "../carplay/nbt_keygen.h"
 #include "../carplay/vin7.h"
 #include "settings.hpp"
@@ -3700,6 +3701,32 @@ static void lumHookLocked(const OeMap* maps,int nmaps){
              obj,vt,n,g_lumSaveSlot,g_lumOrigSave,g_lumAppSlot,g_lumAppTypeSlot,g_lumNonStorableAt,g_lumHomeAt,g_lumSubCount);
     plog(msg,0);
 }
+// is the car coded so (BMW's name of a parameter's value)? 1 yes, 0 no, -1 not known
+static int oeCoded(const OeMap* m,int n,const char* value){
+    const unsigned int name=(unsigned int)oeFindStr(m,n,value);
+    for(int i=0;name&&i<n;++i){
+        if(!m[i].w||m[i].start>=0x10000000ULL)continue;
+        for(unsigned long p=(unsigned long)m[i].start;p+sizeof(CodingRow)<=(unsigned long)m[i].end;p+=4){
+            const CodingRow& r=*(const CodingRow*)p;
+            if(r.name!=name||!r.data||!oeInMaps(m,n,r.data,0)||!oeInMaps(m,n,r.data+r.len-1,0))continue;
+            const int c=codingRow(r,(const unsigned char*)(unsigned long)r.data);
+            if(c>=0)return c;
+        }
+    }
+    return -1;
+}
+// A car coded without a camera and without a parking display shows nothing in reverse: nbt_decoder then leaves the
+// picture on (discussion 266, a MINI F56: black for 1 s at every R). Not known: as in a car that has them.
+static void reverseViewLocked(const OeMap* m,int n){
+    static bool known=false;   // the search for iDrive's home application is repeated until it is there
+    if(known)return;
+    const int cam=oeCoded(m,n,"va_CAMERA_SYSTEM_none"),rv=oeCoded(m,n,"va_MACRO_RV_C_nicht_aktiv"),pdc=oeCoded(m,n,"va_MACRO_PDC_nicht_aktiv");
+    known=cam>=0&&rv>=0&&pdc>=0;
+    char msg[120];
+    snprintf(msg,sizeof msg,"coding: no camera %d, no rear view %d, no parking display %d",cam,rv,pdc);
+    plog(msg,0);
+    if(cam==1&&rv==1&&pdc==1)touch("/fs/ram3/bcl-no-reverse-view");
+}
 static void lumTryHook(){
     pthread_mutex_lock(&g_oeMu);
     if(g_lumDone){pthread_mutex_unlock(&g_oeMu);return;}
@@ -3707,7 +3734,7 @@ static void lumTryHook(){
     const int nmaps=oeMaps(maps,1024);
     if(nmaps){
         struct sigaction sa,old; memset(&sa,0,sizeof sa); sa.sa_handler=oeSegvGuard; sigaction(SIGSEGV,&sa,&old);
-        if(sigsetjmp(g_oeJump,1)==0) lumHookLocked(maps,nmaps);
+        if(sigsetjmp(g_oeJump,1)==0){ lumHookLocked(maps,nmaps); reverseViewLocked(maps,nmaps); }
         else { plog("lum: memory fault while looking, left alone",0); g_lumDone=true; }
         sigaction(SIGSEGV,&old,0);
     }

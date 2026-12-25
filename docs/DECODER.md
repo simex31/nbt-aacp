@@ -108,6 +108,9 @@ quickly, usually from the second reverse of a boot on (the first is slower: BMW'
 first). So the picture goes as soon as reverse is engaged, which leaves about half a second of silence before the
 camera's stream. In the system log, "missed frame mode on" should come before the camera's "NEW STREAM" at every
 reverse.
+A car coded without a camera, without the rear view and without the parking display shows nothing in reverse, so there
+the picture stays: the plugin reads BMW's own coding table (`coding_row.hpp`) and sets
+`/fs/ram3/bcl-no-reverse-view`. The parking assistant's flag still hides it.
 
 The same stop comes on the way back when a picture of ours is handed over before the camera's stream is closed (the
 window server's code run as a model, 2026-12-22: a stop in 4 to 10 of 10 tries with the first picture 1 to 60 ms before
