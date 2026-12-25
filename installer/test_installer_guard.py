@@ -219,7 +219,6 @@ for command in ["rm -rf '%s/old'" % S, "rm -f '%s/unproven'" % m.SLOT_LINK, "rm 
                 "rm -f '%s'" % m.SRM_CFG, "cat > '%s.tmp'" % m.SRM_GUARD,
                 "chmod 644 '%s.tmp' && mv '%s.tmp' '%s'" % ((m.SRM_GUARD,) * 3),
                 "rm -f '%s' '%s'" % (m.SRM_MARK, m.SRM_LOG),
-                "rm -f '%s'" % m.SRM_HOOK_LEGACY,
                 "rm -r '%s'" % m.UPDATE_DIR, "mkdir -p '%s/slot'" % m.UPDATE_DIR,
                 "cat > '%s/request'" % m.UPDATE_DIR]:
     check(m.refused(command) is None, 'allowed %s' % command)

@@ -317,3 +317,8 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   reads any more; flagWrite loses decoder.speedlimit's special case. Reset deletes exactly the same files as before
   (checked: the same set of names). The settings and devices host tests pass; the plug-in shows the same compiler
   messages as before.
+- Installer: dropped SRM_HOOK_LEGACY, the removal of a global hook at /var/opt/sys/libbimmerconnectlite_hook.so. In
+  valinet's installer it cleaned up an old location (libnbt_aa_hook.so); for BimmerConnect Lite the rename made it a
+  path no version ever wrote (the hook has always been in the slots). Its rm after the SRM files and its entry in the
+  command check are gone. The boot service keeps its own two harmless unlinks of that path (aa_service.h).
+  test_installer_guard.py: all passed; pyflakes clean.

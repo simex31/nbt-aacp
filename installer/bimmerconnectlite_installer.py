@@ -70,7 +70,6 @@ OTHER_INSTALL = ('/var/opt/hmi/data/rw/NbtAndroidAutoRT', '/var/opt/hmi/data/rw/
                  '/var/opt/sys/libnbt_aa_guard.so', '/var/opt/hmi/data/rw/NbtAndroidAutoUpdate')
 SRM_GUARD = SRM_DIR + '/libbimmerconnectlite_guard.so'
 SRM_FILES = (SRM_GUARD, SRM_CFG)                # global; the hook lives in each slot (slot-<x>/libbimmerconnectlite_hook.so)
-SRM_HOOK_LEGACY = SRM_DIR + '/libbimmerconnectlite_hook.so'  # old global location, removed if still present
 SRM_MARK = '/fs/ram3/bcl-srm'                # the guard's marker of this boot, in RAM
 SRM_LOG = '/fs/ram3/bcl-srm-hook.log'        # the hook's fallback log, in RAM
 UPDATE_DIR = '/var/opt/hmi/data/rw/BimmerConnectLiteUpdate'   # staged package + request for the boot service
@@ -151,7 +150,7 @@ def refused(command, root=''):
     allowed = [RT_DIR, PLUGIN_DIR, UPDATE_DIR, SLOT_LINK, SLOT_INFO] + (
         [root + RT_DIR, root + PLUGIN_DIR, root + UPDATE_DIR] if root else [])
     allowed_files = set()
-    for path in SRM_FILES + (SRM_HOOK_LEGACY, SRM_MARK, SRM_LOG):
+    for path in SRM_FILES + (SRM_MARK, SRM_LOG):
         for prefix in (('', root) if root else ('',)):
             allowed_files.add(prefix + path)
             allowed_files.add(prefix + path + '.tmp')
@@ -880,7 +879,6 @@ def install_srm(nbt, log, root, entries, force):
         raise InstallError(tr('srm_none'))
     log('SRM support:')
     write_files(nbt, log, entries, force)
-    nbt.run("rm -f '%s'" % (root + SRM_HOOK_LEGACY), check=False)
     log(tr('srm_done'))
 
 
