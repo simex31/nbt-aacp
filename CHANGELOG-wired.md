@@ -556,6 +556,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   working as before: the scene is still recorded all the time, so the first write after the switch shows everything
   drawn. Host tests (test_cluster_stream_host and the other cluster tests) pass; nav_feed.c syntax-checked with host
   gcc; not built with qcc, run in the emulator or tried on a car.
+
+## 2026-12-26
+
 - Cluster in a CarPlay call: iDrive's lists are asked for from device 2010 up (was 2020), as the HMI sits at 201E /
   201F in some cars, where a turn while it rang left iDrive's music list over Accept / Reject. From valinet/nbt-aacp
   e96f699 (ghreyy59).
@@ -604,3 +607,11 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - native_service: when the state file didn't fit on a full RAM disk it is written again at the next report (it was
   never written again), and nbt_knob reads the flags again in full after its own changes (flagsChanged). The wireless
   part of the commit (cp_iap2) is left out. From valinet/nbt-aacp d0a9b9f (ghreyy59).
+- Android Auto on a still screen keeps its picture, from valinet/nbt-aacp 1c2f0136 (Eduard Krajčír, PR 318). The phone
+  sends no frames while nothing moves (TEL's phone list), and nbt_decoder hid its window 5 s after the last picture, so
+  iDrive's empty page stayed (car log, F36, valinet discussion 316). aa_video_capture now writes CP_ALIVE once a second,
+  as nbt_carplay does, while data keeps coming from the phone; a phone that is gone still loses its window after 8 s at
+  most. Adapted: CP_ALIVE and the new alive_due() live in nbt_picture_stale.h as in valinet, and nbt_decoder_shared.h
+  (Lite's home for CP_ALIVE since the speed sign reader went) includes it; nbt_sn_readback.h stays deleted. This entry
+  also gives the file its 2026-12-26 heading, for these picks and the 15 before them. Host tests:
+  test_picture_stale_host 11 of 11; aa_video_capture.cpp not compiled here (QNX headers). Not tried on a car.

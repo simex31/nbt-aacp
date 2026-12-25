@@ -18,6 +18,7 @@
 #include "aa_session.hpp"
 #include "aa_media_out.hpp"
 #include "aa_mic.hpp"
+#include "decoder/nbt_picture_stale.h"
 #include <sys/socket.h>
 #include <sys/select.h>
 #include <sys/stat.h>
@@ -491,13 +492,30 @@ struct Capture {
     // (10 frames) ahead of the decoder. BCL_VIDEO_ACKS=0: acked on arrival as before.
     nbt::AASession* session;
     bool vacks;
+    volatile unsigned from_phone;   // reader thread: ms (low 32 bits) when something last came from the phone
     Capture() : socket(-1), data(-1), index(-1), error(0), bytes(0), frames(0), configs(0), frame_limit(300), live(false),
-                session(0), vacks(false)
+                session(0), vacks(false), from_phone(0)
     {
         pthread_mutex_init(&mutex, 0);
     }
     ~Capture() { pthread_mutex_destroy(&mutex); }
 };
+
+// a still screen (car 2026-12-26: the phone list went after 5 s): nbt_decoder told that the last picture stands. Not a
+// video frame for the flow control; not needed while pictures wait in the queue
+void live_alive(Capture* c)
+{
+    LiveQueue& q = c->queue;
+    pthread_mutex_lock(&q.m);
+    if (q.items.empty()) {
+        static const uint8_t alive[] = CP_ALIVE;
+        q.items.push_back(std::vector<uint8_t>(alive, alive + sizeof(alive) - 1));
+        q.frame.push_back(false);
+        q.bytes += sizeof(alive) - 1;
+        pthread_cond_signal(&q.cv);
+    }
+    pthread_mutex_unlock(&q.m);
+}
 
 // Annex-B access unit contains an IDR slice (NAL type 5)?
 bool has_idr(const uint8_t* p, size_t n)
@@ -720,6 +738,7 @@ void* reader(void* v)
         if (!c->transfer(c->transport, 1, b, &n) || !n || n > sizeof(b) || !write_all(c->socket, b, n))
             break;
         const long long t = now_ms();
+        c->from_phone = (unsigned)t;
         if (last && t - last >= 1500)
             printf("AA_USB_PAUSE %lld ms without data from the phone, then %u bytes\n", t - last, n);
         last = t;
@@ -1042,6 +1061,7 @@ extern "C" int nbt_video_capture_run(nbt_capture_transfer transfer, void* contex
         printf("AA_NIGHT car is in %s mode at session start\n", night_posted ? "night" : "day");
     }
     long long next_night_check = 0;
+    unsigned alive_at = 0;
     const char* gps = getenv("NBT_CAR_GPS");
     const bool car_gps = c.live && gps && !strcmp(gps, "1");
     printf("AA_VIDEO_CAPTURE_BEGIN max_seconds=%u max_bytes=8388608 max_frames=%u no_display=1 no_audio_playback=1\n",
@@ -1127,6 +1147,10 @@ extern "C" int nbt_video_capture_run(nbt_capture_transfer transfer, void* contex
         }
         if (c.live)
             nav_keep(now_ms());
+        if (!bye_until && c.live && shown_state && alive_due((unsigned)now_ms(), alive_at, c.from_phone)) {
+            alive_at = (unsigned)now_ms();
+            live_alive(&c);
+        }
         if (!bye_until && c.live && now_ms() >= next_night_check) {
             next_night_check = now_ms() + 1000;
             const int n = car_night();

@@ -12,6 +12,24 @@
  */
 #pragma once
 
+/* cp_screen -> nbt_decoder's FIFO, at each of the iPhone's empty screen messages (one a second; a still screen sends no
+ * frames, car 2026-11-23): the phone is there, its last picture stands (nbt_decoder keeps its window for it, the stale
+ * rule counts from it as from a picture). A filler NAL unit (type 12) with nothing after its header: an encoder's fillers
+ * carry their 0xff bytes, and FFmpeg skips fillers in any case (owner 2026-12-19: on a still screen the picture blinked
+ * off whenever the key frame asked for to keep it took over 5 s, 6 times in 7 minutes) */
+#define CP_ALIVE "\0\0\0\1\x0c"
+
+/* Android Auto has no such message: on a still screen (its phone list, car 2026-12-26) the window went by the 5 s rule
+ * below, as no frames come (car log: "no picture for 5000 ms, hidden" after each return). The phone pings once a second
+ * though, so aa_video_capture writes the keep-alive itself: every ALIVE_EVERY_MS while something came from the phone
+ * within ALIVE_PHONE_MS. ms counters that may wrap. A phone that is gone still loses its window, ALIVE_PHONE_MS later. */
+#define ALIVE_EVERY_MS 1000u
+#define ALIVE_PHONE_MS 3000u
+static inline int alive_due(unsigned now, unsigned last_written, unsigned last_from_phone)
+{
+    return now - last_written >= ALIVE_EVERY_MS && now - last_from_phone < ALIVE_PHONE_MS;
+}
+
 static inline int picture_stale(long long now, long long last_picture, long long away_at, long stale_ms)
 {
     return stale_ms && now - (last_picture > away_at ? last_picture : away_at) >= stale_ms;

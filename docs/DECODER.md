@@ -72,8 +72,9 @@ Inside `nbt_decoder`:
 - **Window policy:** shown while the Android Auto page is in front (no `/fs/ram3/bcl-hidden`), the session runs
   (`/fs/ram3/bcl-state` says `state=running` and is at most 5 s old; a stop counts after 1.5 s), the session has
   sent its first picture and pictures keep coming (`decoder.stale`), or, with CarPlay on a still screen, the iPhone's
-  keep-alive does (`CP_ALIVE`: nbt_carplay writes one into the FIFO at each of its empty screen messages, one a second). Hiding waits 400 ms so short page changes do not
-  blink, except for BMW's camera: with reverse just engaged (`/fs/ram3/bcl-gear` turns 2, for 1 s) or the parking
+  keep-alive does (`CP_ALIVE`: nbt_carplay writes one into the FIFO at each of its empty screen messages, one a second;
+  with Android Auto aa_video_capture.cpp writes it once a second while the phone's data keeps coming).
+  Hiding waits 400 ms so short page changes do not blink, except for BMW's camera: with reverse just engaged (`/fs/ram3/bcl-gear` turns 2, for 1 s) or the parking
   assistant on (`/fs/ram3/bcl-pdc` is 1) the picture goes at once (see below). The plugin takes the hidden flag away
   first thing when its page is back. Position, size, z-order and visibility are set again every 2 s.
 - **Under iDrive's popups:** in front of iDrive's window (z 64; iDrive's is 256, the lower one is in front) the picture
