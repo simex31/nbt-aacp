@@ -492,3 +492,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   closes (iDrive's own state manager, lum_probe.hpp decodePage / typeField; not this software: left as it is, as
   before). From valinet/nbt-aacp 8b241e0 (ghreyy59, issue 230). Beside our own camera handling (cameraDisplayOpening
   still hides the picture first). Host test test_lum_probe_host; not built with qcc or tried on a car.
+- Cluster, in a CarPlay call: turning the roller brings the call's list (Hang up) back, as a push already did; iDrive
+  also got the turn and showed its own track list, now ours goes over it. From valinet/nbt-aacp 991de96 (ghreyy59;
+  dontpannic88, discussion 40). Not built with qcc or tried on a car.
