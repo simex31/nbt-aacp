@@ -1506,7 +1506,7 @@ int main(int argc, char** argv)
      * USB part of its start, which shows no picture, runs during this wait (nbt_carplay --hold). */
     if (dmode && ms() < 90000) {
         long grace = 2;
-        unsigned polls = 0;
+        unsigned polls = 0, looks = 0;
         FILE* f = fopen("decoder.delay", "r");
         if (f) {
             long v;
@@ -1514,7 +1514,11 @@ int main(int argc, char** argv)
                 grace = v;
             fclose(f);
         }
-        while (!stopping && ms() < 60000 && system("sloginfo 2>/dev/null | grep -q 'MARKER HMIReady'") != 0) {
+        /* the system log is read every other pass, once a second (owner 2026-12-25): each read starts a shell, sloginfo
+         * and grep and goes through the whole log, during iDrive's own boot; the loop itself and the iPhone's look
+         * below keep their 500 ms and 2 s */
+        while (!stopping && ms() < 60000 &&
+               (looks++ % 2 || system("sloginfo 2>/dev/null | grep -q 'MARKER HMIReady'") != 0)) {
             report("waiting_for_hmi", session);
             /* an iPhone plugged in (most boots): its USB part now (mode switch, the car's iPod handlers, NCM), the
              * rest held until nbt_decoder runs below; looked for every 2 s, once per service start (find_phone: only

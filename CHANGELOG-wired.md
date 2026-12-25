@@ -531,3 +531,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   moves one line up so a first open counts. In that case the display behaves as before the pick. Host tests:
   test_mux_host passes; the plugin's host syntax check gives the same QNX-only errors as before. Not built with qcc or
   tried on a car.
+- native_service at boot reads the system log for "MARKER HMIReady" once a second instead of twice (owner 2026-12-25):
+  each read starts a shell, sloginfo and grep and goes through the whole system log, in the busiest part of iDrive's
+  boot (about 7 of the usual 14 reads saved, from the service's start at about 19 s to HMIReady at about 26 s). The loop
+  keeps its 500 ms and the iPhone's look in it its 2 s (polls). Cost: HMIReady is seen up to 0.5 s later, so a phone
+  plugged in at boot starts up to 0.5 s later (an iPhone's USB part already runs during the wait). Syntax-checked with
+  host gcc; not built with qcc or tried on a car.
