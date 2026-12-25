@@ -5,7 +5,11 @@
  * The plugin and everything it starts live in two slots, BimmerConnectLiteRT/slot-a and slot-b, each a complete set:
  * the real plugin libBimmerConnectLiteMain.so, its XML and texts, boot.sh and the programs. The file BimmerConnectLiteRT/slot
  * ("a" or "b") says which one to use. At each start of iDrive this loader:
- *   1. loads nothing when a USB stick with disable_bimmerconnectlite.txt is in the car (below), or BimmerConnectLiteRT/disabled is there;
+ *   1. loads nothing when a USB stick with disable_bimmerconnectlite.txt is in the car (below), or BimmerConnectLiteRT/disabled is there,
+ *      or valinet's nbt-aacp is installed after it (its plugin's manifest, Plugins/NbtAndroidAuto/NbtAndroidAuto.manifest:
+ *      owner 2026-12-25; the installer refuses next to it, but valinet's installer does not check for us, and iDrive would
+ *      load both plugins, whose two nbt_decoders would fight over window 1024). Only the manifest counts, the file iDrive
+ *      loads a plugin by: not valinet's leftover guard in /var/opt/sys, which its uninstall can leave behind;
  *   2. takes the selected slot when it is valid, else the other one when that is valid, else nothing. Valid: the real
  *      plugin is there and the slot has no "unproven" mark. The mark is set here before the real plugin is loaded and
  *      removed by it after 2 minutes of running (and by nbt_reset before a reboot of ours), so a slot whose start
@@ -47,6 +51,7 @@
 #define MARK "unproven"
 #define PROVEN "proven"
 #define STICK "disable_bimmerconnectlite.txt"
+#define OTHER_MANIFEST AA_SVC_OTHER_PLUGIN "/NbtAndroidAuto.manifest"   /* valinet's plugin, as iDrive loads it */
 
 /* as aa_entry_plugin.cpp's PluginAppInfo (20 bytes): the symbol iDrive looks up */
 struct PluginAppInfo {
@@ -137,6 +142,7 @@ static void *create(void *dispatcher, const char *name, const void *parameters, 
     svc = aa_service_process();
     if (svc == AA_SVC_UNINSTALLED || svc == AA_SVC_ERROR) { info(0, 0); return 0; }
     if (exists("/fs/usb0/" STICK) || exists("/fs/usb1/" STICK) || exists(RT "disabled")) { info(0, 0); return 0; }
+    if (exists(OTHER_MANIFEST)) { info(0, 0); return 0; }                 /* valinet's nbt-aacp runs alone */
     sel = selected();
     run = valid(sel) ? sel : valid(other(sel)) ? other(sel) : 0;
     info(run, sel);

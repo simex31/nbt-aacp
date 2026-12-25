@@ -507,3 +507,12 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   leave it alone). Save logs now takes boot.guard and boot.guard.log too. Host-tested with dash in a stand-in folder:
   three starts killed within 3 minutes of a phone block the fourth, a start that runs 3 minutes resets the count, a
   service restart in the same start is not counted again, a bad count reads as 0. Not tried on a car.
+- The loader loads nothing while valinet's nbt-aacp is installed (owner 2026-12-25), also when it was installed after
+  BimmerConnect Lite: until now only the install was refused next to it, and valinet's installer does not check for us,
+  so iDrive loaded both plugins and their two nbt_decoders fought over window 1024 (docs/DECODER.md). aa_loader.c
+  create(), right after the stick and disabled checks: with Plugins/NbtAndroidAuto/NbtAndroidAuto.manifest there (the
+  file iDrive loads valinet's plugin by; also the old wired-only build's), nothing of ours is loaded and bcl-slot-info
+  says running=disabled; valinet's runs alone. Uninstalling valinet's brings ours back at the next start. Not counted:
+  valinet's leftover /var/opt/sys guard (its uninstall can leave it, and Lite would stay off for good) and valinet's
+  SRM form (that would need srm.cfg read at every start). Loader import check passes (no new import); not built with
+  qcc or tried on a car.
