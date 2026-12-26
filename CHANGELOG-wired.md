@@ -685,3 +685,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   park display opened again. This is the side camera commit that does not touch the video stream; valinet's four that
   close and reopen the stream for the side cameras (037be7f9, a9333cdf, 178fab21, 2ae1536f) are not taken. Host tests:
   test_pdc_state_host 44 of 44, its two new cases too. Not tried on a car.
+
+## 2026-12-27
+
+- Cluster guide: a retrofitted 6WB needs two codings, from valinet/nbt-aacp 5f2184ab (logisk; Ayhan5818's F02, valinet
+  discussion 301): HU_NBT 3000 KOMBI_AUFLOESUNG active in the head unit and KOMBI 3000 NAVI_NBT_ENABLE "NBT display" in the
+  cluster, and no cluster-6wa file. Docs only (docs/CLUSTER-GUIDANCE.md), clean pick.
