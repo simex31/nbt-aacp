@@ -3185,8 +3185,8 @@ static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
     const bool isPark=(macroApp==g_oeMacroApps[0]);
     if(open){
         if(parkOpenCounts(inMacro,entry.holdFocused())){
-            if(preserveParkReturn(macroApp,g_oeMacroApps[0],g_pdcActive,g_oeMacroSavedHold!=0))
-                plog("oe hook: repeated PDC open, preserving original hold",macroApp);
+            if(preserveParkReturn(g_pdcActive,g_oeMacroSavedHold!=0))
+                plog("oe hook: a camera display is open already, its way back kept",macroApp);
             else
                 g_oeMacroSavedHold=entry.holdFocused()?1:0;
             char msg[160];

@@ -678,3 +678,10 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   makes it look under a name it did not register. README's settings table gains the row. Adapted: valinet's other docs
   (SETTINGS.md, COMPATIBILITY.md) are not on this branch. Plugin syntax check: same 51 lines as before. Not tried on a
   car.
+- From one camera display to the next (rear view, side view, rear view again) the way back to our page is kept, from
+  valinet/nbt-aacp 45b4cad8 (ghreyy59; found by harryberlin, valinet discussion 230, F11). iDrive goes on naming the
+  page before, so the side view over the rear view saved no return of its own, and the last close left iDrive's page.
+  preserveParkReturn() now keeps the first saved return for any camera display while one counts as on, not only for the
+  park display opened again. This is the side camera commit that does not touch the video stream; valinet's four that
+  close and reopen the stream for the side cameras (037be7f9, a9333cdf, 178fab21, 2ae1536f) are not taken. Host tests:
+  test_pdc_state_host 44 of 44, its two new cases too. Not tried on a car.
