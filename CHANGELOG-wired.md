@@ -710,3 +710,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   object is found it only logs "speed lock: ... left alone". Hand-ported (Lite's names, flag list and XML). Host tests:
   test_settings_host 36 of 36; plugin syntax check unchanged apart from one more of the 32-bit vtable casts the file
   already has. valinet's own status: host only (the hour driven in an F15 was with the old box). Not tried in a car.
+- Host test only: test_loc_feed_host no longer fails when the clock's milliseconds end in 444, from valinet/nbt-aacp
+  505d577b (ghreyy59). Clean pick. Host tests: test_loc_feed_host passes (with all host tests before the push).
