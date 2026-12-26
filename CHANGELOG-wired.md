@@ -591,3 +591,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Cluster: the 6WAs are told apart by their function list (an answer ending in C00..C07 means the colour layout, taken
   at once), the HUD's size only from the cluster itself, and a 6WB stays a 6WB unless cluster-6wa is set. From
   valinet/nbt-aacp 70fe923 and its docs be66fd4 (logisk, PR 304).
+- Cluster: BMW's distance bar is drawn at the HUD's size too (without hud-6wa-05 it showed 0x16, with it the bar was
+  gone), and the size found by itself is 0.66,58,45, which fits an F34, an F82 and two F32s; an empty hud-6wa-05 file
+  stays 0.63,60,51. From valinet/nbt-aacp d8bf414 and its docs 6497f35 (logisk, PR 304).

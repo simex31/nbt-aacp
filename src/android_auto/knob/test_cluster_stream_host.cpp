@@ -466,10 +466,11 @@ static Area15 area15(const std::string& path) {
 }
 
 // which pairs of a 6WA the arrows went into, in their order: w the wide 0x09 / 0x0A, s the small 0x05 / 0x06, c the colour
-// layout's 0x04 / 0x05; B a 6WB's area shown; and how often "guidance active" (52/00 fkt 276) went out
-struct Pairs { std::string order; int active, asked01; };
+// layout's 0x04 / 0x05; B a 6WB's area shown; how often "guidance active" (52/00 fkt 276) went out; and BMW's bar 0x16
+// sent while the arrows went into the wide pair, and into the small one
+struct Pairs { std::string order; int active, asked01, barWide, barSmall; };
 static Pairs pairs(const std::string& path) {
-    Pairs r; r.active = r.asked01 = 0;
+    Pairs r; r.active = r.asked01 = r.barWide = r.barSmall = 0;
     FILE* f = fopen(path.c_str(), "r");
     if (!f) return r;
     char* line = 0; size_t cap = 0;
@@ -477,6 +478,8 @@ static Pairs pairs(const std::string& path) {
         char c = 0;
         if (!strncmp(line, "276 ", 4) && strstr(line, "52/00: 01")) ++r.active;
         if (!strncmp(line, "C01 op1", 7)) ++r.asked01;
+        if (!strncmp(line, "227 ", 4) && strstr(line, "82/00: 00 16 ") && !r.order.empty())
+            ++(r.order[r.order.size() - 1] == 's' ? r.barSmall : r.barWide);
         if (!strncmp(line, "204 ", 4) && strstr(line, "82/00: 00 17 01")) c = 'B';
         if (!strncmp(line, "20E ", 4)) {
             const char* p = strstr(line, "82/00: ");
@@ -544,6 +547,10 @@ int main(int argc, char** argv) {
         check(std::string(kWent[i].name) + (kWent[i].active ? ": guidance active sent" : ": guidance active not sent"),
               kWent[i].active ? p.active > 0 : p.active == 0);
     }
+    check("a plain 6WA: BMW's bar", went["6wa"].barWide > 0 && !went["6wa"].barSmall);
+    check("at the HUD's size by the file: BMW's bar as often", went["6wa-hud05"].barSmall == went["6wa"].barWide && !went["6wa-hud05"].barWide);
+    check("moved to the HUD and back: BMW's bar in both", went["6wa-moves"].barWide > 0 && went["6wa-moves"].barSmall > 0);
+    check("a 6WB forced to 6WA: no bar 0x16", !went["6wb-forced6wa"].barWide && !went["6wb-forced6wa"].barSmall);
     check("awake later: then the same stream as a plain 6WA", !found["6wa-silent"].tail.empty() && found["6wa-silent"].tail == found["6wa"].tail);
     check("the HUD's size from the navigation alone: the same stream as a plain 6WA", !found["6wa-navsays"].tail.empty() &&
           found["6wa-navsays"].tail == found["6wa-found"].tail && found["6wa-found"].tail == found["6wa"].tail);

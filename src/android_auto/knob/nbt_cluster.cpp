@@ -102,6 +102,9 @@ bool g_6wa = false, g_fastTx = false;
 // middle of BMW's arrow there, x 60..115) onto the HUD's centre g_hudCx / g_hudCy; the file's line S,CX,CY sets them.
 // With 0.63, 60, 51 BMW's far arrow comes to x 44..78: BMW's own HUD arrow lay at x 43..75 (F34 trace, below)
 double g_hudScale = 0.63, g_hudCx = 60, g_hudCy = 51;
+// ... when the cluster says so itself: the line that fits for the owners of an F34, an F82 and two F32s
+// (discussions 69, 70, 240, 45); BMW's far arrow at x 41..77
+const double kHudFoundScale = 0.66, kHudFoundCx = 58, kHudFoundCy = 45;
 const double k6waCx = 86, k6waCy = 72;
 bool g_xf = false;                                   // polyline(): map the 6WA cluster geometry onto the HUD surface
 volatile int g_probeFktDone = 0, g_probeFktHasC01 = 0, g_probeC04 = -1, g_probeC04Op = -1;
@@ -724,6 +727,9 @@ void clear6wa(const ClusterLayout& layout) {
     if (g_wide6wa) { clearInst(k6waWideA); clearInst(k6waWideB); }
     if (layout.dec) { clearInst(layout.dec); clearInst(layout.dec + 1); clearInst(layout.lane); clearInst(layout.lane + 1); }
 }
+// BMW's bar 0x16: a plain 6WA's, at the HUD's size too (Deadlesszombie's F82 showed it in the
+// HUD without hud-6wa-05, PR 304). Not on a 6WB forced to 6WA: which area BMW's bar has there is not known
+bool plain6waBar() { return g_plain6wa && !g_small6wa; }
 // everything of ours in a 6WA layout but its area (the caller hides that last)
 void hide6wa(const ClusterLayout& layout) {
     if (layout.street) {
@@ -732,7 +738,8 @@ void hide6wa(const ClusterLayout& layout) {
     }
     visible(layout.dist, false); visible(layout.unit, false);
     if (!layout.street) { text(k6waStreet, ""); visible(k6waStreet, false); }   // a plain 6WA's street line
-    if (g_wide6wa) { visible(k6waWideA, false); visible(k6waWideB, false); visible(k6waWideBar, false); }
+    if (g_wide6wa) { visible(k6waWideA, false); visible(k6waWideB, false); }
+    if (plain6waBar()) visible(k6waWideBar, false);
     clear6wa(layout);
 }
 
@@ -2046,13 +2053,14 @@ int main(int argc, char** argv) {
                 if (layout.street) { visible(layout.street, true); hudSubs(true); }
                 if (FILE* f = fopen(k6waHud05Flag, "r")) {
                     double s = 0, cx = 0, cy = 0;
+                    g_hudScale = 0.63; g_hudCx = 60; g_hudCy = 51;   // an empty file, as before
                     if (fscanf(f, "%lf,%lf,%lf", &s, &cx, &cy) == 3 && s > 0) { g_hudScale = s; g_hudCx = cx; g_hudCy = cy; }
                     fclose(f);
                     g_hud05 = true;
                 } else {   // without the file: when the cluster says that the guidance shows on the HUD
                     const bool was = g_hud05;
                     g_hud05 = !colourHud && cdetect::hudSized(g_navW, g_navH);
-                    g_hudScale = 0.63; g_hudCx = 60; g_hudCy = 51;
+                    g_hudScale = kHudFoundScale; g_hudCx = kHudFoundCx; g_hudCy = kHudFoundCy;
                     if (g_hud05 != was) printf("[cluster] 6WA picture at the %s size\n", g_hud05 ? "HUD's" : "cluster's");
                 }
                 g_refused = 0;
@@ -2249,7 +2257,7 @@ int main(int argc, char** argv) {
                 if (layout.street) {   // colour HUD: the top line, about 22 columns
                     if (topText != shownStreet) { hudText(layout.street, ctext::fitStreet(ctext::codePoints(topText), 22)); shownStreet = topText; }
                 }
-                if (g_wide6wa) {   // BMW's bar 0x16 as on the 6WB: from its MAIN point (gvBar), hidden before it and at a destination
+                if (plain6waBar()) {   // BMW's bar 0x16 as on the 6WB: from its MAIN point (gvBar), hidden before it and at a destination
                     if (ph >= 3 && btype != 3) {
                         const int v = gvBar(n.dist);
                         if (v != lastBar) { bar(v, k6waWideBar); lastBar = v; }
