@@ -2720,6 +2720,7 @@ static int oeFindSlot(const unsigned long* vtSlots,int cnt,unsigned long target,
 }
 
 // Resolved build-independent symbols, RTTI offsets, live heap objects, and replacement vtables
+static bool g_securityMenu=false;   // the name taken at this start (speedlock-exempt)
 static unsigned long g_oeSelVt=0,g_oeSelTi=0;
 static unsigned long g_oeSvcVt=0,g_oeSvcTi=0;
 static unsigned long g_oeDescVt=0,g_oeDescTi=0;
@@ -2966,7 +2967,7 @@ static void oeResolvePluginIdsLocked(){
                 const unsigned long nameStr=((unsigned long(*)(unsigned long))(*(unsigned int*)(appDescVt+12)))(appDesc);
                 char appName[64];
                 if(!oeReadHmiString(maps,nmaps,nameStr,appName,sizeof appName))continue;
-                if(!strstr(appName,"BimmerConnectLite")&&!(flagSet(kFlagSpeedlockExempt)&&!strcmp(appName,"SecurityMenu")))continue;
+                if(!strstr(appName,"BimmerConnectLite")&&!(g_securityMenu&&!strcmp(appName,"SecurityMenu")))continue;
 
                 // CRemoteApplicationIds is at *(appDesc + g_oeRemIdsOff) (+152 newer NBT, +136 B13322A);
                 // its +g_oeStateMapOff (+128) BST maps remoteId -> global HmiId
@@ -4232,9 +4233,9 @@ bmw::IPluginApp* create(bmw::IDispatcher& d,const char* name,const bmw::Bundle& 
         plog("unproven slot: holding splash 20 s for notice startup",20);
         sleep(20);
     }
-    const bool speedlockExempt=flagSet(kFlagSpeedlockExempt);
-    const char* regName=speedlockExempt?"SecurityMenu":name;
-    if(speedlockExempt)plog("speedlock-exempt: registering PluginApp as SecurityMenu",1);
+    g_securityMenu=flagSet(kFlagSpeedlockExempt);
+    const char* regName=g_securityMenu?"SecurityMenu":name;
+    if(g_securityMenu)plog("speedlock-exempt: registering PluginApp as SecurityMenu",1);
     bmw::PluginApp* app=new bmw::PluginApp(d,bmw::BasicString<char>(regName),p,c);
     entry.app=app;entry.stopping=false;entry.polling=false;entry.checker.e=&entry;entry.checker.pending=false;entry.verifier.e=&entry;entry.verifier.pending=false;
     entry.focusMask=entry.visibleMask=0;

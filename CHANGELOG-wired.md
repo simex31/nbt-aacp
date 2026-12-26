@@ -673,3 +673,8 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   XML ids 4530 to 4532 were free here. valinet reports it driven in one Australian F15; not tried here. It is only for cars
   with that lock: elsewhere leave it off. Host tests: test_settings_host 38 of 38
   against BimmerConnectLite.xml; plugin syntax check: same 51 lines (QNX-only) as before.
+- The speed-lock box is read once, when the plugin starts, from valinet/nbt-aacp 89ed1e4f (ghreyy59): the name the
+  plugin took at that start (g_securityMenu) is the one it looks for later, so ticking the box while running no longer
+  makes it look under a name it did not register. README's settings table gains the row. Adapted: valinet's other docs
+  (SETTINGS.md, COMPATIBILITY.md) are not on this branch. Plugin syntax check: same 51 lines as before. Not tried on a
+  car.
