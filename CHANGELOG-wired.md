@@ -694,3 +694,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Cluster guide: a retrofitted 6WB that answers for a head-up display without having one needs the file cluster-6wa,
   from valinet/nbt-aacp e1c5e532 (logisk; 5yjd48s9v2-commits' F11, valinet discussion 156, and Ayhan5818's car, 301). Docs
   only, clean pick after 5f2184ab (406c8dc2, next, makes that case automatic).
+- Cluster: a retrofitted 6WB that answers for a head-up display without having one gets its arrows by itself too, from
+  valinet/nbt-aacp 406c8dc2 (ghreyy59, valinet discussions 156 and 301). Such a cluster (KOMBI 3000 NAVI_NBT_ENABLE off)
+  answers for the HUD's terminal 82/02 with the same size as for its own 82/00; a real HUD names another. With that, and
+  /fs/ram3/bcl-kombi-6wa from the plugin, nbt_cluster switches to the 6WA areas as for a car without a HUD; a HUD set in
+  hud.on is left alone. Clean pick. Host tests: test_cluster_detect_host 64 of 64, test_cluster_stream_host 287 of 287.
+  Not tried in a car.
