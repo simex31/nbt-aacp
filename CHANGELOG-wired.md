@@ -577,3 +577,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Trip data and lists go to the cluster's own MOST address: it is 0102 in some F25 / F26 (0101 is another device
   there), taken from the cluster's own E0/00 status messages; 0101 until one comes. From valinet/nbt-aacp 5ba7702
   (ghreyy59; found by T3GGS, discussion 287).
+- Android Auto with the car's GPS: the car's heading is read with nbt_carplay's rules (0..255 counter-clockwise until
+  another way of counting fits the way driven clearly better, the way driven itself when none fits; reverse from the
+  plugin's bcl-vehicle) instead of taking the number as degrees, which was up to 105 degrees off. From valinet/nbt-
+  aacp 4e5c001 (zikson, PR 291).
