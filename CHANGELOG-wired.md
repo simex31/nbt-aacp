@@ -707,3 +707,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   valinet reports four presses in the F10 with this, not grey. On the test branch only. Host tests: test_volume_host 26
   of 26 (compiles nbt_decoder.c), cp_screen.c syntax checked; aa_video_capture.cpp not compiled here. Not tried in a car
   on this branch.
+- Side cameras: no stream of ours is set up beside theirs, from valinet/nbt-aacp 2ae1536f (ghreyy59): a phone that
+  connected while they were open, or its key frame just as they opened again, got one and they went grey. It now waits
+  until they are closed and asks for a new key frame then. Clean pick. valinet's newest commit on this; not tried in any
+  car yet. On the test branch only. Host tests: test_volume_host 26 of 26 (compiles nbt_decoder.c).

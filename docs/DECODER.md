@@ -132,7 +132,8 @@ when iDrive opens them. The stream goes only while the window server's events sa
 head unit. On the way back nothing is read from the phone until BMW's stream is closed, then the next key frame sets up a
 new stream: 140 to 180 ms in the F10, the first picture 0.7 to 1.1 s after the phone was asked for one. Closed again
 within half a second, the phone's side has not seen the page go, so `nbt_decoder` leaves `decoder.key` in its RAM folder and a
-key frame is asked for all the same (18 s of black in the F10 without it, 26 December 2026). Kept as before with
+key frame is asked for all the same (18 s of black in the F10 without it, 26 December 2026). A phone that connects while they
+are open gets no stream until they are closed, and is asked for a new key frame then. Kept as before with
 `decoder.bgvideo`, and where the window server's events don't come. Log: "side cameras: our stream handed back in .. ms".
 Closing a stream and opening another in one process needs BMW's own order (method 18 first, then the buffers, the stream,
 the close) and the field at `CVideo+0x5c` cleared after the second VideoOpen; both from PCichowczyc's F11 (discussion 120).

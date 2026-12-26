@@ -3186,11 +3186,16 @@ static void decoder_reset(void)
     g_hw.in_a_row = 0;
 }
 
+static void key_wanted(void)
+{
+    close(open(DECODER_KEY, O_WRONLY | O_CREAT, 0644));
+}
+
 /* our stream closed while the program goes on; the next key frame sets up a new one, as the first (hw_get_format) */
 static void stream_back(void)
 {
     const long long t0 = now_ms();
-    close(open(DECODER_KEY, O_WRONLY | O_CREAT, 0644));
+    key_wanted();
     const int ui = ui_lock();
     surfaces_drop();
     panel_reset_for_reconfigure();
@@ -3212,7 +3217,7 @@ static void stream_back(void)
  * the camera's is the only video stream, and at 60 with ours open too, hidden or not: grey after half a second (DECODER.md).
  * So ours goes as they open, but only while BMW's stream is closed (closing ours beside it resets the head unit): it
  * comes 0.5 to 1.1 s after the opening, and one camera after another leaves a gap of 0.6 s. Kept with decoder.bgvideo:
- * the phone sends no new key frame then.
+ * the phone sends no new key frame then. Not open yet (the phone connects now, or its key frame is on the way): not opened.
  * 1: our page is back, BMW's stream still open. Nothing is read until it is closed, or the key frame would be lost */
 static int side_camera(void)
 {
@@ -3220,8 +3225,10 @@ static int side_camera(void)
         return 0;
     const int page = access(HIDDEN_FILE, F_OK) != 0;
     if (g_side == 1) {
-        if (page || !g_car.ready || !g_bmw_heard || access("decoder.bgvideo", F_OK) == 0)
+        if (page || !g_bmw_heard || access("decoder.bgvideo", F_OK) == 0)
             g_side = 0;
+        else if (!g_car.ready)
+            g_side = 2;
         else if (!g_bmw_video) {
             stream_back();
             g_side = 2;
@@ -3257,8 +3264,10 @@ static void picture_out(const AVFrame* f);
 
 static void decode(uint8_t* data, size_t size)
 {
-    if (g_side == 2)   /* a picture now would open our stream beside the side cameras' */
+    if (g_side == 2) {   /* a picture now would open our stream beside the side cameras' */
+        key_wanted();
         return;
+    }
     if (!g_dec && decoder_open() < 0) {
         say("decoder: FFmpeg H.264 not available");
         g_quit = 1;
