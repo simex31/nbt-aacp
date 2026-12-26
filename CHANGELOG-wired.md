@@ -561,3 +561,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   e96f699 (ghreyy59).
 - Android Auto on early NBT software (001_007_033): the phone is no longer refused because the AOAP programs to block
   aren't there at all (ENOENT counts like a blocked path). From valinet/nbt-aacp f9c662a (ghreyy59).
+- Controller and cluster on early 2012/2013 units: the MOST server is asked for version 4.3 instead of 4.4, which
+  early software doesn't have (a 4.3 client gets any 4.x server of the same major). From valinet/nbt-aacp b518eee
+  (ghreyy59).
