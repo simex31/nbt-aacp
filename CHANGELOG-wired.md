@@ -564,3 +564,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Controller and cluster on early 2012/2013 units: the MOST server is asked for version 4.3 instead of 4.4, which
   early software doesn't have (a 4.3 client gets any 4.x server of the same major). From valinet/nbt-aacp b518eee
   (ghreyy59).
+- Night mode stays when the ignition goes off: the car switches the headlights off with it, so the phone turned white
+  at night with the driver still in the car. The phones now read /fs/ram3/bcl-night, which the plugin writes from the
+  headlights but takes an off only after 2 s with the ignition on (nightPoll); nbt_cluster still reads the lights
+  themselves (bcl-headlights). From valinet/nbt-aacp e062bb6 (ghreyy59).

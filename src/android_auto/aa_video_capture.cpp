@@ -806,10 +806,10 @@ const char* const kInputFifo = "/fs/ram3/bcl-native/input.fifo";
 
 // Car day/night for Android Auto's night mode (dark maps at night). "Color scheme" in Advanced (user 2026-12-06:
 // color-scheme in the package, "day" / "night") forces it; Automatic (no file) follows the headlights, as before: this
-// NBT has no day/night car data property, so the HMI plugin writes CDS controls.headlights to kHeadlightsFile as
+// NBT has no day/night car data property, so the HMI plugin writes CDS controls.headlights to kHeadlightsFile (nightPoll) as
 // '{"headlights":N}'; 0 = day, anything else = night. Returns 1 night, 0 day, -1 unknown (Automatic without the
 // headlights' value, or an error answer: keep what the phone has). Checked once a second, so a change applies at once.
-const char* const kHeadlightsFile = "/fs/ram3/bcl-headlights";
+const char* const kHeadlightsFile = "/fs/ram3/bcl-night";
 const char* const kColorSchemeFile = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/color-scheme";
 int car_night()
 {
