@@ -665,3 +665,11 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   the start nbt_cluster then works as with cluster-6wa, unless a head-up display answered or cluster-6wa / a forced type
   is set. Adapted: Lite's bcl- names. Host tests: the cluster host tests (run with all of them before the push); plugin
   syntax check against the stub headers. Not tried on a car.
+- Developer Options > "Bypass AU/HK app speed-lock *", off by default, from valinet/nbt-aacp 8d411ed1 (Rainer Tok,
+  valinet discussion 320). Australian and Hong Kong (and Taiwan) head units show a plugin's picture only in Park; ticked
+  (the file speedlock-exempt) and after a restart, the plugin registers itself under the name SecurityMenu, which iDrive
+  exempts from that lock (CSpecialAppsHelper::getPreventSpeedLock), and looks for its own ids under that name too.
+  Nothing ticks it by itself, and "Reset" takes it off. Adapted: Lite's app name (BimmerConnectLite) and flag lists; the
+  XML ids 4530 to 4532 were free here. valinet reports it driven in one Australian F15; not tried here. It is only for cars
+  with that lock: elsewhere leave it off. Host tests: test_settings_host 38 of 38
+  against BimmerConnectLite.xml; plugin syntax check: same 51 lines (QNX-only) as before.
