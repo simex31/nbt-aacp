@@ -621,3 +621,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   With decoder.off the stock player reads the FIFO, and none is written there: native_service sets BCL_DECODER=1 in
   decoder mode (NBT_AA_DECODER in valinet, renamed as Lite's other variables). Host tests: test_picture_stale_host 11 of
   11; aa_video_capture.cpp and nbt_native_service.c not compiled here (QNX headers). Not tried on a car.
+- Reject in the cluster's call list ends a CarPlay call, from valinet/nbt-aacp eb41e178 (ghreyy59, valinet discussion
+  40). iAP2's EndCall (0x415c) takes the action as parameter 0 and the call's UUID as parameter 1; we sent them the other
+  way round and the iPhone rang on. Clean pick. Host tests: the CarPlay host tests (run with all of them before the push);
+  cp_iap2.c checked for syntax. Not tried on a car.
