@@ -570,3 +570,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   themselves (bcl-headlights). From valinet/nbt-aacp e062bb6 (ghreyy59).
 - Save diagnostic logs: the processes overview also has the CPU time of every thread (pidin ttimes). From valinet/nbt-
   aacp 95d6b0d (ghreyy59).
+- Less CPU: nbt_knob reads /fs/ram3 again only when its time stamp changed (or after 1 s), instead of 50 times a
+  second, which kept the car's RAM disk driver at about 3 % CPU, with a phone or not. native_service rewrites bcl-
+  state only when its text changed (else only its time), and the plugin writes the trip data in place, so neither
+  changes /fs/ram3 every few hundred ms. From valinet/nbt-aacp 11e955f (ghreyy59). Not car-tested here.

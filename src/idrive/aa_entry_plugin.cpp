@@ -856,6 +856,16 @@ bool cdsNum(const char* t,const char* key,double* v){
     *v=strtod(p+n,&e);
     return e!=p+n;
 }
+// one write in place, whole for its readers, as the speed changes all the time while driving: a new file and a rename each
+// time also gave /fs/ram3 a new time stamp, and nbt_knob reads the directory again at each (flagsNew). Never shorter than
+// before (empty lines), so nothing old stays behind the text
+void tripFile(char* b,size_t n){
+    static const int fd=open("/fs/ram3/bcl-trip",O_WRONLY|O_CREAT|O_TRUNC,0644);
+    static size_t longest;
+    while(n<longest)b[n++]='\n';
+    longest=n;
+    pwrite(fd,b,n,0);
+}
 template<int I> bool onTrip(void*,const bmw::BasicString<unsigned short>& v){
     cdsText(v,g_trip[I],sizeof(g_trip[I]));
     if(!g_tripLogged[I]){
@@ -866,8 +876,7 @@ template<int I> bool onTrip(void*,const bmw::BasicString<unsigned short>& v){
     char buf[kTrips*200];size_t n=0;
     for(int i=0;i<kTrips;++i)
         if(g_trip[i][0])n+=snprintf(buf+n,sizeof(buf)-n,"%s %s\n",kTripNames[i],g_trip[i]);
-    int fd=open("/fs/ram3/bcl-trip.new",O_WRONLY|O_CREAT|O_TRUNC,0644);
-    if(fd>=0){write(fd,buf,n);close(fd);rename("/fs/ram3/bcl-trip.new","/fs/ram3/bcl-trip");}
+    tripFile(buf,n);
     if(I==6&&g_gpsOn){   // driving.speedActual
         double s;
         if(cdsNum(g_trip[6],"speedActual",&s)&&vfeed::speed(g_vehicle,s,now_ms()))vehicleFile();

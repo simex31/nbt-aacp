@@ -540,8 +540,12 @@ bool carPlaySession() { return stateHas("kind=carplay"); }
 // directory per 20 ms instead, for all of them. A flag whose answer differs from its last one is looked up by its path
 // before the change counts, so an entry missed in a read (renamed during it) never makes a false transition. Our own
 // writes to such a flag call flagsChanged(). Only for the main loop's flags: the callback threads' look-ups stay by path.
+// That read was still most of what the car's RAM disk driver used (io-fs-media-qdb, 3 % of the CPU), so now it waits for
+// a new time stamp of the directory (each file made, renamed or removed gives one). The stamp counts whole seconds: one
+// from the running second doesn't count as seen. After 1 s it is read in any case (seen on one version of the driver).
 pthread_mutex_t g_flagsMx = PTHREAD_MUTEX_INITIALIZER;
-long long g_flagsReadMs = -1000;
+long long g_flagsReadMs = -1000, g_flagsFullMs = -1000;
+time_t g_flagsStamp = -1;
 bool g_flagsOk = false;          // the read got the whole directory
 char g_flagsNames[4096];         // "\n<name>\n<name>\n..."
 struct FlagLast { const char* path; bool has; };
@@ -554,12 +558,23 @@ void flagsChanged() {
     pthread_mutex_unlock(&g_flagsMx);
 }
 
+bool flagsNew(long long now) {   // under g_flagsMx
+    static const int dir = open("/fs/ram3", O_RDONLY);
+    struct stat st;
+    const time_t t = time(0);   // before the stamp
+    if (fstat(dir, &st) != 0) st.st_mtime = t;
+    g_flagsReadMs = now;
+    if (st.st_mtime == g_flagsStamp && now - g_flagsFullMs < 1000) return false;
+    g_flagsStamp = st.st_mtime < t ? st.st_mtime : -1;
+    g_flagsFullMs = now;
+    return true;
+}
+
 bool flagHas(const char* path) {   // path: /fs/ram3/<name>
     if (strncmp(path, "/fs/ram3/", 9) != 0) return access(path, F_OK) == 0;
     pthread_mutex_lock(&g_flagsMx);
     const long long now = nowMs();
-    if (now - g_flagsReadMs >= 20) {
-        g_flagsReadMs = now;
+    if (now - g_flagsReadMs >= 20 && flagsNew(now)) {
         g_flagsOk = false;
         if (DIR* d = opendir("/fs/ram3")) {
             size_t used = 0;
