@@ -3766,15 +3766,18 @@ static int oeCoded(const OeMap* m,int n,const char* value){
 }
 // A car coded without a camera and without a parking display shows nothing in reverse: nbt_decoder then leaves the
 // picture on (discussion 266, a MINI F56: black for 1 s at every R). Not known: as in a car that has them.
-static void reverseViewLocked(const OeMap* m,int n){
+// And which cluster iDrive's navigation draws for (KOMBI_AUFLOESUNG, it does not ask the cluster): nbt_cluster follows it.
+static void codingLocked(const OeMap* m,int n){
     static bool known=false;   // the search for iDrive's home application is repeated until it is there
     if(known)return;
-    const int cam=oeCoded(m,n,"va_CAMERA_SYSTEM_none"),rv=oeCoded(m,n,"va_MACRO_RV_C_nicht_aktiv"),pdc=oeCoded(m,n,"va_MACRO_PDC_nicht_aktiv");
-    known=cam>=0&&rv>=0&&pdc>=0;
+    const int cam=oeCoded(m,n,"va_CAMERA_SYSTEM_none"),rv=oeCoded(m,n,"va_MACRO_RV_C_nicht_aktiv"),pdc=oeCoded(m,n,"va_MACRO_PDC_nicht_aktiv"),
+              k6wa=oeCoded(m,n,"va_KOMBI_AUFLOESUNG_nicht_aktiv");
+    known=cam>=0&&rv>=0&&pdc>=0&&k6wa>=0;
     char msg[120];
-    snprintf(msg,sizeof msg,"coding: no camera %d, no rear view %d, no parking display %d",cam,rv,pdc);
+    snprintf(msg,sizeof msg,"coding: no camera %d, no rear view %d, no parking display %d, 6WA navigation %d",cam,rv,pdc,k6wa);
     plog(msg,0);
     if(cam==1&&rv==1&&pdc==1)touch("/fs/ram3/bcl-no-reverse-view");
+    if(k6wa==1)touch("/fs/ram3/bcl-kombi-6wa");
 }
 static void lumTryHook(){
     pthread_mutex_lock(&g_oeMu);
@@ -3783,7 +3786,7 @@ static void lumTryHook(){
     const int nmaps=oeMaps(maps,1024);
     if(nmaps){
         struct sigaction sa,old; memset(&sa,0,sizeof sa); sa.sa_handler=oeSegvGuard; sigaction(SIGSEGV,&sa,&old);
-        if(sigsetjmp(g_oeJump,1)==0){ lumHookLocked(maps,nmaps); reverseViewLocked(maps,nmaps); }
+        if(sigsetjmp(g_oeJump,1)==0){ lumHookLocked(maps,nmaps); codingLocked(maps,nmaps); }
         else { plog("lum: memory fault while looking, left alone",0); g_lumDone=true; }
         sigaction(SIGSEGV,&old,0);
     }

@@ -658,3 +658,10 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   0934d10f (willytheazn, PR 183): those channels' frames filled native.log as the media channels' did. Clean pick (the
   session overlay, scripts/aa_session_overlay.py). Checked: the overlay and all ten patches/nbt-aad-*.patch still apply
   to NBT-AAD at the pinned 41975f2, as build_all.py does them; not compiled here (QNX). Not tried on a car.
+- Cluster: a retrofitted 6WB in a car coded for a 6WA gets the arrows in the 6WA's areas by itself, from valinet/nbt-aacp
+  3abc3332 (ghreyy59, valinet discussions 156 and 301). iDrive's navigation goes by the coding (KOMBI_AUFLOESUNG) and never
+  asks the cluster: the plugin reads that value with the camera ones (reverseViewLocked is now codingLocked, still at
+  most once a try and only until it is known) and writes /fs/ram3/bcl-kombi-6wa (nbt-aa-kombi-6wa in valinet); 12 s after
+  the start nbt_cluster then works as with cluster-6wa, unless a head-up display answered or cluster-6wa / a forced type
+  is set. Adapted: Lite's bcl- names. Host tests: the cluster host tests (run with all of them before the push); plugin
+  syntax check against the stub headers. Not tried on a car.
