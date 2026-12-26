@@ -584,3 +584,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - The car's heading rules live in one file, aa_heading.h, for both CarPlay (cp_location.c includes it) and Android
   Auto; results unchanged over 224000 made-up drives (upstream's check). From valinet/nbt-aacp 16138d2 (zikson, PR
   291). Host test test_aa_heading_host (117 checks) passes.
+- Cluster: nbt_cluster finds the 6WA layout and the HUD size by itself (five cases from the discussions, each
+  simulated in test_cluster_stream_host); guidance-active is now on by itself on every plain 6WA, and the new package
+  file guidance-active-off keeps it away. From valinet/nbt-aacp e6ebd24 and its docs c5f8a4c (logisk, PR 304). Not
+  car-tested.

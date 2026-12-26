@@ -142,6 +142,8 @@ int main() {
         check("0x15 answers 0 x 0: plain", cdetect::colourLayout(0xD, &zero[0], zero.size()) == 0);
         check("refused (Error 05, a plain 6WA): plain", cdetect::colourLayout(0xF, &err[0], err.size()) == 0);
         check("refused with an ErrorAck: plain", cdetect::colourLayout(0x9, &err[0], err.size()) == 0);
+    check("an ErrorAck: asked again later", cdetect::askAgain(0x9));
+    check("an Error or an answer: not asked again", !cdetect::askAgain(0xF) && !cdetect::askAgain(0xD));
         check("another area's answer: not this question's", cdetect::colourLayout(0xD, &other[0], other.size()) == -1);
         check("a ProcessingAck: no answer yet", cdetect::colourLayout(0xA, &f11[0], f11.size()) == -1);
         check("too short: no answer", cdetect::colourLayout(0xD, &f11[0], 4) == -1);

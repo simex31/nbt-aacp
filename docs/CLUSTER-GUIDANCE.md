@@ -92,6 +92,19 @@ result to `/fs/ram3/nbt-cluster.log`:
 A 6WA answers the question about the 6WB's navigation area with an error (after up to 3.3 s); a 6WB answers with the
 area's size, or not at all. If the line is wrong for your car, decide it yourself.
 
+## What it finds out by itself
+
+Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster_stream_host.cpp`), not car-tested yet:
+
+- A cluster that answers nothing at the start is asked again, up to nine times (287).
+- A 6WA that refuses area 0x15 with an ErrorAck is asked again while a phone is connected (102). One that refuses the
+  plain layout's own fields gets the colour layout (102, 287): no plain 6WA refused them in any log.
+- A 6WB on which the iDrive navigation builds a 6WA's areas (its 22B answer 00 01 00 05, a real 6WB's 00 17 00 1A) gets
+  the arrow in 0x05 / 0x06 (156).
+- A plain 6WA with a head-up display: the cluster tells the navigation the size of the drawing area (52/00 fkt CFF), 184 x
+  94 on the HUD, 226 x 160 in the cluster. The picture follows it, and is drawn again when the guidance moves (268).
+  `hud-6wa-05` still forces the HUD's size and place.
+- A plain 6WA gets "route guidance active" without the file `guidance-active`; `guidance-active-off` keeps it away.
 ## Options
 
 Files in `/var/opt/hmi/data/rw/BimmerConnectLiteRT/`, read at the start of the service. Create one over SSH with `touch`,

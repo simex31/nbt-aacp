@@ -56,4 +56,42 @@ inline int colourLayout(int op, const uint8_t* d, size_t len) {
     return ((d[at] << 8) | d[at + 1]) == 286 && ((d[at + 2] << 8) | d[at + 3]) == 150 ? 1 : 0;
 }
 
+// A refusal to ask again after: an ErrorAck (9). A plain 6WA refuses with an Error (F, after 70 ms: 3 cars' logs) and
+// keeps its answer; the clusters that have this layout refused with an ErrorAck [00 15 ..] after 225 ms at some starts and
+// answered 286 x 150 at others (discussion 102: tofandao-stack, denisvmedia).
+inline bool askAgain(int op) { return op == 0x9; }
+
+// The cluster answered neither question: it was not awake yet (GeorJon4's F25, discussion 287: "FktIDs=0 C01=0
+// C04(17)=-1" at one start, answers at the next), so it is asked again before it counts as a 6WB.
+inline bool silent(bool fktDone, int c04) { return !fktDone && c04 < 0; }
+
+// What the head unit's navigation builds at its start, by the cluster's answer to its frame (22B): 1 a 6WA's (00 01 00 05),
+// 2 a 6WB's (00 17 00 1A), 0 another answer. The navigation goes by the head unit's coding, not by the cluster: a cluster
+// that takes the 6WB's area while the navigation draws a 6WA's shows the 6WA's alone (znaximus' F30, discussion 156;
+// CichyBobo's F10, 42, answers the same way; five real 6WBs all 00 17 00 1A).
+inline int navFrame(const uint8_t* d, size_t len) {
+    if (len < 4 || d[0] != 0x00 || d[2] != 0x00) return 0;
+    return d[1] == 0x01 && d[3] == 0x05 ? 1 : d[1] == 0x17 && d[3] == 0x1A ? 2 : 0;
+}
+
+// A refused (ErrorAck) command to a field that every plain 6WA has: the street, distance, unit and arrow areas. In the
+// 82 log files of the discussions only two cars refuse those, both of the kind with the colour layout, drawn with the plain one
+// (tofandao-stack's F10, 102, and GeorJon4's F25, 287); no plain 6WA does.
+inline bool plainRefused(unsigned fkt, const uint8_t* d, size_t len) {
+    if (len < 2 || d[0] != 0x00 || (fkt != 0x210 && fkt != 0x204 && fkt != 0x220 && fkt != 0x21D)) return false;
+    return (d[1] >= 0x02 && d[1] <= 0x06) || d[1] == 0x09 || d[1] == 0x0A;
+}
+enum { kRefusals = 3 };   // so many in one guidance: the other layout
+
+// The size of the drawing area the cluster tells the navigation (52/00 fkt CFF, [01][h][w][..]) whenever the guidance
+// moves between the head-up display (184 x 94) and the cluster (226 x 160) (Deadlesszombie's F82, discussion 268)
+inline bool navSize(const uint8_t* d, size_t len, int& w, int& h) {
+    if (len < 5) return false;
+    const int hh = (d[1] << 8) | d[2], ww = (d[3] << 8) | d[4];
+    if (hh < 40 || hh > 400 || ww < 80 || ww > 600) return false;
+    w = ww; h = hh;
+    return true;
+}
+inline bool hudSized(int w, int h) { return w > 0 && w <= 200 && h > 0 && h <= 120; }
+
 }  // namespace cdetect
