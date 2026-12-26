@@ -556,3 +556,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   working as before: the scene is still recorded all the time, so the first write after the switch shows everything
   drawn. Host tests (test_cluster_stream_host and the other cluster tests) pass; nav_feed.c syntax-checked with host
   gcc; not built with qcc, run in the emulator or tried on a car.
+- Cluster in a CarPlay call: iDrive's lists are asked for from device 2010 up (was 2020), as the HMI sits at 201E /
+  201F in some cars, where a turn while it rang left iDrive's music list over Accept / Reject. From valinet/nbt-aacp
+  e96f699 (ghreyy59).

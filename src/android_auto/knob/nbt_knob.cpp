@@ -3454,7 +3454,7 @@ int probe() {
 //   A list closes 5 s after the last action (the track list and call screens: see above).
 // The HMI keeps sending its own lists for the same keys (PHONE: "Connect telephone", the roller: its media list) and
 // closes them 3-4 s later; the cluster shows the last one it got. So nbt_knob subscribes to the HMI's FBlock CA
-// (notification SetAll at 2020..202F, as nbt_knob --notify; every 10 s until the HMI answers) and sends its list again
+// (notification SetAll at 2010..202F, as nbt_knob --notify; every 10 s until the HMI answers) and sends its list again
 // 40 ms after each list or close of the HMI's while one of ours is up (the track list closes with the HMI's instead).
 // The HMI's position updates (C03) are left alone.
 namespace {
@@ -3894,9 +3894,11 @@ void callPoll(nbt::most::Client& most) {
     }
 }
 
+// the HMI's device number differs by car and boot: 2020..2026 in most logs, 201E / 201F in some. Asked from 2020 up only, those
+// never answered (bartekbilin, discussion 40: a turn while it rang left iDrive's music list over Accept / Reject)
 void subscribe(nbt::most::Client& most, bool set) {
     const uint16_t me = (uint16_t)most.deviceId();
-    for (unsigned dev = 0x2020; dev <= 0x202F; ++dev) {
+    for (unsigned dev = 0x2010; dev <= 0x202F; ++dev) {
         if (!set && g_hmiDev && dev != g_hmiDev) continue;
         nbt::most::Msg m;
         m.txType = 0; m.varTag = 1; m.varVal = 0; m.hdrTag = 0xFFFFu;
