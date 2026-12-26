@@ -2662,6 +2662,9 @@ void restoreSourceIfNeeded(nbt::most::Client& most) {
 // Latest values go to /fs/ram3/bcl-tripkombi (key=value lines) whenever one changes. NBT_TRIP=0 off.
 const char* const kTripKombi = "/fs/ram3/bcl-tripkombi";
 pthread_mutex_t g_tripMx = PTHREAD_MUTEX_INITIALIZER;
+// the cluster's address: 0102 in an F25 and an F26, where 0101 is another device (T3GGS, discussion 287). Only the cluster
+// sends E0/00 Status, from the first seconds on
+volatile uint16_t g_kombi = 0x0101;
 int g_tripStartH = -1, g_tripStartM = -1, g_tripHours = -1, g_tripMin = -1, g_tripKm = -1, g_tripCons = -1, g_tripSpeed = -1;
 bool g_tripDirty = false;
 bool g_trip = true;
@@ -2694,7 +2697,8 @@ void onTripStatus(const nbt::most::View& m, void*) {
             printf("%s\n", line);
         }
     }
-    if (m.src != 0x0101 || m.op != 0xC) return;
+    if (m.op != 0xC) return;
+    g_kombi = m.src;
     pthread_mutex_lock(&g_tripMx);
     if (m.fkt == 0x509 && m.len >= 10) {
         setTrip(g_tripSpeed, kombiVal(be16(m.data + 4), 0xFFD));
@@ -2848,7 +2852,7 @@ void onVolume(const nbt::most::View& m, void*) {
 void tripIfNeeded(nbt::most::Client& most) {
     if (!g_trip || most.state() != nbt::most::kUp) return;
     const long long now = nowMs();
-    // Poll KOMBI (0x0101) only while CarPlay / Android Auto is on screen, the trip overlay is enabled, and the HMI
+    // Poll KOMBI only while CarPlay / Android Auto is on screen, the trip overlay is enabled, and the HMI
     // plugin is up; unconditional MOST Get polling while idle / locked can keep KOMBI and the MOST ring awake.
     if (now >= g_tripNextGet && aaActive() && access("/fs/ram3/bcl-panel-off", F_OK) != 0 &&
         access("/fs/ram3/bcl-hmi-down", F_OK) != 0) {
@@ -2857,7 +2861,7 @@ void tripIfNeeded(nbt::most::Client& most) {
         for (size_t i = 0; i < 3; ++i) {
             nbt::most::Msg q;
             q.txType = 0; q.varTag = 1; q.varVal = 0;
-            q.dst = 0x0101; q.src = (uint16_t)most.deviceId(); q.fblock = 0xE0; q.inst = 0x00; q.fkt = fkts[i]; q.opType = 0x1;
+            q.dst = g_kombi; q.src = (uint16_t)most.deviceId(); q.fblock = 0xE0; q.inst = 0x00; q.fkt = fkts[i]; q.opType = 0x1;
             q.hdrTag = 0xFFFFu;
             most.send(q);
         }
@@ -3560,7 +3564,7 @@ std::string rt(const char* name) { return std::string(kRt) + name; }
 void send(nbt::most::Client& most, uint16_t fkt, const std::vector<uint8_t>& d, uint32_t tx) {
     nbt::most::Msg m;
     m.txType = tx; m.varTag = 1; m.varVal = 0; m.hdrTag = 0xFFFFu;
-    m.dst = 0x0101; m.src = (uint16_t)most.deviceId(); m.fblock = 0xCA; m.inst = 0x00; m.fkt = fkt; m.opType = 0xC;
+    m.dst = g_kombi; m.src = (uint16_t)most.deviceId(); m.fblock = 0xCA; m.inst = 0x00; m.fkt = fkt; m.opType = 0xC;
     m.data = d;
     most.send(m);
 }

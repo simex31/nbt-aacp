@@ -574,3 +574,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   second, which kept the car's RAM disk driver at about 3 % CPU, with a phone or not. native_service rewrites bcl-
   state only when its text changed (else only its time), and the plugin writes the trip data in place, so neither
   changes /fs/ram3 every few hundred ms. From valinet/nbt-aacp 11e955f (ghreyy59). Not car-tested here.
+- Trip data and lists go to the cluster's own MOST address: it is 0102 in some F25 / F26 (0101 is another device
+  there), taken from the cluster's own E0/00 status messages; 0101 until one comes. From valinet/nbt-aacp 5ba7702
+  (ghreyy59; found by T3GGS, discussion 287).
