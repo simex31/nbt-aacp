@@ -601,3 +601,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   no such block, which no longer counts as a refused layout) and keeps BMW's route signal. From valinet/nbt-aacp
   fd4daef and its docs 94cb047 (logisk, PR 304). Left out of PR 304: 6fff4b9, which moves the speed sign and alert
   this branch doesn't draw.
+- native_service: when the state file didn't fit on a full RAM disk it is written again at the next report (it was
+  never written again), and nbt_knob reads the flags again in full after its own changes (flagsChanged). The wireless
+  part of the commit (cp_iap2) is left out. From valinet/nbt-aacp d0a9b9f (ghreyy59).

@@ -555,6 +555,7 @@ int g_flagsLastN = 0;
 void flagsChanged() {
     pthread_mutex_lock(&g_flagsMx);
     g_flagsReadMs = -1000;
+    g_flagsStamp = -1;
     pthread_mutex_unlock(&g_flagsMx);
 }
 
@@ -2662,7 +2663,7 @@ void restoreSourceIfNeeded(nbt::most::Client& most) {
 // Latest values go to /fs/ram3/bcl-tripkombi (key=value lines) whenever one changes. NBT_TRIP=0 off.
 const char* const kTripKombi = "/fs/ram3/bcl-tripkombi";
 pthread_mutex_t g_tripMx = PTHREAD_MUTEX_INITIALIZER;
-// the cluster's address: 0102 in an F25 and an F26, where 0101 is another device (T3GGS, discussion 287). Only the cluster
+// the cluster's address: 0102 in two F25s, where 0101 is another device (T3GGS, discussion 287). Only the cluster
 // sends E0/00 Status, from the first seconds on
 volatile uint16_t g_kombi = 0x0101;
 int g_tripStartH = -1, g_tripStartM = -1, g_tripHours = -1, g_tripMin = -1, g_tripKm = -1, g_tripCons = -1, g_tripSpeed = -1;

@@ -416,10 +416,11 @@ static void report(const char* state, unsigned session)
     /* the same again: only its time, so /fs/ram3 stays unchanged (nbt_knob reads the directory again at each change) */
     if ((strcmp(text, last) || utime(HMI_STATE_FILE, 0)) && (f = fopen(HMI_STATE_FILE ".tmp", "w")) != 0) {
         fputs(text, f);
-        fclose(f);
-        chmod(HMI_STATE_FILE ".tmp", 0644);
-        rename(HMI_STATE_FILE ".tmp", HMI_STATE_FILE);
-        strcpy(last, text);
+        if (fclose(f) == 0) {   /* else the disk is full: the next report tries again */
+            chmod(HMI_STATE_FILE ".tmp", 0644);
+            rename(HMI_STATE_FILE ".tmp", HMI_STATE_FILE);
+            strcpy(last, text);
+        }
     }
     snprintf(g_last_state, sizeof(g_last_state), "%s", state);
     g_last_report = ms();
