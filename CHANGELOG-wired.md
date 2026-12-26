@@ -654,3 +654,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   found. Adapted: Lite's zip has no media.txt, so that part is left out and the test counts 5 places instead of 6; Lite's
   "logging was off" note stays. Tests: test_installer_guard all passed (its new scrub and zip cases too),
   test_hutool_unlock all passed.
+- Android Auto's frame log is cut to the first 30 and every 300th on channels 0, 8 and 10 too, from valinet/nbt-aacp
+  0934d10f (willytheazn, PR 183): those channels' frames filled native.log as the media channels' did. Clean pick (the
+  session overlay, scripts/aa_session_overlay.py). Checked: the overlay and all ten patches/nbt-aad-*.patch still apply
+  to NBT-AAD at the pinned 41975f2, as build_all.py does them; not compiled here (QNX). Not tried on a car.
