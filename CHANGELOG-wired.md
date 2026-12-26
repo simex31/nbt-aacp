@@ -746,3 +746,10 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   copy of the sound in cp_audio; the AA-AUDIO-PLAN section it extends is not on this branch. Host tests:
   test_aa_audio_host 20 of 20, test_audio_rate_host 40 of 40. valinet's status: host, not heard in a 2013 car yet. Not
   tried in a car here.
+- Side view and night vision: our page no longer comes up over the rear camera, from valinet/nbt-aacp ff7a88db (ghreyy59;
+  harryberlin's F11, valinet discussion 230). When iDrive brought our page back itself after a camera display opened over
+  its menu, the side view stayed iDrive's active application, and the car's second "side view off" closed it again once
+  the rear camera was open, leaving our page in front of the camera for about 6 s. The plugin now marks every camera
+  display as it opens (g_appMs), hands the active application back once our page is in front after it, and starts from
+  iDrive's own "none" (0) in place of -1. Adapted: Lite keeps its check that iDrive's getter was found (b29433f). On the
+  test branch only. Host: plugin syntax check unchanged; no host test covers this path. Not tried in a car.
