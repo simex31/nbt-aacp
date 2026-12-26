@@ -753,3 +753,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   display as it opens (g_appMs), hands the active application back once our page is in front after it, and starts from
   iDrive's own "none" (0) in place of -1. Adapted: Lite keeps its check that iDrive's getter was found (b29433f). On the
   test branch only. Host: plugin syntax check unchanged; no host test covers this path. Not tried in a car.
+- Side view and night vision: NAV, MEDIA, TEL and a long BACK work again after leaving them with MENU, from
+  valinet/nbt-aacp 0b78c521 (ghreyy59; harryberlin's F11, valinet discussion 293). Neither display says it is over when
+  the driver presses MENU, so every button was dropped until our page came up another way. A redirected button or a long
+  BACK now ends the side view or night vision (g_sideOnly, buttonEndsCamera in pdc_state.hpp), never the rear camera's
+  display. Clean pick after ff7a88db. On the test branch only. Host tests: test_pdc_state_host 46 of 46; plugin syntax
+  check unchanged. Not tried in a car.
