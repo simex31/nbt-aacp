@@ -691,3 +691,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Cluster guide: a retrofitted 6WB needs two codings, from valinet/nbt-aacp 5f2184ab (logisk; Ayhan5818's F02, valinet
   discussion 301): HU_NBT 3000 KOMBI_AUFLOESUNG active in the head unit and KOMBI 3000 NAVI_NBT_ENABLE "NBT display" in the
   cluster, and no cluster-6wa file. Docs only (docs/CLUSTER-GUIDANCE.md), clean pick.
+- Cluster guide: a retrofitted 6WB that answers for a head-up display without having one needs the file cluster-6wa,
+  from valinet/nbt-aacp e1c5e532 (logisk; 5yjd48s9v2-commits' F11, valinet discussion 156, and Ayhan5818's car, 301). Docs
+  only, clean pick after 5f2184ab (406c8dc2, next, makes that case automatic).
