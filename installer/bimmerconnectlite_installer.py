@@ -1446,7 +1446,7 @@ def save_logs(nbt, log, target_zip, root=''):
             if staged_ver:
                 pending = staged_ver
         _, data, _ = nbt.run('uname -a; ls -l %s %s/slot-a %s/slot-b %s /var/dump /var/dump/save; pidin 2>&1 | '
-                             'grep -e native_service -e nbt_'
+                             'grep -e native_service -e nbt_; pidin ttimes'   # CPU time per thread (valinet 95d6b0d)
                              % (root + RT_DIR, root + RT_DIR, root + RT_DIR, root + PLUGIN_DIR),
                              check=False)
         if pending:

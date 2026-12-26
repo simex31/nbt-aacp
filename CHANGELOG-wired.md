@@ -568,3 +568,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   at night with the driver still in the car. The phones now read /fs/ram3/bcl-night, which the plugin writes from the
   headlights but takes an off only after 2 s with the ignition on (nightPoll); nbt_cluster still reads the lights
   themselves (bcl-headlights). From valinet/nbt-aacp e062bb6 (ghreyy59).
+- Save diagnostic logs: the processes overview also has the CPU time of every thread (pidin ttimes). From valinet/nbt-
+  aacp 95d6b0d (ghreyy59).
