@@ -695,3 +695,8 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   keeps the old behaviour. Adapted: PDC_SIDE in nbt_decoder_shared.h, Lite's bcl- names, the speed sign reader's parts left
   out. On the test branch bimmerconnect-lite-sidecam only. Host tests: test_volume_host (which compiles nbt_decoder.c)
   26 of 26; the plugin and the decoder's car paths not compiled here (QNX). Not tried in a car on this branch.
+- The side cameras' gap is not missed, from valinet/nbt-aacp a9333cdf (ghreyy59; logisk, valinet discussion 120): the car's
+  own PDCStatus in the same file cancelled the wait, and with no phone connected the decoder went back to sleep in open()
+  and slept through the gap. Adapted: its reset of g_au_mark left out (the speed sign reader's mark, not on this branch).
+  On the test branch only. Host tests: nbt_decoder.c compiles on the host through test_volume_host, 26 of 26. Not tried in
+  a car on this branch.
