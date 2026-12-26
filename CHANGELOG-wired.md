@@ -594,3 +594,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Cluster: BMW's distance bar is drawn at the HUD's size too (without hud-6wa-05 it showed 0x16, with it the bar was
   gone), and the size found by itself is 0.66,58,45, which fits an F34, an F82 and two F32s; an empty hud-6wa-05 file
   stays 0.63,60,51. From valinet/nbt-aacp d8bf414 and its docs 6497f35 (logisk, PR 304).
+- Cluster: a 6WA whose function list says plain keeps the plain layout after a few refusals, and the new package file
+  cluster-f15-hud-off keeps the plain layout whatever the list says (cluster-f15-hud still wins over it). From
+  valinet/nbt-aacp d121475 and its docs 4a91c97 (logisk, PR 304).

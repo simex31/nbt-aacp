@@ -115,6 +115,7 @@ Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster
   The HUD's size is then `0.66,58,45`, which fits on an F34, an F82 and two F32s (69, 70, 240, 45).
   `hud-6wa-05` still forces the HUD's size and place.
 - A plain 6WA gets "route guidance active" without the file `guidance-active`; `guidance-active-off` keeps it away.
+- `cluster-f15-hud-off` keeps a 6WA on the plain layout, whatever its list and answers say; `cluster-f15-hud` wins over it.
 
 ## Options
 

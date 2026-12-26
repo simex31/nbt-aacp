@@ -39,13 +39,14 @@ namespace host {
 // kind: a car of the discussions that nbt_cluster has to find out by itself
 enum Kind { kUsual,
             kSilent,     // a plain 6WA that answers nothing until its third question (287)
-            kRefuses,    // the colour layout's kind: refuses area 0x15 and a plain 6WA's fields (102, 287)
+            kRefuses,    // the colour layout's kind: no list, refuses area 0x15 and a plain 6WA's fields (102, 287)
             kIs6wb,      // answers as a 6WB, and the iDrive navigation builds a 6WA's areas (156, 42)
             kMoves,      // a 6WA with a HUD: the guidance starts in the cluster, moves to the HUD and back (268)
             kNavSays,    // a 6WA without a HUD whose navigation (not the cluster) names the HUD's size
             kFound,      // a plain 6WA found by its answers, its list as a car's with a HUD (C01-C0A)
             kNoHud,      // ... as one without (C03-C0A): never asked where the guidance shows
-            kWide };     // the colour layout's list (C00-C07), but area 0x15 refused every time (tofandao-stack, 102)
+            kWide,       // the colour layout's list (C00-C07), but area 0x15 refused every time (tofandao-stack, 102)
+            kMoody };    // a plain 6WA by its list (C03-C0A) that refuses its fields all the same (denisvmedia, PR 304)
 struct Setup { const char* name; const char* args[4]; const char* files[4]; bool hud, f15; int later; Kind kind; };
 // files: "name=content" in the package folder. hud: a HUD terminal 82/02 answers; f15: area 0x15 answers 286 x 150;
 // later: ... after that many refusals with an ErrorAck (9)
@@ -68,6 +69,11 @@ const Setup kSetups[] = {
     { "6wa-nohud", { "--seconds", "99999", 0 }, { 0 }, false, false, 0, kNoHud },
     { "6wa-wide", { "--seconds", "99999", 0 }, { 0 }, false, true, 1000000, kWide },
     { "6wa-wide-forced", { "--6wa", 0 }, { 0 }, false, true, 1000000, kWide },
+    { "6wa-wide-off", { "--seconds", "99999", 0 }, { "cluster-f15-hud-off=", 0 }, false, true, 1000000, kWide },
+    { "6wa-wide-forced-off", { "--6wa", 0 }, { "cluster-f15-hud-off=", 0 }, false, true, 1000000, kWide },
+    { "6wa-f15-off", { "--6wa", 0 }, { "cluster-f15-hud-off=", 0 }, false, true, 0 },
+    { "6wa-refuses-off", { "--seconds", "99999", 0 }, { "cluster-f15-hud-off=", 0 }, false, false, 0, kRefuses },
+    { "6wa-moody", { "--seconds", "99999", 0 }, { 0 }, false, false, 0, kMoody },
     { "6wa-moves", { "--6wa", 0 }, { 0 }, false, false, 0, kMoves },
     { "6wa-navsays", { "--seconds", "99999", 0 }, { 0 }, false, false, 0, kNavSays },
 };
@@ -268,8 +274,9 @@ public:
         if (m.fblock == 0x82 && m.inst == 0 && m.fkt == 0x000 && m.opType == 1) ++host::g_askedIds;
         if (kind == host::kSilent && host::g_askedIds < 3) return true;
         if (m.fblock == 0x82 && m.inst == 0 && m.fkt == 0x000 && m.opType == 1 && kind != host::kUsual) {
+            if (kind == host::kRefuses) return true;
             uint8_t ids[] = { 0x00, 0x3C, 0x01, 0xC0, 0xA0 };   // 000..003, C01..C0A: a 6WB, a plain 6WA with a HUD
-            if (kind == host::kNoHud) ids[2] = 0x03;            // C03..C0A
+            if (kind == host::kNoHud || kind == host::kMoody) ids[2] = 0x03;   // C03..C0A
             if (kind == host::kWide) { ids[2] = 0x00; ids[4] = 0x70; }   // C00..C07
             answer(m, 0xC, std::vector<uint8_t>(ids, ids + 5));
             return true;
@@ -278,7 +285,7 @@ public:
         const bool hud = m.inst == 2;
         if (hud && !host::g_setup->hud) return true;          // no such terminal: nothing comes back
         std::vector<uint8_t> d(m.data.begin(), m.data.begin() + (m.data.size() < 2 ? m.data.size() : 2));
-        if (kind == host::kRefuses && !hud && m.data.size() >= 2 && m.data[0] == 0 &&   // the areas both kinds of logs show
+        if ((kind == host::kRefuses || kind == host::kMoody) && !hud && m.data.size() >= 2 && m.data[0] == 0 &&   // the areas both kinds of logs show
             (m.fkt == 0x210 || m.fkt == 0x204 || m.fkt == 0x220) && (m.data[1] == 2 || m.data[1] == 3 || (m.data[1] == 5 && m.fkt == 0x220))) {
             answer(m, 0x9, d);
             return true;
@@ -540,6 +547,8 @@ int main(int argc, char** argv) {
         { "6wa-f15-later", "wc", true }, { "6wa-silent", "w", true }, { "6wa-refuses", "wc", true },
         { "6wb-found", "B", false }, { "6wb-forced6wa", "s", true }, { "6wa-moves", "wsw", true }, { "6wa-navsays", "w", true },
         { "6wa-found", "w", true }, { "6wa-nohud", "w", true }, { "6wa-wide", "c", false }, { "6wa-wide-forced", "c", false },
+        { "6wa-wide-off", "w", true }, { "6wa-wide-forced-off", "w", true }, { "6wa-f15-off", "w", true },
+        { "6wa-refuses-off", "w", true }, { "6wa-moody", "w", true },
         { "6wb", "B", false } };
     for (size_t i = 0; i < sizeof(kWent) / sizeof(kWent[0]); ++i) {
         const Pairs& p = went[kWent[i].name];
@@ -561,6 +570,10 @@ int main(int argc, char** argv) {
     check("the wide list on a forced 6WA: the same stream", found["6wa-wide-forced"].tail == found["6wa-f15-found"].tail);
     check("refused fields: then the same stream as the colour layout's", !found["6wa-refuses"].tail.empty() &&
           found["6wa-refuses"].tail == found["6wa-f15-found"].tail);
+    check("cluster-f15-hud-off: the same stream as a plain 6WA, area 0x15 not asked for", !found["6wa-wide-off"].asked &&
+          !found["6wa-f15-off"].asked && !found["6wa"].tail.empty() && found["6wa-wide-off"].tail == found["6wa"].tail &&
+          found["6wa-wide-forced-off"].tail == found["6wa"].tail && found["6wa-f15-off"].tail == found["6wa"].tail);
+    check("a plain list and refused fields: the plain layout stays", !found["6wa-moody"].colourDist);
     printf("%d checks, %d failed\n", g_n, g_bad);
     return g_bad ? 1 : 0;
 }

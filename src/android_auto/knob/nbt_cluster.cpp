@@ -253,6 +253,8 @@ bool g_hud05 = false;
 // keeps it away. With the file: on every 6WA, as before.
 const char* const kGuidanceFlag = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/guidance-active";
 const char* const kGuidanceOff = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/guidance-active-off";
+// keeps the plain layout on a 6WA, whatever its list and answers say (denisvmedia, PR 304); cluster-f15-hud wins over it
+const char* const kF15Off = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/cluster-f15-hud-off";
 bool g_guidanceSent = false;
 bool guidanceWanted(bool plain) { return access(kGuidanceFlag, F_OK) == 0 || (plain && access(kGuidanceOff, F_OK) != 0); }
 
@@ -1640,11 +1642,13 @@ int main(int argc, char** argv) {
     // as the detection's; cluster-f15-hud (--f15-hud) forces the layout without asking. No answer, or an ErrorAck: asked
     // again in the main loop (ask15)
     bool ask15 = false;
-    if (g_6wa && !f15 && g_listStart == cdetect::kWideList) {
+    const bool plainOnly = g_6wa && !f15 && access(kF15Off, F_OK) == 0;
+    if (plainOnly) printf("[cluster] cluster-f15-hud-off: the plain layout stays\n");
+    if (g_6wa && !f15 && !plainOnly && g_listStart == cdetect::kWideList) {
         printf("[cluster] its function list ends in C00-C07: the colour HUD layout\n");
         f15 = true;
     }
-    if (g_6wa && !f15) {
+    if (g_6wa && !f15 && !plainOnly) {
         std::vector<uint8_t> b; put16(b, 0x15); b.push_back(1);
         const long long tq = nowMs();
         g_probe15 = -2;
@@ -1945,14 +1949,15 @@ int main(int argc, char** argv) {
             }
         }
         // its function list came later: a forced 6WA, or one that was not awake at the start
-        if (g_6wa && !colourHud && !bmw && g_listStart == cdetect::kWideList) {
+        if (g_6wa && !colourHud && !plainOnly && !bmw && g_listStart == cdetect::kWideList) {
             printf("%9.3f [cluster] its function list ends in C00-C07: the colour HUD layout from here on\n", t / 1000.0);
             if (shown) { hide6wa(layout); visible(layout.area, false); }
             layout = kF15Hud; colourHud = true;
             ask15 = false; shown = false;
         }
-        // refused by its fields: not a plain 6WA, whatever it said about area 0x15 (nothing of ours shows, so nothing is lost)
-        if (g_6wa && !colourHud && !g_small6wa && !bmw && g_refused >= cdetect::kRefusals) {
+        // refused by its fields: not a plain 6WA, whatever it said about area 0x15 (nothing of ours shows, so nothing is lost).
+        // Only without a list: one that names a plain 6WA counts more than a few refusals (denisvmedia, PR 304)
+        if (g_6wa && !g_listStart && !colourHud && !plainOnly && !g_small6wa && !bmw && g_refused >= cdetect::kRefusals) {
             printf("%9.3f [cluster] the plain layout's fields are refused (%u times): the colour HUD layout from here on\n", t / 1000.0, g_refused);
             if (shown) { hide6wa(layout); visible(layout.area, false); }
             layout = kF15Hud; colourHud = true;
