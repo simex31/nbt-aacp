@@ -334,10 +334,12 @@ a manual gearbox says 15 in every gear (car 2026-12-15). **Heading:** iDrive 4 c
 plugin's line takes the number as degrees and stays so; nbt_carplay takes the number back out and scales it. It checks that
 against the way driven (straight pieces of 25 m, forwards) and
 changes to degrees or clockwise when those fit clearly better, or to the way driven when nothing fits; the status file's
-`heading:` line says which, and how far off it is. Android Auto reads it the same way, with the same rules
-(`src/android_auto/aa_heading.h`; the gear from `bcl-vehicle` for reverse) and sends that bearing, the last one known
-when a line has none, no bearing before the first; its log says which way of counting it took (`AA_GPS`) when that is
-settled and when it changes. Android Auto's reading is host-tested, not driven on this version. A heading or speed that is not known is left empty in the
+`heading:` line says which, and how far off it is. Android Auto reads it the same way, with the same code
+(`src/android_auto/aa_heading.h`, one file for both; the gear from `bcl-vehicle` for reverse) and sends that bearing,
+the last one known when a line has none, no bearing before the first; its log says which way of counting it took (`AA_GPS`)
+when that is settled and when it changes. Android Auto's reading: car (2026-12-25, a BMW F10 with the original NBT,
+NBT_O16255A, a current Samsung Android phone on the USB cable, the option ticked, guiding): right on the phone's map while
+driving, by eye, no log read; reversing and a car that counts another way not driven. A heading or speed that is not known is left empty in the
 RMC. Satellites, HDOP and the age are not in the car's data
 (08, 1.0). The time is the head unit's clock; the log says so when that is not set.
 

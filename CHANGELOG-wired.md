@@ -581,3 +581,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   another way of counting fits the way driven clearly better, the way driven itself when none fits; reverse from the
   plugin's bcl-vehicle) instead of taking the number as degrees, which was up to 105 degrees off. From valinet/nbt-
   aacp 4e5c001 (zikson, PR 291).
+- The car's heading rules live in one file, aa_heading.h, for both CarPlay (cp_location.c includes it) and Android
+  Auto; results unchanged over 224000 made-up drives (upstream's check). From valinet/nbt-aacp 16138d2 (zikson, PR
+  291). Host test test_aa_heading_host (117 checks) passes.

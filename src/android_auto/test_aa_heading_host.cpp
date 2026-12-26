@@ -1,4 +1,4 @@
-// Host test: the car's heading for Android Auto (aa_heading.h) against nbt_carplay's own (cp_location.c).
+// Host test: the car's heading (aa_heading.h), as the Android Auto session and as nbt_carplay (cp_location.c) use it.
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Valentin Radu
 //
@@ -6,8 +6,9 @@
 //   g++ -Wall -Wextra -Isrc/android_auto -Isrc/carplay src/android_auto/test_aa_heading_host.cpp cp_location.o cp_dr.o
 //       -lm -o test_aa_heading && ./test_aa_heading        (exit 0 = every check passed)
 //
-// The drives are made up (positions, numbers): they test the reading, not the car's data. Every line goes to both, and
-// both have to take the same way of counting and the same course at every line.
+// The drives are made up (positions, numbers): they test the reading, not the car's data. The rules are one file, so what
+// they have to give stands here as fixed results. Every line also goes in by both programs' own calls (aa_heading_line;
+// loc_parse_fix and loc_gps), and both have to come out with the same way of counting and the same course at every line.
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -32,7 +33,7 @@ static bool near(double a, double b, double by)
     return fabs(fmod(a - b + 540, 360) - 180) <= by;
 }
 
-// one car, read both ways
+// one car, its lines read by both programs' calls
 struct Car {
     aa_heading h;
     loc L;
@@ -52,9 +53,13 @@ struct Car {
     void line(double n, int mm_s)
     {
         char b[100];
-        int v[7];
         snprintf(b, sizeof(b), "%d %d %d %.0f %d 0 0", (int)floor(lat * 1e7 + 0.5), (int)floor(lon * 1e7 + 0.5), mm_s,
                  n > 0 ? (360 - n) * 1e6 : 0, n >= 0 ? 1 : 0);
+        text(b);
+    }
+    void text(const char* b)   // the line itself, at t
+    {
+        int v[7];
         sscanf(b, "%d %d %d %d %d %d %d", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6]);
         has = aa_heading_line(&h, t, v, reverse, &bearing);
         loc_fix f;
@@ -180,6 +185,27 @@ static void evidence()
                                                    strstr(t, "not used, the way driven instead"));
 }
 
+// what is taken after 12 s driven in the direction "way" while the car's number is n
+static int taken(double way, double n)
+{
+    C.start();
+    for (int i = 0; i < 12; ++i) {
+        C.t += 1000;
+        C.lat += 10 * cos(way * M_PI / 180) / 111194.93;
+        C.lon += 10 * sin(way * M_PI / 180) / (111194.93 * cos(C.lat * M_PI / 180));
+        C.line(n, 10000);
+    }
+    return C.h.heading;
+}
+
+static void limits()
+{
+    check("another way 8.7 degrees better: not taken", taken(146, 146) == AH_256 && C.h.checks >= 3);
+    check("... 11.1 degrees better: taken", taken(145, 145) == AH_DEG_CW);
+    check("the best one 29.5 degrees off: kept", taken(90, 171) == AH_256 && C.h.checks >= 3);
+    check("... 30.9 degrees off: none fits", taken(90, 170) == AH_WAY);
+}
+
 static void not_taught()
 {
     C.start();
@@ -231,6 +257,76 @@ static void unknown()
     check("above 360 degrees: none", !aa_heading_line(&h, 1000, v, 0, &b));
 }
 
+// lines word for word, with what the rules have to give at each: the way of counting, the pieces so far, the bearing
+struct Line {
+    int ms;
+    const char* text;
+    int reverse, how;
+    unsigned checks;
+    int bearing;   // degrees clockwise x 1e6, -1 none
+};
+
+static void lines(const char* what, const Line* l, unsigned n)
+{
+    char t[160];
+    C.start();
+    for (unsigned i = 0; i < n; ++i) {
+        C.t = 1000 + l[i].ms;
+        C.reverse = l[i].reverse;
+        C.text(l[i].text);
+        snprintf(t, sizeof(t), "%s, line %u", what, i + 1);
+        check(t, C.h.heading == l[i].how && C.h.checks == l[i].checks && C.has == (l[i].bearing >= 0) &&
+                 (!C.has || near(C.bearing / 1e6, l[i].bearing / 1e6, 1e-5)));
+    }
+}
+
+static void fixed()
+{
+    // 0..255 counter-clockwise: no heading, east, a line without one, north-east, backwards in R, standing
+    static const Line kTurn[] = {
+        {1000, "444000000 261001888 15000 0 0 0 0", 0, AH_256, 0, -1},
+        {2000, "444000000 261003776 15000 168000000 1 0 0", 0, AH_256, 0, 90000000},
+        {3000, "444000000 261005664 15000 168000000 1 0 0", 0, AH_256, 0, 90000000},
+        {4000, "444000000 261007552 15000 168000000 1 0 0", 0, AH_256, 1, 90000000},
+        {5000, "444000000 261009440 15000 168000000 1 0 0", 0, AH_256, 1, 90000000},
+        {6000, "444000000 261011328 15000 168000000 1 0 0", 0, AH_256, 2, 90000000},
+        {7000, "444000000 261013217 15000 0 0 0 0", 0, AH_256, 2, 90000000},
+        {8000, "444000954 261014552 15000 136000000 1 0 0", 0, AH_256, 2, 45000000},
+        {9000, "444001908 261015887 15000 136000000 1 0 0", 0, AH_256, 2, 45000000},
+        {10000, "444002862 261017222 15000 136000000 1 0 0", 0, AH_256, 3, 45000000},
+        {11000, "444003815 261018557 15000 136000000 1 0 0", 0, AH_256, 3, 45000000},
+        {12000, "444004769 261019892 15000 136000000 1 0 0", 0, AH_256, 4, 45000000},
+        {13000, "444003815 261018557 15000 136000000 1 0 0", 1, AH_256, 4, 45000000},
+        {14000, "444002862 261017222 15000 136000000 1 0 0", 1, AH_256, 4, 45000000},
+        {15000, "444002862 261017222 0 260000000 1 0 0", 0, AH_256, 4, 219375000},
+    };
+    // degrees clockwise, west-south-west: the 256 comes in the line that ends the third piece, two changes at once
+    static const Line kWest[] = {
+        {1000, "443999606 260998194 15000 107000000 1 0 0", 0, AH_256, 0, 4218750},
+        {2000, "443999211 260996389 15000 107000000 1 0 0", 0, AH_256, 0, 4218750},
+        {3000, "443998817 260994583 15000 107000000 1 0 0", 0, AH_256, 1, 4218750},
+        {4000, "443998422 260992778 15000 107000000 1 0 0", 0, AH_256, 1, 4218750},
+        {5000, "443998028 260990972 15000 107000000 1 0 0", 0, AH_256, 2, 4218750},
+        {6000, "443997634 260989167 15000 107000000 1 0 0", 0, AH_256, 2, 4218750},
+        {7000, "443997239 260987361 15000 104000000 1 0 0", 0, AH_DEG_CW, 3, 256000000},
+        {8000, "443998507 260986715 15000 20000000 1 0 0", 0, AH_DEG_CW, 3, 340000000},
+    };
+    // the same numbers driven south: no way of counting fits
+    static const Line kSouth[] = {
+        {1000, "443998651 261000000 15000 107000000 1 0 0", 0, AH_256, 0, 4218750},
+        {2000, "443997302 261000000 15000 107000000 1 0 0", 0, AH_256, 0, 4218750},
+        {3000, "443995953 261000000 15000 107000000 1 0 0", 0, AH_256, 1, 4218750},
+        {4000, "443994604 261000000 15000 107000000 1 0 0", 0, AH_256, 1, 4218750},
+        {5000, "443993255 261000000 15000 107000000 1 0 0", 0, AH_256, 2, 4218750},
+        {6000, "443991906 261000000 15000 107000000 1 0 0", 0, AH_256, 2, 4218750},
+        {7000, "443990557 261000000 15000 104000000 1 0 0", 0, AH_WAY, 3, 180000000},
+        {8000, "443989208 261000000 15000 0 0 0 0", 0, AH_WAY, 3, 180000000},
+    };
+    lines("0..255 counter-clockwise, word for word", kTurn, sizeof(kTurn) / sizeof(kTurn[0]));
+    lines("degrees clockwise found at the first 256", kWest, sizeof(kWest) / sizeof(kWest[0]));
+    lines("nothing fits at the first 256", kSouth, sizeof(kSouth) / sizeof(kSouth[0]));
+}
+
 // GPS noise while standing: the positions jump, the speed says 0 (unknown: they count, as for nbt_carplay)
 static void jumps()
 {
@@ -249,7 +345,7 @@ static void jumps()
     check("the same without a speed: checked, as nbt_carplay", C.h.checks > 0);
 }
 
-// made-up drives with every kind of line: both readings have to agree at each (counted in g_apart)
+// made-up drives with every kind of line: both programs have to agree at each (counted in g_apart)
 static unsigned g_seed = 12345;
 static double rnd()   // 0..1
 {
@@ -283,7 +379,7 @@ static void random_drives()
         }
     }
     char what[100];
-    snprintf(what, sizeof(what), "made-up drives, %u lines: nbt_carplay's reading at every one", lines);
+    snprintf(what, sizeof(what), "made-up drives, %u lines: both programs the same at every one", lines);
     check(what, g_apart == before);
 }
 
@@ -292,11 +388,13 @@ int main()
     modes();
     turn();
     evidence();
+    limits();
     not_taught();
     unknown();
     jumps();
+    fixed();
     random_drives();
-    check("nbt_carplay took the same way of counting and course at every line", g_apart == 0);
+    check("both programs: the same way of counting and course at every line", g_apart == 0);
     printf("%s: %d checks%s\n", g_failed ? "FAILED" : "passed", g_checks, g_failed ? "" : ", every one");
     return g_failed;
 }

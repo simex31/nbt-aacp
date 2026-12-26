@@ -1,16 +1,15 @@
-/* aa_heading.h: the car's heading for Android Auto, read the way the car counts it.
+/* aa_heading.h: the car's heading, read the way the car counts it: for nbt_carplay (cp_location.c) and the Android Auto
+ * session (aa_video_capture.cpp).
  * SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Valentin Radu
  *
  * The plugin's line (/fs/ram3/bcl-gps, aa_entry_plugin.cpp gpsLine) takes the car's heading number as degrees
- * counter-clockwise, and stays so: nbt_carplay takes the number back out of it. This is nbt_carplay's check
- * (cp_location.c, "the heading") for Android Auto: the car's number is taken back out of the line and read the way that
- * fits the way driven, with the same ways of counting, the same straight pieces (25 m forwards within 10 s, the number
- * steady) and the same rule (another way only when it fits clearly better after 3 pieces, the way driven itself when none
- * fits); before that, 0..255 counter-clockwise as cp_location.h has it for iDrive 4. A copy of those rules, not shared:
- * cp_location.c keeps its own in struct loc; test_aa_heading_host.cpp holds both to the same results.
- * As nbt_carplay: a line without a heading goes out with the last one known, none before the first. Pure: no files, no
- * clock, no log; plain C that compiles as C++ too.
+ * counter-clockwise, and stays so. Here the number is taken back out of it and read as 0..255 counter-clockwise
+ * (iDrive 4, cp_location.h) until another way of counting fits the way driven clearly better, checked on straight pieces
+ * (25 m forwards within 10 s, the number steady) and after 3 of them; when none fits, the way driven itself is the
+ * heading. nbt_carplay keeps the state in its struct loc and calls aa_heading_read; the session has a struct aa_heading
+ * and calls aa_heading_line. Both send the last heading known when a line has none, and none before the first.
+ * Pure: no files, no clock, no log; plain C that compiles as C++ too. Host test: test_aa_heading_host.cpp.
  */
 #ifndef NBT_AA_HEADING_H
 #define NBT_AA_HEADING_H
@@ -19,7 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 
-/* the ways of counting, in the order of cp_location.h's LOC_H_*; AH_WAY: none fits, the way driven is sent */
+/* the ways of counting, in the order of cp_location.h's LOC_H_*; AH_WAY: none fits, the way driven is the heading */
 enum { AH_256, AH_DEG, AH_256_CW, AH_DEG_CW, AH_WAY };
 enum {
     AH_LEG_M = 25,       /* a straight piece of the way to check the heading against, driven within AH_LEG_MS */
@@ -110,26 +109,34 @@ static inline int aa_heading_bearing(const struct aa_heading* h, int* bearing_e6
     return h->course >= 0;
 }
 
-/* A new line of the plugin's, its seven numbers (latE7 lonE7 mm/s bearingE6 hasBearing cm hasAltitude), at "at"
- * (monotonic ms); reverse: the car drives backwards (the gear is R). Returns 1 with the bearing to send in *bearing_e6
- * (degrees clockwise x 1e6), 0 = none known. */
-static inline int aa_heading_line(struct aa_heading* h, long long at, const int v[7], int reverse, int* bearing_e6)
+/* A new line of the plugin's at "at" (monotonic ms): speed in m/s (< 0 not known), course the line's own in degrees
+ * clockwise (< 0 none); reverse: the car drives backwards. Returns this line's course, < 0 none (the last one known is
+ * h->course). */
+static inline double aa_heading_read(struct aa_heading* h, long long at, int lat_e7, int lon_e7, double speed,
+                                     double course, int reverse)
 {
-    const double course = v[4] == 1 && v[3] >= 0 && v[3] <= 360000000 ? v[3] / 1e6 : -1;   /* as nbt_carplay reads it */
-    const double raw = course < 0 ? -1 : course > 0 ? 360.0 - course : 0;                    /* the car's own number */
-    double c = course;
+    const double raw = course < 0 ? -1 : course > 0 ? 360.0 - course : 0;   /* the car's own number */
     if (raw > 255.5 && !h->degrees) {
         h->degrees = 1;
         if (h->heading == AH_256)
             ah_use(h, AH_DEG);
     }
-    ah_check(h, at, v[0], v[1], v[2] < 0 ? -1 : v[2] / 1000.0, raw, reverse);
+    ah_check(h, at, lat_e7, lon_e7, speed, raw, reverse);
     if (h->heading == AH_WAY)
-        c = h->way;
+        course = h->way;
     else if (raw >= 0)
-        c = ah_as(raw, h->heading);
-    if (c >= 0)
-        h->course = c;
+        course = ah_as(raw, h->heading);
+    if (course >= 0)
+        h->course = course;
+    return course;
+}
+
+/* The same for Android Auto, from the line's seven numbers (latE7 lonE7 mm/s bearingE6 hasBearing cm hasAltitude).
+ * Returns 1 with the bearing to send in *bearing_e6 (degrees clockwise x 1e6), 0 = none known. */
+static inline int aa_heading_line(struct aa_heading* h, long long at, const int v[7], int reverse, int* bearing_e6)
+{
+    aa_heading_read(h, at, v[0], v[1], v[2] < 0 ? -1 : v[2] / 1000.0,
+                    v[4] == 1 && v[3] >= 0 && v[3] <= 360000000 ? v[3] / 1e6 : -1, reverse);   /* as loc_parse_fix */
     return aa_heading_bearing(h, bearing_e6);
 }
 
@@ -149,22 +156,30 @@ static inline int aa_heading_reverse(const char* vehicle)
     return 0;
 }
 
+/* a way of counting in words, for the log and nbt_carplay's status */
+static inline const char* aa_heading_how(int how)
+{
+    static const char* const text[] = {"0..255 counter-clockwise", "degrees counter-clockwise", "0..255 clockwise",
+                                       "degrees clockwise", "not used, the way driven instead"};
+    return text[how];
+}
+
 /* For the log, never a heading: 1 with a line in out when the way of counting is first settled (AH_CHECKS pieces)
  * or changed since *said (-1 at the start). */
 static inline int aa_heading_said(const struct aa_heading* h, int* said, char* out, unsigned size)
 {
-    static const char* const how[] = {"0..255 counter-clockwise", "degrees counter-clockwise", "0..255 clockwise",
-                                       "degrees clockwise", "not used, the way driven instead"};
     if (h->heading == *said || (*said < 0 && h->heading == AH_256 && h->checks < AH_CHECKS))
         return 0;
     *said = h->heading;
     if (h->heading == AH_WAY)
-        snprintf(out, size, "the car's heading: %s (no way of counting fits, %u checks)", how[AH_WAY], h->checks);
+        snprintf(out, size, "the car's heading: %s (no way of counting fits, %u checks)", aa_heading_how(AH_WAY),
+                 h->checks);
     else if (h->checks)
         snprintf(out, size, "the car's heading: %s, %.0f degrees off the way driven on average in %u checks",
-                 how[h->heading], h->off[h->heading] / h->weight, h->checks);
+                 aa_heading_how(h->heading), h->off[h->heading] / h->weight, h->checks);
     else
-        snprintf(out, size, "the car's heading: %s (a number above 255 came), not checked yet", how[h->heading]);
+        snprintf(out, size, "the car's heading: %s (a number above 255 came), not checked yet",
+                 aa_heading_how(h->heading));
     return 1;
 }
 
