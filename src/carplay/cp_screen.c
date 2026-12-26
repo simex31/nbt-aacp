@@ -114,7 +114,7 @@ static int screen_paused(void)
         }
     } else {
         g_hidden_since = 0;
-        if (g_paused) {
+        if (unlink(DECODER_KEY) == 0 || g_paused) {
             g_paused = 0;
             g_wait_key = 1;
             g_key_asked = now;

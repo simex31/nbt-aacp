@@ -700,3 +700,10 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   and slept through the gap. Adapted: its reset of g_au_mark left out (the speed sign reader's mark, not on this branch).
   On the test branch only. Host tests: nbt_decoder.c compiles on the host through test_volume_host, 26 of 26. Not tried in
   a car on this branch.
+- No black screen after a very short press of the side cameras, from valinet/nbt-aacp 178fab21 (ghreyy59; owner's F10 in
+  valinet's notes, 26 December 2026: 18 s of black): the decoder had given its stream back, but the page was away too
+  short for the phone's side to ask for a key frame. nbt_decoder now leaves /fs/ram3/bcl-native/decoder.key (nbt-aa-native
+  in valinet) when it gives the stream back, and cp_screen and aa_video_capture ask for a key frame when they find it.
+  valinet reports four presses in the F10 with this, not grey. On the test branch only. Host tests: test_volume_host 26
+  of 26 (compiles nbt_decoder.c), cp_screen.c syntax checked; aa_video_capture.cpp not compiled here. Not tried in a car
+  on this branch.

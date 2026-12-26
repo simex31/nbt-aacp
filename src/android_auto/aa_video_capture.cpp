@@ -1180,8 +1180,10 @@ extern "C" int nbt_video_capture_run(nbt_capture_transfer transfer, void* contex
         }
         if (!bye_until && bg_focus && now_ms() >= next_focus_check && now_ms() - start >= 2000) {
             next_focus_check = now_ms() + 250;
-            const int visible = access("/fs/ram3/bcl-hidden", F_OK) != 0 ||
-                                access("/fs/ram3/bcl-behind", F_OK) == 0;   // behind: seen under iDrive's popup
+            int visible = access("/fs/ram3/bcl-hidden", F_OK) != 0 ||
+                          access("/fs/ram3/bcl-behind", F_OK) == 0;   // behind: seen under iDrive's popup
+            if (unlink(DECODER_KEY) == 0 && shown_state)
+                visible = 0;   // away and back, for the key frame
             if (visible != shown_state) {
                 shown_state = visible;
                 live_away(&c);

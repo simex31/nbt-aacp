@@ -30,6 +30,11 @@ static inline int alive_due(unsigned now, unsigned last_written, unsigned last_f
     return now - last_written >= ALIVE_EVERY_MS && now - last_from_phone < ALIVE_PHONE_MS;
 }
 
+/* nbt_decoder -> the phone's side (cp_screen, aa_video_capture), a file: its decoder is gone with the stream it gave back
+ * for the side cameras, so it needs a key frame. Closed again at once, the page was away too short for them to see it: no
+ * picture for 18 s (owner's F10, 2026-12-26: 0.14 s) */
+#define DECODER_KEY "/fs/ram3/bcl-native/decoder.key"
+
 static inline int picture_stale(long long now, long long last_picture, long long away_at, long stale_ms)
 {
     return stale_ms && now - (last_picture > away_at ? last_picture : away_at) >= stale_ms;
