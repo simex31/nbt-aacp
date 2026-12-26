@@ -700,3 +700,13 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   /fs/ram3/bcl-kombi-6wa from the plugin, nbt_cluster switches to the 6WA areas as for a car without a HUD; a HUD set in
   hud.on is left alone. Clean pick. Host tests: test_cluster_detect_host 64 of 64, test_cluster_stream_host 287 of 287.
   Not tried in a car.
+- The speed lock of Australian, Hong Kong and Taiwan head units leaves our app alone by itself, with nothing to set, from
+  valinet/nbt-aacp f7df102d (ghreyy59; first done by Metsavend, valinet #321). While iDrive takes an app in, it asks BMW's
+  CSpecialAppsHelper::getPreventSpeedLock whether to leave it out of the lock (yes only for BMW's own SecurityMenu); at the
+  plugin's start speedLockHook() finds that helper and answers yes for BimmerConnectLite too (NbtAndroidAuto in valinet),
+  and destroy() puts BMW's table back. It replaces the Developer Options box "Bypass AU/HK app speed-lock" of
+  2026-12-26 (8d411ed1, 89ed1e4f): the box, its flag, its XML ids 4530-4532, the SecurityMenu name and the README row are
+  gone, and "Reset" removes an old speedlock-exempt file. It now runs at every start on every car; where no such helper or
+  object is found it only logs "speed lock: ... left alone". Hand-ported (Lite's names, flag list and XML). Host tests:
+  test_settings_host 36 of 36; plugin syntax check unchanged apart from one more of the 32-bit vtable casts the file
+  already has. valinet's own status: host only (the hour driven in an F15 was with the old box). Not tried in a car.

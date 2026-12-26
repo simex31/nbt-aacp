@@ -68,27 +68,27 @@ static inline void slotVersion(char slot,char* out,size_t size) {
 enum Flag { kFlagSplit,kFlagBackOff,kFlagPanelAuto,kFlagLarge,kFlagSw,kFlag30,kFlagNoVolume,
             kFlagRestoreSource,kFlagAltOverlay,kFlagBtOn,kFlagTelCp,kFlagFavFirst,kFlagNavPhone,
             kFlagResumeOff,kFlagVoiceOff,kFlagMediaPhone,kFlagSessionLogs,kFlagResumeBack,kFlagPromptsMute,
-            kFlagNavOff,kFlagMini,kFlagCarGps,kFlagPushHome,kFlagPanelPage2,kFlagTouchpad,kFlagLogsOff,kFlagSpeedlockExempt,kFlags };
+            kFlagNavOff,kFlagMini,kFlagCarGps,kFlagPushHome,kFlagPanelPage2,kFlagTouchpad,kFlagLogsOff,kFlags };
 const char* const kFlagFile[kFlags]={"split800","hold-back-off","panel-at-start","decoder.panelsize",
                                      "decoder.sw","decoder.30fps","decoder.novolume","restore-source-off",
                                      "decoder.altoverlay","maintain-bt-on","tel-to-carplay",
                                      "favourites-first","nav-to-phone","resume-off","voice-off","media-to-phone",
                                      "session-logs","resume-back","prompts-mute","cluster-nav-off","mini-screen",
-                                     "car-gps-on","push-long-home","decoder.panelpage2","touchpad","logs-off",
-                                     "speedlock-exempt"};
+                                     "car-gps-on","push-long-home","decoder.panelpage2","touchpad","logs-off"};
 // the files "Reset values" removes besides kFlagFile: settings of older versions that nothing reads any more. Since
 // 2026-12-21 (owner: devices are chosen one by one, the cluster's options are automatic) also gate-on ("Connect
 // automatically"), wifi.off, wifi-onboard.on, bmw-to-fav8 (now bmw-app), hud-lanes, hud.on, hud-modern-3d,
 // hud-top-mode, nav-street-name and decoder.screennav; since 2026-12-22 wifi-aa (the wireless program is chosen by
 // the phone that comes); since 2026-12-23 resume-back-off (now resume-back, off by default); since 2026-12-25 the
 // settings removed on this branch: decoder.showfps, decoder.debuginteraction, decoder.speedlimit, carplay.500ma,
-// web-server and ssh-server; carplay.rounded (CarPlay always has square corners: owner 2026-12-25).
+// web-server and ssh-server; carplay.rounded (CarPlay always has square corners: owner 2026-12-25); since 2026-12-27
+// speedlock-exempt (speedLockHook does it without being asked).
 const char* const kOldFlags[]={"anamorph","center800","classic","decoder.hw","start-at-boot.off","nav-off","maintain-bt-off",
                                "call-to-carplay","carplay.480","audio-resample","wifi-onboard.off",
                                "gate-on","wifi.off","wifi-onboard.on","bmw-to-fav8","hud-lanes","hud.on","hud-modern-3d",
                                "hud-top-mode","nav-street-name","decoder.screennav","wifi-aa","resume-back-off",
                                "decoder.showfps","decoder.debuginteraction","decoder.speedlimit","carplay.500ma",
-                               "web-server","ssh-server","carplay.rounded"};
+                               "web-server","ssh-server","carplay.rounded","speedlock-exempt"};
 static inline void pkgPath(const char* name,char* out,size_t size) { snprintf(out,size,"%s%s%s",g_top,kPkgDir,name); }
 // a flag is its file; one says it in the file: decoder.panelsize "full" (the large overlay)
 static inline bool flagSet(Flag f) {
@@ -118,8 +118,7 @@ const Box kBoxes[]={{712,793,kFlagBackOff,false},{721,796,kFlagSw,true},{722,797
                     {1092,1093,kFlagSessionLogs,true},{1108,1109,kFlagResumeBack,true},
                     {1115,1116,kFlagPromptsMute,true},{1131,1132,kFlagNavOff,false},
                     {3001,3002,kFlagCarGps,true},
-                    {4407,4408,kFlagAltOverlay,true},{3801,3802,kFlagLogsOff,true},
-                    {4531,4532,kFlagSpeedlockExempt,true}};
+                    {4407,4408,kFlagAltOverlay,true},{3801,3802,kFlagLogsOff,true}};
 const int kBoxCount=sizeof(kBoxes)/sizeof(kBoxes[0]);
 // "Forward buttons" (page 50): a list, each row a tick of its own (its flag there: ticked), its name and what it does
 struct Forward { Flag flag; const char* title; const char* about; };
