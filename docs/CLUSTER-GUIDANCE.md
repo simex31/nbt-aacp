@@ -115,6 +115,7 @@ Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster
   The HUD's size is then `0.66,58,45`, which fits on an F34, an F82 and two F32s (69, 70, 240, 45).
   `hud-6wa-05` still forces the HUD's size and place.
 - A plain 6WA gets "route guidance active" without the file `guidance-active`; `guidance-active-off` keeps it away.
+- The cluster's MOST address is the one that answers (`0101` in most cars, `0102` in T3GGS' F26 and GeorJon4's F25).
 - `cluster-f15-hud-off` keeps a 6WA on the plain layout, whatever its list and answers say; `cluster-f15-hud` wins over it.
 
 ## Options
@@ -128,8 +129,10 @@ remove it with `rm`, then restart the head unit.
 | `cluster-6wb` | The cluster is a 6WB, don't ask |
 | `cluster-off` | No turn-by-turn in the cluster or the HUD (the cluster's call and track lists stay) |
 | `hud-6wa-05` | A 6WA whose HUD shows the cluster's own arrow (an F34 and an F25 X3, discussions [67](https://github.com/valinet/nbt-aacp/discussions/67) / [69](https://github.com/valinet/nbt-aacp/discussions/69)), for iDrive's HUD navigation kept on: the 6WA's picture (BMW's arrow and symbol, our flag and ring, the lane row) is drawn into 0x05 / 0x06 at the HUD's size, as BMW does there with HUD navigation on (the F34's trace: BMW's straight arrow x 43..75, y 23..68 there). A line `S,CX,CY` in the file (scale, where the picture's point 86,72 goes) places it; empty means `0.63,60,51`, which puts BMW's arrow at x 44..78. With HUD navigation off the cluster then shows the small picture. BMW's shapes there since 2026-12-21, not car-tested (our own arrows until then) |
-| `guidance-active` | A 6WA (with or without a HUD) that shows nothing of ours while BMW's navigation is off: at each show the plug-in sends the cluster BMW's "route guidance active" (NavStd 52/00 fkt 276, Status 01), at each hide 00, as BMW's navigation does at a route's start and end. BainHAMMER's F34 6WA + HUD (discussion [69](https://github.com/valinet/nbt-aacp/discussions/69)): 01 opened the HUD's guidance (iDrive's HUD navigation on) or the cluster's (off), parked; not driven yet. Read at each show, empty file |
+| `guidance-active` | Only for a 6WA with the other areas: a plain 6WA gets this signal without the file. A 6WA (with or without a HUD) that shows nothing of ours while BMW's navigation is off: at each show the plug-in sends the cluster BMW's "route guidance active" (NavStd 52/00 fkt 276, Status 01), at each hide 00, as BMW's navigation does at a route's start and end. BainHAMMER's F34 6WA + HUD (discussion [69](https://github.com/valinet/nbt-aacp/discussions/69)): 01 opened the HUD's guidance (iDrive's HUD navigation on) or the cluster's (off), parked; not driven yet. Read at each show, empty file |
+| `guidance-active-off` | A plain 6WA never gets that signal |
 | `cluster-f15-hud` | The layout of a 6WA whose BMW navigation uses other areas, without asking the cluster (it is taken by itself when the cluster answers 286 x 150 for area 0x15) |
+| `cluster-f15-hud-off` | A 6WA stays on the plain layout, whatever its function list and answers say (`cluster-f15-hud` wins over it) |
 | `hud.on` | 6WB with a head-up display: without the file the guidance goes to the cluster and the HUD once the HUD's terminal answers (asked at the start, 3 s and 10 s later). One line `0101 02 0 both` (device, instance, road sign pictures 0 / 1, `both` / `hud` = the HUD only / `auto` = the HUD while it is switched on, then the arrow's scale in percent and its move in x and y) changes it; empty means those values. Nothing on a 6WA |
 
 ## Reporting a problem

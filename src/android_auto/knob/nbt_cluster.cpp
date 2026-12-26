@@ -58,7 +58,13 @@ static void onSignal(int) { g_stop = 1; }
 namespace {
 long long nowMs() { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000; }
 
-const uint16_t kKombi = 0x0101;
+// The cluster's MOST address. Not 0101 in every car: T3GGS' F26 and GeorJon4's F25 (discussion 287) have it at 0102, and
+// their 0101 is another device, which refuses every command of ours with "no such block" (cdetect::notHere). So the
+// address is the one that answers for 82/00: heard on the tap, or asked for once 0101 said that (askElsewhere)
+const uint16_t kKombiUsual = 0x0101;
+volatile uint16_t g_kombi = kKombiUsual;
+volatile bool g_kombiSure = false;    // it answered for 82/00
+volatile bool g_notHere = false;      // ... or said it has no such block
 const uint8_t kFb = 0x82;
 const unsigned kIconA = 0x18, kIconB = 0x19;         // RoadIcon bitmap areas, 305 x 44 (the top line)
 const unsigned kLanes = 0x23, kLanesAlt = 0x24;     // flat strip at the bottom, 283 x 40: lane row
@@ -337,7 +343,7 @@ Xf hudXf() {
 void hudConfig() {
     FILE* f = fopen(kHudFlag, "r");
     if (!f) return;
-    unsigned dev = kKombi, inst = 2; int bmp = 0, dx = 0, dy = 0;
+    unsigned dev = g_kombi, inst = 2; int bmp = 0, dx = 0, dy = 0;
     char line[120] = "", mode[16] = "both", scale[16] = "auto";
     if (fgets(line, sizeof(line), f)) sscanf(line, "%x %x %d %15s %15s %d %d", &dev, &inst, &bmp, mode, scale, &dx, &dy);
     g_hudPct = atoi(scale) >= 20 && atoi(scale) <= 200 ? atoi(scale) : -1;
@@ -435,11 +441,19 @@ void mostGet(uint16_t dst, uint8_t fblock, uint16_t fkt) {
 void guidanceActive(bool on) {
     nbt::most::Msg m;
     m.txType = 0; m.varTag = 2; m.varVal = 0;
-    m.dst = kKombi; m.src = 0; m.fblock = 0x52; m.inst = 0; m.fkt = 0x276; m.opType = 0xC; m.hdrTag = 0xFFFFu;
+    m.dst = g_kombi; m.src = 0; m.fblock = 0x52; m.inst = 0; m.fkt = 0x276; m.opType = 0xC; m.hdrTag = 0xFFFFu;
     m.data.push_back(on ? 1 : 0);
     g_most.send(m);
     g_guidanceSent = on;
     printf("[cluster] RG_GuidanceActive %d to the cluster (guidance-active)\n", on ? 1 : 0);
+}
+// our hide: 00, unless iDrive's navigation drew in the last half hour. Its own route may still run, quiet on a long road,
+// and it sends its 01 only at the route's start: our 00 would close the area on its arrows (denisvmedia, PR 304)
+void guidanceOver() {
+    if (g_bmwUntil && nowMs() - g_bmwUntil < 30 * 60000LL) {
+        printf("[cluster] RG_GuidanceActive stays: the iDrive navigation drew a while ago\n");
+        g_guidanceSent = false;
+    } else guidanceActive(false);
 }
 // track = remember the command so that its answer is not taken for the iDrive navigation drawing (onMsg only looks at
 // answers from the cluster's device, so a HUD copy on another device is not tracked: it would only hide iDrive answers)
@@ -510,12 +524,12 @@ void sceneFlush(long long now) {
     }
 }
 void send(uint16_t fkt, const std::vector<uint8_t>& data, uint32_t tx = 4) {
-    if (g_outCluster || !g_hudDev) { sendTo(kKombi, 0, fkt, data, tx, true); g_scene.record(fkt, data); }
+    if (g_outCluster || !g_hudDev) { sendTo(g_kombi, 0, fkt, data, tx, true); g_scene.record(fkt, data); }
     // without bitmaps (hud.on) the HUD's road sign areas 0x18 / 0x19 get no picture and are never shown: they keep the
     // iDrive navigation's last street and arrow, a "ghost arrow" (PCichowczyc, discussion 47, F11 6WB + HUD)
     const unsigned at = data.size() >= 3 ? (data[0] << 8) | data[1] : 0;
     const bool sign = fkt == 0xC05 || (fkt == 0x204 && (at == kIconA || at == kIconB) && data[2]);
-    if (g_hudDev && g_outHud && (!sign || g_hudBitmaps)) sendTo(g_hudDev, g_hudInst, fkt, forHud(fkt, data), tx, g_hudDev == kKombi);
+    if (g_hudDev && g_outHud && (!sign || g_hudBitmaps)) sendTo(g_hudDev, g_hudInst, fkt, forHud(fkt, data), tx, g_hudDev == g_kombi);
 }
 // while one lives, send() reaches one terminal only: the cluster, or with hud = true the HUD mirror (only with hud.on)
 struct OneTerminal {
@@ -528,53 +542,62 @@ struct OneTerminal {
 // --bench: time from sending an ImageAddBitmap to its answer
 volatile unsigned g_benchInst = 0; volatile int g_benchOp = -1; volatile long long g_benchT = 0;
 void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
-    if (m.fblock == kFb && m.src == kKombi && m.fkt == 0x000 && m.op == 0xC && !g_probeFktDone) {
+    if (m.fblock == kFb && m.inst == 0 && (m.src & 0xFF00u) == 0x0100u && !g_kombiSure &&
+        (m.op == 0xC || m.op == 0xD || m.op == 0x9 || m.op == 0xF)) {
+        if (cdetect::notHere(m.op, m.data, m.len)) { if (m.src == g_kombi) g_notHere = true; }
+        else {
+            if (m.src != g_kombi) printf("[cluster] the cluster answers from %04X, not %04X\n", m.src, g_kombi);
+            g_kombi = m.src; g_kombiSure = true;
+        }
+    }
+    if (m.fblock == kFb && m.src == g_kombi && m.fkt == 0x000 && m.op == 0xC && !g_probeFktDone) {
         g_probeFktHasC01 = cdetect::listsC01(m.data, m.len) ? 1 : 0;   // a 6WA lists C01 too (cluster_detect.hpp)
         g_listStart = cdetect::listStart(m.data, m.len);
         g_probeFktLen = m.len < sizeof(g_probeFktRaw) ? m.len : sizeof(g_probeFktRaw);
         memcpy(g_probeFktRaw, m.data, g_probeFktLen);
         g_probeFktDone = 1;
     }
-    if (m.fblock == kFb && m.src == kKombi && m.fkt == 0xC04 && cdetect::c04Answer(m.op) >= 0 && g_probeC04 < 0) {
+    if (m.fblock == kFb && m.src == g_kombi && m.fkt == 0xC04 && cdetect::c04Answer(m.op) >= 0 && g_probeC04 < 0 &&
+        !cdetect::notHere(m.op, m.data, m.len)) {
         g_probeC04 = cdetect::c04Answer(m.op);   // ErrorAck (9) too: discussion 38 (cluster_detect.hpp)
         g_probeC04T = nowMs();
     }
-    if (g_probe15 == -2 && m.fblock == kFb && m.src == kKombi && m.inst == 0 && m.fkt == 0xC04 &&
-        cdetect::colourLayout(m.op, m.data, m.len) >= 0) {
+    if (g_probe15 == -2 && m.fblock == kFb && m.src == g_kombi && m.inst == 0 && m.fkt == 0xC04 &&
+        cdetect::colourLayout(m.op, m.data, m.len) >= 0 && !cdetect::notHere(m.op, m.data, m.len)) {
         g_probe15Later = cdetect::askAgain(m.op);
         g_probe15 = cdetect::colourLayout(m.op, m.data, m.len);
     }
-    if (g_hudProbe && m.fblock == kFb && m.src == kKombi && m.inst == 2 && m.op == 0xD) g_hudFound = 1;
-    if (m.fblock == kFb && m.src == kKombi && m.inst == 0 && m.fkt == 0xC04 && cdetect::has17(m.op, m.data, m.len)) g_has17 = true;
+    if (g_hudProbe && m.fblock == kFb && m.src == g_kombi && m.inst == 2 && m.op == 0xD) g_hudFound = 1;
+    if (m.fblock == kFb && m.src == g_kombi && m.inst == 0 && m.fkt == 0xC04 && cdetect::has17(m.op, m.data, m.len)) g_has17 = true;
     // where a 6WA shows the guidance (Deadlesszombie, discussion 268): the size the cluster gives the navigation (a SetGet,
     // op 2; cdetect::navSize), and the cluster's state word
-    if (m.fblock == 0x52 && m.src == kKombi && m.fkt == 0xCFF && m.op == 0x2) {
+    if (m.fblock == 0x52 && m.src == g_kombi && m.fkt == 0xCFF && m.op == 0x2) {
         int w = 0, h = 0;
         if (cdetect::navSize(m.data, m.len, w, h) && (w != g_navW || h != g_navH)) {
             printf("[cluster] the navigation's drawing area: %d x %d\n", w, h);
             g_navW = w; g_navH = h;
         }
     }
-    if (m.fblock == kFb && m.src == kKombi && m.inst == 0 && m.fkt == 0xC01 && m.op == 0xC && m.len >= 2) {
+    if (m.fblock == kFb && m.src == g_kombi && m.inst == 0 && m.fkt == 0xC01 && m.op == 0xC && m.len >= 2) {
         const int v = (m.data[0] << 8) | m.data[1];
         if (g_6wa && (v & 0x4004) != g_state6wa) printf("[cluster] 6WA state word C01 = %04X\n", (unsigned)v);
         g_state6wa = v & 0x4004;
     }
-    if (m.fblock == kFb && m.src == kKombi && m.fkt == 0xC04 && g_probeC04Op < 0)   // any answer's op, for the log: two
+    if (m.fblock == kFb && m.src == g_kombi && m.fkt == 0xC04 && g_probeC04Op < 0)   // any answer's op, for the log: two
         g_probeC04Op = m.op;   // 6WA cars (JayJay3071/nbt-android-auto #104, #108) were detected as 6WB with C04(17)=-1
     if (g_benchInst && m.fblock == kFb && m.fkt == 0xC05) {
         if (cls == nbt::most::kTxStatus) printf("[bench] transmit status %u\n", (unsigned)m.varVal);
-        else if (m.src == kKombi && m.len >= 2 && (unsigned)((m.data[0] << 8) | m.data[1]) == g_benchInst && g_benchOp < 0) {
+        else if (m.src == g_kombi && m.len >= 2 && (unsigned)((m.data[0] << 8) | m.data[1]) == g_benchInst && g_benchOp < 0) {
             g_benchT = nowMs(); g_benchOp = m.op;
         }
     }
-    if (g_probe && m.fblock == kFb && m.src == kKombi && (m.fkt >= 0xC00 || m.fkt == 0x300 || m.op != 0xD)) {
+    if (g_probe && m.fblock == kFb && m.src == g_kombi && (m.fkt >= 0xC00 || m.fkt == 0x300 || m.op != 0xD)) {
         char hex[100] = ""; size_t o = 0;
         for (size_t i = 0; i < m.len && i < 24; ++i) o += snprintf(hex + o, sizeof(hex) - o, "%02X ", m.data[i]);
         printf("[bmp] answer fkt %03X op %X tx %u len %u: %s\n", m.fkt, m.op, m.txType, (unsigned)m.len, hex);
     }
     if (g_hudDev && m.fblock == kFb && m.fkt == 0xC01 && m.op == 0xC && m.len >= 2 &&
-        ((m.src == kKombi && m.inst == 0) || (m.src == g_hudDev && m.inst == g_hudInst))) {
+        ((m.src == g_kombi && m.inst == 0) || (m.src == g_hudDev && m.inst == g_hudInst))) {
         const unsigned v = (m.data[0] << 8) | m.data[1];
         static unsigned last = 0x10000;
         if (v != last) {
@@ -626,7 +649,7 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
                    m.len > 3 ? m.data[3] : 0, hudErrs);
         }
     }
-    if (g_plain6wa && m.fblock == kFb && m.src == kKombi && m.inst == 0 && m.op == 0x9 && cdetect::plainRefused(m.fkt, m.data, m.len)) {
+    if (g_plain6wa && m.fblock == kFb && m.src == g_kombi && m.inst == 0 && m.op == 0x9 && cdetect::plainRefused(m.fkt, m.data, m.len)) {
         const long long te = nowMs();   // ours only: the iDrive navigation's own refusals say nothing about our layout
         pthread_mutex_lock(&g_mx);
         for (unsigned i = 0; i < kPend; ++i) {
@@ -637,7 +660,7 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
         }
         pthread_mutex_unlock(&g_mx);
     }
-    if (g_6wa && m.fblock == kFb && m.src == kKombi && m.op == 0x9) {
+    if (g_6wa && m.fblock == kFb && m.src == g_kombi && m.op == 0x9) {
         static long long lastErr = 0; static bool said15 = false;
         const bool is15 = m.fkt == 0xC04 && m.len >= 2 && m.data[0] == 0x00 && m.data[1] == 0x15;   // asked again and again: once
         const long long te = nowMs();
@@ -648,7 +671,7 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
                    m.len > 1 ? m.data[1] : 0, m.len > 2 ? m.data[2] : 0, m.len > 3 ? m.data[3] : 0);
         }
     }
-    if (m.fblock != kFb || m.src != kKombi || m.op != 0xD) return;
+    if (m.fblock != kFb || m.src != g_kombi || m.op != 0xD) return;
     const long long t = nowMs();
     bool ours = false;
     long long ackMs = -1;
@@ -771,13 +794,30 @@ void polyline(const carrow::Shape& s) {
     for (size_t i = 0; i < s.p.size(); ++i) p.push_back(P(s.p[i].x, s.p[i].y));
     polyline(p, s.type);
 }
+// 0101 has no 82/00: the next addresses asked for their function list. The cluster's answer brings its address (onMsg)
+void askElsewhere() {
+    for (uint16_t a = kKombiUsual; a <= kKombiUsual + 4; ++a)
+        if (a != g_kombi) mostGet(a, kFb, 0x000);
+}
 void detectCluster() {
-    mostGet(kKombi, kFb, 0x000);
+    const uint16_t first = g_kombi;
+    mostGet(g_kombi, kFb, 0x000);
     std::vector<uint8_t> b; put16(b, kArea); b.push_back(1);
     const long long tq = nowMs();
     send(0xC04, b);
     // a 6WA answers this C04 with op=F 05 only ~3.3 s later; the old 2 s wait gave up before that (cluster_detect.hpp)
-    while (cdetect::waiting(g_probeFktDone != 0, g_probeC04, nowMs() - tq) && !g_stop) usleep(cdetect::kStepMs * 1000);
+    bool again = false, others = false;
+    while (cdetect::waiting(g_probeFktDone != 0, g_probeC04, nowMs() - tq) && !g_stop) {
+        if (!again && g_kombi != first) {   // it is somewhere else: what is still open, asked there
+            again = true;
+            if (!g_probeFktDone) mostGet(g_kombi, kFb, 0x000);
+            if (g_probeC04 < 0) send(0xC04, b);
+        } else if (!others && g_notHere && !g_kombiSure) {
+            others = true;
+            askElsewhere();
+        }
+        usleep(cdetect::kStepMs * 1000);
+    }
     if (cdetect::is6wa(g_probeFktDone != 0, g_probeFktHasC01 != 0, g_probeC04)) g_6wa = true;
     printf("[cluster] detected %s (FktIDs=%d C01=%d C04(17)=%d, its op %d, after %lld ms)\n",
            g_6wa ? "6WA" : "6WB", g_probeFktDone, g_probeFktHasC01, g_probeC04, g_probeC04Op,
@@ -1653,7 +1693,7 @@ int main(int argc, char** argv) {
         const long long tq = nowMs();
         g_probe15 = -2;
         send(0xC04, b);
-        while (g_probe15 == -2 && nowMs() - tq < cdetect::kWaitMs && !g_stop) usleep(50000);
+        while (g_probe15 == -2 && nowMs() - tq < cdetect::kWaitMs && !(g_notHere && !g_kombiSure) && !g_stop) usleep(50000);
         printf("[cluster] area 0x15: %s after %lld ms\n", g_probe15 == 1 ? "286 x 150, the colour HUD layout" :
                g_probe15 == 0 ? "refused or another size, the plain layout" : "no answer, the plain layout", nowMs() - tq);
         f15 = g_probe15 == 1;
@@ -1661,7 +1701,7 @@ int main(int argc, char** argv) {
         if (ask15) printf("[cluster] area 0x15: asked again while a phone is connected\n");
     }
     if (forceCluster == 1 && !f15) {   // forced: which one is it? The answers are taken in the main loop
-        mostGet(kKombi, kFb, 0x000);
+        mostGet(g_kombi, kFb, 0x000);
         std::vector<uint8_t> b; put16(b, kArea); b.push_back(1);
         send(0xC04, b);
     }
@@ -1669,6 +1709,7 @@ int main(int argc, char** argv) {
     ClusterLayout layout = colourHud ? kF15Hud : k6wa;
     if (f15) printf("[cluster] colour HUD layout %s\n", colourHud ? "on" : "not used: no 6WA");
     hudConfig();
+    if (g_hudDev == kKombiUsual) g_hudDev = g_kombi;
     g_hudProbe = !g_6wa && !g_hudDev;
     // the HUD mirror (superfun2k26, hud.on) copies the 6WB's instance numbers and geometry (HUD 82/02): not a 6WA's
     if (g_6wa && g_hudDev) { printf("[hud] mirror OFF: it is made for the 6WB, this cluster is a 6WA\n"); g_hudDev = 0; }
@@ -1841,7 +1882,8 @@ int main(int argc, char** argv) {
     // the 6WA's arrow and lane pairs' shown buffers
     int drawnKind = gv::kFar, hudStep = 0; long long arrivedAt = 0; unsigned curDec = 0, curLane = 0;
     long long linkAt = 0; g_linkChanged = 0;   // the network's last change; the start's own left out
-    if (g_6wa && !colourHud && g_probeFktHasC01) mostGet(kKombi, kFb, 0xC01);   // where the guidance shows now
+    uint16_t drawnAt = g_kombi;                // where what we drew went
+    if (g_6wa && !colourHud && g_probeFktHasC01) mostGet(g_kombi, kFb, 0xC01);   // where the guidance shows now
     while (!g_stop && (!seconds || nowMs() - t0 < seconds * 1000LL)) {
         const long long t = nowMs();
         Nav n;
@@ -1922,7 +1964,19 @@ int main(int argc, char** argv) {
         // the MOST network went away and came back (ignition off, engine start; the head unit stays on): the KOMBI hides
         // every area and empties it then (16E6 0x801709CC) and waits for its navigation to draw anew: everything drawn
         // again 3 s after the last change (the KOMBI sends its own data again within 1 s: car log 2026-12-18)
-        if (g_linkChanged) { g_linkChanged = 0; linkAt = t; }
+        if (g_linkChanged) { g_linkChanged = 0; linkAt = t; g_kombiSure = g_notHere = false; }   // the addresses may be new too
+        if (g_kombi != drawnAt) {   // found while running (a forced type asks nothing at the start): everything drawn there
+            if (g_hudDev == drawnAt) g_hudDev = g_kombi;
+            drawnAt = g_kombi;
+            g_refused = 0; shown = false;
+            if (g_6wa && !colourHud && !plainOnly) {
+                ask15 = true;
+                if (!g_probeFktDone) mostGet(g_kombi, kFb, 0x000);
+            }
+        } else if (g_notHere && !g_kombiSure) {
+            static long long next = 0;
+            if (t >= next) { next = t + 5000; askElsewhere(); }
+        }
         if (want && linkAt && t - linkAt >= 3000) {
             printf("%9.3f [cluster] the MOST network was away: everything drawn again\n", t / 1000.0);
             linkAt = 0; shown = false;
@@ -1945,7 +1999,7 @@ int main(int argc, char** argv) {
                 std::vector<uint8_t> q; put16(q, 0x15); q.push_back(1);
                 g_probe15 = -2;
                 send(0xC04, q);
-                if (!g_probeFktDone) mostGet(kKombi, kFb, 0x000);
+                if (!g_probeFktDone) mostGet(g_kombi, kFb, 0x000);
             }
         }
         // its function list came later: a forced 6WA, or one that was not awake at the start
@@ -1992,14 +2046,14 @@ int main(int argc, char** argv) {
             static int asked = 0; static long long next = 0;
             if (g_hudFound) {
                 g_hudProbe = 0;
-                g_hudDev = kKombi; g_hudInst = 2; g_hudBitmaps = false; g_hudMode = kModeBoth;
+                g_hudDev = g_kombi; g_hudInst = 2; g_hudBitmaps = false; g_hudMode = kModeBoth;
                 printf("[hud] the HUD's terminal 82/02 answers: mirror ON (cluster and HUD)\n");
                 gvLoad();
                 shown = false;
             } else if (asked < 3 && t >= next) {
                 next = t + (++asked == 1 ? 3000 : 7000);
                 std::vector<uint8_t> q; put16(q, kArea); q.push_back(1);
-                sendTo(kKombi, 2, 0xC04, q, 4, true);
+                sendTo(g_kombi, 2, 0xC04, q, 4, true);
             }
         }
         if (g_hudDev) {
@@ -2014,7 +2068,7 @@ int main(int argc, char** argv) {
                 (g_hudMode == kModeAuto && live && t - g_hudLastSend > kHudIdleProbeMs)) {
                 const unsigned area = g_hudSizeIdx < kHudSizeCount ? kHudSizeAreas[g_hudSizeIdx++] : kArea;
                 std::vector<uint8_t> q; put16(q, area); q.push_back(1);
-                sendTo(g_hudDev, g_hudInst, 0xC04, q, 4, g_hudDev == kKombi);
+                sendTo(g_hudDev, g_hudInst, 0xC04, q, 4, g_hudDev == g_kombi);
             }
             if (g_hudMode == kModeAuto) hudCheck(t);
             if (g_hudMode == kModeAuto && live) {   // the HUD's state word: asked 5 s after the start, then every 30 s
@@ -2381,7 +2435,7 @@ int main(int argc, char** argv) {
                 if (g_6wa) {
                     hide6wa(layout);
                     visible(layout.area, false);
-                    if (g_guidanceSent) guidanceActive(false);
+                    if (g_guidanceSent) guidanceOver();
                 } else {   // as BMW's controller (0x8509544): the TopFrame off first, then the fields emptied
                     visible(kArea, false); clearInst(kDraw); text(kStreet, ""); text(kDist, ""); text(kUnit, "");
                     visible(kIconA, false); visible(kIconB, false); clearInst(kLanes); visible(kLanes, false);
@@ -2399,7 +2453,7 @@ int main(int argc, char** argv) {
         if (g_6wa) {
             hide6wa(layout);
             visible(layout.area, false);
-            if (g_guidanceSent) guidanceActive(false);
+            if (g_guidanceSent) guidanceOver();
         } else {
             visible(kArea, false); clearInst(kDraw); text(kStreet, ""); text(kDist, ""); text(kUnit, "");
             visible(kIconA, false); visible(kIconB, false); clearInst(kLanes); visible(kLanes, false);

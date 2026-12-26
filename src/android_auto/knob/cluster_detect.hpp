@@ -89,11 +89,17 @@ inline bool silent(bool fktDone, int c04) { return !fktDone && c04 < 0; }
 // and its report says that the guidance works as a 6WB's.
 inline bool has17(int op, const uint8_t* d, size_t len) { return op == 0xD && len >= 6 && d[0] == 0x00 && d[1] == 0x17; }
 
+// The device has no such block (MOST error 01, "FBlock not available"): it is not the cluster. ErrorAck (9): our first two
+// bytes, then the code; Error (F): the code first. T3GGS' F26 got it from 0101 for every command, the cluster was 0102
+// (discussion 287)
+inline bool notHere(int op, const uint8_t* d, size_t len) {
+    return (op == 0x9 && len >= 3 && d[2] == 0x01) || (op == 0xF && len >= 1 && d[0] == 0x01);
+}
 // A refused (ErrorAck) command to a field that every plain 6WA has: the street, distance, unit and arrow areas. In the
 // 82 log files of the discussions only two cars refuse those, both of the kind with the colour layout, drawn with the plain one
-// (tofandao-stack's F10, 102, and GeorJon4's F25, 287); no plain 6WA does.
+// (tofandao-stack's F10, 102, and GeorJon4's F25, 287: that one at another address, see notHere); no plain 6WA does.
 inline bool plainRefused(unsigned fkt, const uint8_t* d, size_t len) {
-    if (len < 2 || d[0] != 0x00 || (fkt != 0x210 && fkt != 0x204 && fkt != 0x220 && fkt != 0x21D)) return false;
+    if (len < 2 || d[0] != 0x00 || notHere(0x9, d, len) || (fkt != 0x210 && fkt != 0x204 && fkt != 0x220 && fkt != 0x21D)) return false;
     return (d[1] >= 0x02 && d[1] <= 0x06) || d[1] == 0x09 || d[1] == 0x0A;
 }
 enum { kRefusals = 3 };   // so many in one guidance: the other layout

@@ -160,6 +160,13 @@ int main() {
         check("a ProcessingAck: no answer yet", cdetect::colourLayout(0xA, &f11[0], f11.size()) == -1);
         check("too short: no answer", cdetect::colourLayout(0xD, &f11[0], 4) == -1);
     }
+    {   // "no such block" (error 01): another device than the cluster (T3GGS' F26, 287), and no refusal of a layout's field
+        const std::vector<uint8_t> gone = bytes("00 05 01"), field = bytes("00 05 06"), one = bytes("01"), five = bytes("05");
+        check("ErrorAck with 01: not the cluster", cdetect::notHere(0x9, &gone[0], gone.size()) && !cdetect::notHere(0x9, &field[0], field.size()));
+        check("Error 01: not the cluster, 05 is a plain 6WA's", cdetect::notHere(0xF, &one[0], one.size()) && !cdetect::notHere(0xF, &five[0], five.size()));
+        check("a list or a result is an answer", !cdetect::notHere(0xC, &gone[0], gone.size()) && !cdetect::notHere(0xD, &gone[0], gone.size()));
+        check("01 does not count as a refused field", !cdetect::plainRefused(0x220, &gone[0], gone.size()) && cdetect::plainRefused(0x220, &field[0], field.size()));
+    }
     printf("%d/%d checks passed\n", g_n - g_fail, g_n);
     return g_fail ? 1 : 0;
 }

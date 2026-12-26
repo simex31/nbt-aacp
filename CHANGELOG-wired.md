@@ -597,3 +597,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Cluster: a 6WA whose function list says plain keeps the plain layout after a few refusals, and the new package file
   cluster-f15-hud-off keeps the plain layout whatever the list says (cluster-f15-hud still wins over it). From
   valinet/nbt-aacp d121475 and its docs 4a91c97 (logisk, PR 304).
+- Cluster: nbt_cluster uses the MOST address that answers (0102 in some F25 / F26, where 0101 refuses everything with
+  no such block, which no longer counts as a refused layout) and keeps BMW's route signal. From valinet/nbt-aacp
+  fd4daef and its docs 94cb047 (logisk, PR 304). Left out of PR 304: 6fff4b9, which moves the speed sign and alert
+  this branch doesn't draw.
