@@ -40,9 +40,12 @@ namespace host {
 enum Kind { kUsual,
             kSilent,     // a plain 6WA that answers nothing until its third question (287)
             kRefuses,    // the colour layout's kind: refuses area 0x15 and a plain 6WA's fields (102, 287)
-            kNav6wa,     // answers as a 6WB, but the iDrive navigation builds a 6WA's areas (156, 42)
+            kIs6wb,      // answers as a 6WB, and the iDrive navigation builds a 6WA's areas (156, 42)
             kMoves,      // a 6WA with a HUD: the guidance starts in the cluster, moves to the HUD and back (268)
-            kAsked };    // ... it is on the HUD from the start, and only the navigation says so, when asked
+            kNavSays,    // a 6WA without a HUD whose navigation (not the cluster) names the HUD's size
+            kFound,      // a plain 6WA found by its answers, its list as a car's with a HUD (C01-C0A)
+            kNoHud,      // ... as one without (C03-C0A): never asked where the guidance shows
+            kWide };     // the colour layout's list (C00-C07), but area 0x15 refused every time (tofandao-stack, 102)
 struct Setup { const char* name; const char* args[4]; const char* files[4]; bool hud, f15; int later; Kind kind; };
 // files: "name=content" in the package folder. hud: a HUD terminal 82/02 answers; f15: area 0x15 answers 286 x 150;
 // later: ... after that many refusals with an ErrorAck (9)
@@ -59,9 +62,14 @@ const Setup kSetups[] = {
     { "6wa-hud05", { "--6wa", 0 }, { "hud-6wa-05=", 0 }, false, false, 0 },
     { "6wa-silent", { "--seconds", "99999", 0 }, { 0 }, false, false, 0, kSilent },
     { "6wa-refuses", { "--seconds", "99999", 0 }, { 0 }, false, false, 0, kRefuses },
-    { "6wb-nav6wa", { "--seconds", "99999", 0 }, { 0 }, false, false, 0, kNav6wa },
+    { "6wb-found", { "--seconds", "99999", 0 }, { 0 }, false, false, 0, kIs6wb },   // stays a 6WB
+    { "6wb-forced6wa", { "--6wa", 0 }, { 0 }, false, false, 0, kIs6wb },
+    { "6wa-found", { "--seconds", "99999", 0 }, { 0 }, false, false, 0, kFound },
+    { "6wa-nohud", { "--seconds", "99999", 0 }, { 0 }, false, false, 0, kNoHud },
+    { "6wa-wide", { "--seconds", "99999", 0 }, { 0 }, false, true, 1000000, kWide },
+    { "6wa-wide-forced", { "--6wa", 0 }, { 0 }, false, true, 1000000, kWide },
     { "6wa-moves", { "--6wa", 0 }, { 0 }, false, false, 0, kMoves },
-    { "6wa-asked", { "--6wa", 0 }, { 0 }, false, false, 0, kAsked },
+    { "6wa-navsays", { "--seconds", "99999", 0 }, { 0 }, false, false, 0, kNavSays },
 };
 const size_t kSetupCount = sizeof(kSetups) / sizeof(kSetups[0]);
 const Setup* g_setup = 0;
@@ -260,12 +268,10 @@ public:
         if (m.fblock == 0x82 && m.inst == 0 && m.fkt == 0x000 && m.opType == 1) ++host::g_askedIds;
         if (kind == host::kSilent && host::g_askedIds < 3) return true;
         if (m.fblock == 0x82 && m.inst == 0 && m.fkt == 0x000 && m.opType == 1 && kind != host::kUsual) {
-            const uint8_t ids[] = { 0x00, 0x3C, 0x01, 0xC0, 0xA0 };   // 000..003, C01..C0A, as every F3x cluster's ends
+            uint8_t ids[] = { 0x00, 0x3C, 0x01, 0xC0, 0xA0 };   // 000..003, C01..C0A: a 6WB, a plain 6WA with a HUD
+            if (kind == host::kNoHud) ids[2] = 0x03;            // C03..C0A
+            if (kind == host::kWide) { ids[2] = 0x00; ids[4] = 0x70; }   // C00..C07
             answer(m, 0xC, std::vector<uint8_t>(ids, ids + 5));
-            return true;
-        }
-        if (kind == host::kAsked && m.fblock == 0x52 && m.fkt == 0xCFF && m.opType == 1 && m.dst == 0x202A) {
-            size(0x202A, 0xC, 184, 94);
             return true;
         }
         if (m.fblock != 0x82 || m.opType != 6) return true;   // a Get, a Start, another block's: no answer here
@@ -287,7 +293,7 @@ public:
                 return true;
             }
             else if (host::g_setup->f15 && (area == 0x15 || area == 0x16)) { w = 286; h = 150; }
-            else if (!strcmp(host::g_setup->args[0], "--6wb") || kind == host::kNav6wa) { w = 309; h = 330; }
+            else if (!strcmp(host::g_setup->args[0], "--6wb") || kind == host::kIs6wb) { w = 309; h = 330; }
             if (!w) { answer(m, 0xF, std::vector<uint8_t>(1, 0x05)); return true; }
             d.push_back((uint8_t)(w >> 8)); d.push_back((uint8_t)w); d.push_back((uint8_t)(h >> 8)); d.push_back((uint8_t)h);
         }
@@ -346,8 +352,8 @@ static void foreignResults() { g_most.foreign(); }
 // as in the cars' traces: 268 (C01 5C7C / 5C78, then CFF), 156 (22B 00 01 00 05)
 static void injected(long iter) {
     const host::Kind k = host::g_setup->kind;
-    if (k == host::kNav6wa && iter == 3) g_most.says(0x0101, 0x82, 0x22B, 0xD, 0x0001, 0x0005);
-    if (k == host::kAsked && iter == 2) g_most.says(0x202A, 0x52, 0xD10, 0xC, 0, 0);   // the navigation is heard
+    if (k == host::kIs6wb && iter == 3) g_most.says(0x0101, 0x82, 0x22B, 0xD, 0x0001, 0x0005);
+    if (k == host::kNavSays && (iter == 2 || iter == 100)) g_most.size(0x202A, 0xC, 184, 94);
     if (k != host::kMoves) return;
     if (iter == 2) g_most.says(0x0101, 0x82, 0xC01, 0xC, 0x5C7C, 0);
     if (iter == 100) { g_most.says(0x0101, 0x82, 0xC01, 0xC, 0x5C78, 0); g_most.size(0x0101, 0x2, 184, 94); }
@@ -400,7 +406,7 @@ static void checkStream(const host::Setup& s, const std::string& path, bool shap
     // a plain 6WA's near roundabout: BMW's own (its ring's red, fill colour 02) for Waze's picture with the way out,
     // ours (grey arcs, the number in the middle: no red) for one with its exit's number
     std::set<std::string> redPicture, redNumbered;
-    const unsigned area = !strcmp(s.args[0], "--6wb") ? 0x17 : 0x01;
+    const unsigned area = !strcmp(s.args[0], "--6wb") || !strcmp(s.name, "6wb-found") ? 0x17 : 0x01;
     while (getline(&line, &cap, f) > 0) {
         if (line[0] == '#') { label = line + 2; sawEnd = sawEnd || !strncmp(line, "# the end", 9); continue; }
         ++lines;
@@ -450,7 +456,9 @@ static Area15 area15(const std::string& path) {
         if (q15) ++r.asked;
         if (!strncmp(line, "210 ", 4) && strstr(line, "82/00: 00 03 ")) { ++r.plainDist; if (r.colourDist) ++r.plainAfterColour; }
         if (!strncmp(line, "210 ", 4) && strstr(line, "82/00: 00 10 ")) ++r.colourDist;
-        if (tail && !q15) r.tail += line;
+        // asked together with it while the function list is not known
+        const bool qList = !strncmp(line, "000 op1", 7) && strstr(line, "82/00:");
+        if (tail && !q15 && !qList) r.tail += line;
     }
     free(line);
     fclose(f);
@@ -459,15 +467,16 @@ static Area15 area15(const std::string& path) {
 
 // which pairs of a 6WA the arrows went into, in their order: w the wide 0x09 / 0x0A, s the small 0x05 / 0x06, c the colour
 // layout's 0x04 / 0x05; B a 6WB's area shown; and how often "guidance active" (52/00 fkt 276) went out
-struct Pairs { std::string order; int active; };
+struct Pairs { std::string order; int active, asked01; };
 static Pairs pairs(const std::string& path) {
-    Pairs r; r.active = 0;
+    Pairs r; r.active = r.asked01 = 0;
     FILE* f = fopen(path.c_str(), "r");
     if (!f) return r;
     char* line = 0; size_t cap = 0;
     while (getline(&line, &cap, f) > 0) {
         char c = 0;
         if (!strncmp(line, "276 ", 4) && strstr(line, "52/00: 01")) ++r.active;
+        if (!strncmp(line, "C01 op1", 7)) ++r.asked01;
         if (!strncmp(line, "204 ", 4) && strstr(line, "82/00: 00 17 01")) c = 'B';
         if (!strncmp(line, "20E ", 4)) {
             const char* p = strstr(line, "82/00: ");
@@ -526,7 +535,9 @@ int main(int argc, char** argv) {
     static const struct { const char* name; const char* order; bool active; } kWent[] = {
         { "6wa", "w", true }, { "6wa-hud05", "s", true }, { "6wa-f15", "c", false }, { "6wa-f15-found", "c", false },
         { "6wa-f15-later", "wc", true }, { "6wa-silent", "w", true }, { "6wa-refuses", "wc", true },
-        { "6wb-nav6wa", "s", true }, { "6wa-moves", "wsw", true }, { "6wa-asked", "s", true }, { "6wb", "B", false } };
+        { "6wb-found", "B", false }, { "6wb-forced6wa", "s", true }, { "6wa-moves", "wsw", true }, { "6wa-navsays", "w", true },
+        { "6wa-found", "w", true }, { "6wa-nohud", "w", true }, { "6wa-wide", "c", false }, { "6wa-wide-forced", "c", false },
+        { "6wb", "B", false } };
     for (size_t i = 0; i < sizeof(kWent) / sizeof(kWent[0]); ++i) {
         const Pairs& p = went[kWent[i].name];
         check(std::string(kWent[i].name) + ": drawn into " + kWent[i].order + ", was " + p.order, p.order == kWent[i].order);
@@ -534,6 +545,13 @@ int main(int argc, char** argv) {
               kWent[i].active ? p.active > 0 : p.active == 0);
     }
     check("awake later: then the same stream as a plain 6WA", !found["6wa-silent"].tail.empty() && found["6wa-silent"].tail == found["6wa"].tail);
+    check("the HUD's size from the navigation alone: the same stream as a plain 6WA", !found["6wa-navsays"].tail.empty() &&
+          found["6wa-navsays"].tail == found["6wa-found"].tail && found["6wa-found"].tail == found["6wa"].tail);
+    check("a car without a HUD: the same stream, never asked where the guidance shows", found["6wa-nohud"].tail == found["6wa"].tail &&
+          !went["6wa-nohud"].asked01 && went["6wa-found"].asked01 == 1);
+    check("the wide list: the colour layout at once, without asking for area 0x15", !found["6wa-wide"].asked &&
+          !found["6wa-wide"].plainDist && found["6wa-wide"].tail == found["6wa-f15-found"].tail);
+    check("the wide list on a forced 6WA: the same stream", found["6wa-wide-forced"].tail == found["6wa-f15-found"].tail);
     check("refused fields: then the same stream as the colour layout's", !found["6wa-refuses"].tail.empty() &&
           found["6wa-refuses"].tail == found["6wa-f15-found"].tail);
     printf("%d checks, %d failed\n", g_n, g_bad);

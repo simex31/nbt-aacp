@@ -88,6 +88,18 @@ int main() {
         std::vector<unsigned> c00 = w; c00[25] = 0xC00; c00[26] = 0xC07;
         const std::vector<uint8_t> q = pack(c00);
         check("C00..C07 lists C01", cdetect::listsC01(&q[0], q.size()));
+    check("C00..C07: the wide list", cdetect::listStart(&q[0], q.size()) == cdetect::kWideList);
+    check("C01..C0A and C03..C0A: not the wide list", cdetect::listStart(&f[0], f.size()) == 0xC01 && cdetect::listStart(&p[0], p.size()) == 0xC03);
+    // as in the logs: tofandao-stack's F10 (102), Tobias-vdp-mlm's F31 with a HUD (38), logisk's F31 without (104)
+    static const uint8_t kLog[] = { 0x00, 0x32, 0x00, 0x20, 0x22, 0x03, 0x20, 0x62, 0x0E, 0x20, 0xF2, 0x10, 0x21, 0x22, 0x15, 0x21, 0x62, 0x18, 0x21, 0xA2, 0x1B,
+        0x22, 0x12, 0x26, 0x22, 0x82, 0x29, 0x22, 0xA2, 0x2B, 0x22, 0xC2, 0x47, 0x24, 0x83, 0x00, 0x30, 0x1C, 0x00, 0xC0, 0x70 };
+    std::vector<uint8_t> log(kLog, kLog + sizeof(kLog));
+    check("the wide list of a log", cdetect::listStart(&log[0], log.size()) == cdetect::kWideList);
+    log[38] = 0x01; log[40] = 0xA0;
+    check("a HUD car's list of a log", cdetect::listStart(&log[0], log.size()) == 0xC01);
+    log[38] = 0x03;
+    check("a list without C01 of a log", cdetect::listStart(&log[0], log.size()) == 0xC03 && !cdetect::listsC01(&log[0], log.size()));
+    check("no list", cdetect::listStart(&log[0], 0) == 0 && cdetect::listStart(&log[0], 1) == 0 && cdetect::listStart(&log[0], 2) == 0);
         std::vector<unsigned> c02 = w; c02[25] = 0xC02; c02[26] = 0xC0A;
         const std::vector<uint8_t> s = pack(c02);
         check("C02..C0A does not list C01", !cdetect::listsC01(&s[0], s.size()));

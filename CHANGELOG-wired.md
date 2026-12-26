@@ -588,3 +588,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   simulated in test_cluster_stream_host); guidance-active is now on by itself on every plain 6WA, and the new package
   file guidance-active-off keeps it away. From valinet/nbt-aacp e6ebd24 and its docs c5f8a4c (logisk, PR 304). Not
   car-tested.
+- Cluster: the 6WAs are told apart by their function list (an answer ending in C00..C07 means the colour layout, taken
+  at once), the HUD's size only from the cluster itself, and a 6WB stays a 6WB unless cluster-6wa is set. From
+  valinet/nbt-aacp 70fe923 and its docs be66fd4 (logisk, PR 304).

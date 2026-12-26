@@ -96,15 +96,25 @@ area's size, or not at all. If the line is wrong for your car, decide it yoursel
 
 Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster_stream_host.cpp`), not car-tested yet:
 
+- Which 6WA it is, by the end of its function list (the `FktIDs answer` line in `/fs/ram3/nbt-cluster.log`; ghreyy59,
+  PR 304). The same at every start in every log so far:
+
+  | Ends in | Short name | Display | Seen on |
+  |---|---|---|---|
+  | `03 C0 A0` | Half | the right half | an F31 and one more car, both without a head-up display |
+  | `01 C0 A0` | Half + HUD | the right half, and a head-up display | F30, F31, F34, F36, F82. A 6WB's list ends the same; area 0x17 tells it apart |
+  | `00 C0 70` | Wide | all the way across | F10, F11, F15, F25: the colour layout |
+
 - A cluster that answers nothing at the start is asked again, up to nine times (287).
-- A 6WA that refuses area 0x15 with an ErrorAck is asked again while a phone is connected (102). One that refuses the
+- A 6WA whose list is not known and that refuses area 0x15 with an ErrorAck is asked again while a phone is connected (102). One that refuses the
   plain layout's own fields gets the colour layout (102, 287): no plain 6WA refused them in any log.
-- A 6WB on which the iDrive navigation builds a 6WA's areas (its 22B answer 00 01 00 05, a real 6WB's 00 17 00 1A) gets
-  the arrow in 0x05 / 0x06 (156).
+- A 6WB forced to 6WA (`cluster-6wa`), for a head unit whose own navigation draws a 6WA's areas (156), gets the arrow in
+  0x05 / 0x06 at its full size. That is not found by itself: one car that answers the same way works as a 6WB (42).
 - A plain 6WA with a head-up display: the cluster tells the navigation the size of the drawing area (52/00 fkt CFF), 184 x
   94 on the HUD, 226 x 160 in the cluster. The picture follows it, and is drawn again when the guidance moves (268).
   `hud-6wa-05` still forces the HUD's size and place.
 - A plain 6WA gets "route guidance active" without the file `guidance-active`; `guidance-active-off` keeps it away.
+
 ## Options
 
 Files in `/var/opt/hmi/data/rw/BimmerConnectLiteRT/`, read at the start of the service. Create one over SSH with `touch`,
