@@ -711,3 +711,38 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   connected while they were open, or its key frame just as they opened again, got one and they went grey. It now waits
   until they are closed and asks for a new key frame then. Clean pick. valinet's newest commit on this; not tried in any
   car yet. On the test branch only. Host tests: test_volume_host 26 of 26 (compiles nbt_decoder.c).
+
+## 2026-12-27
+
+- Cluster guide: a retrofitted 6WB needs two codings, from valinet/nbt-aacp 5f2184ab (logisk; Ayhan5818's F02, valinet
+  discussion 301): HU_NBT 3000 KOMBI_AUFLOESUNG active in the head unit and KOMBI 3000 NAVI_NBT_ENABLE "NBT display" in the
+  cluster, and no cluster-6wa file. Docs only (docs/CLUSTER-GUIDANCE.md), clean pick.
+- Cluster guide: a retrofitted 6WB that answers for a head-up display without having one needs the file cluster-6wa,
+  from valinet/nbt-aacp e1c5e532 (logisk; 5yjd48s9v2-commits' F11, valinet discussion 156, and Ayhan5818's car, 301). Docs
+  only, clean pick after 5f2184ab (406c8dc2, next, makes that case automatic).
+- Cluster: a retrofitted 6WB that answers for a head-up display without having one gets its arrows by itself too, from
+  valinet/nbt-aacp 406c8dc2 (ghreyy59, valinet discussions 156 and 301). Such a cluster (KOMBI 3000 NAVI_NBT_ENABLE off)
+  answers for the HUD's terminal 82/02 with the same size as for its own 82/00; a real HUD names another. With that, and
+  /fs/ram3/bcl-kombi-6wa from the plugin, nbt_cluster switches to the 6WA areas as for a car without a HUD; a HUD set in
+  hud.on is left alone. Clean pick. Host tests: test_cluster_detect_host 64 of 64, test_cluster_stream_host 287 of 287.
+  Not tried in a car.
+- The speed lock of Australian, Hong Kong and Taiwan head units leaves our app alone by itself, with nothing to set, from
+  valinet/nbt-aacp f7df102d (ghreyy59; first done by Metsavend, valinet #321). While iDrive takes an app in, it asks BMW's
+  CSpecialAppsHelper::getPreventSpeedLock whether to leave it out of the lock (yes only for BMW's own SecurityMenu); at the
+  plugin's start speedLockHook() finds that helper and answers yes for BimmerConnectLite too (NbtAndroidAuto in valinet),
+  and destroy() puts BMW's table back. It replaces the Developer Options box "Bypass AU/HK app speed-lock" of
+  2026-12-26 (8d411ed1, 89ed1e4f): the box, its flag, its XML ids 4530-4532, the SecurityMenu name and the README row are
+  gone, and "Reset" removes an old speedlock-exempt file. It now runs at every start on every car; where no such helper or
+  object is found it only logs "speed lock: ... left alone". Hand-ported (Lite's names, flag list and XML). Host tests:
+  test_settings_host 36 of 36; plugin syntax check unchanged apart from one more of the 32-bit vtable casts the file
+  already has. valinet's own status: host only (the hour driven in an F15 was with the old box). Not tried in a car.
+- Host test only: test_loc_feed_host no longer fails when the clock's milliseconds end in 444, from valinet/nbt-aacp
+  505d577b (ghreyy59). Clean pick. Host tests: test_loc_feed_host passes (with all host tests before the push).
+- Phone music on the normal playback method with 2013 NBT software (B13185A, B13322A), from valinet/nbt-aacp f564d09d
+  (ghreyy59, valinet #348). Source f3's input input_multich_0 has 8 channels; BMW's 2014 software plays channels 0 / 1, the
+  2013 software plays from channel 2 on, and we sent zeros there, so only Legacy (F6) had sound. Now aa_media_out and
+  cp_audio fill 0 / 1 and 2 / 3 with the stereo mix and set the stereo, 44.1 kHz layout with the first write, as BMW's
+  own player does. This changes the sound path on every car, 2014 and later too. Adapted: Lite's bcl- names, no web page
+  copy of the sound in cp_audio; the AA-AUDIO-PLAN section it extends is not on this branch. Host tests:
+  test_aa_audio_host 20 of 20, test_audio_rate_host 40 of 40. valinet's status: host, not heard in a 2013 car yet. Not
+  tried in a car here.

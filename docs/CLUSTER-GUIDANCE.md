@@ -110,7 +110,14 @@ Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster
   plain layout's own fields gets the colour layout (102, 287): no plain 6WA refused them in any log.
 - A 6WB in a car whose head unit is coded for a 6WA (a retrofit; HU_NBT 3000 `KOMBI_AUFLOESUNG` not active) shows only a 6WA's
   areas, in BMW's own navigation too (156, 301). The plug-in reads that value and the arrow goes into 0x05 / 0x06 at its full
-  size, as with `cluster-6wa`. Coding it to active gives BMW's 6WB layout and ours.
+  size, as with `cluster-6wa`. Some of these clusters answer for a head-up display without having one, with the cluster's own
+  size for 0x17 (5yjd48s9v2-commits' F11, 156; Ayhan5818's car, 301): they count as without.
+- For BMW's 6WB layout and ours on such a retrofit, two codings are needed, in the head unit and in the cluster (Ayhan5818's
+  car, 301). Back up both first:
+  - Head unit: HU_NBT 3000 `KOMBI_AUFLOESUNG` to active.
+  - Cluster: KOMBI 3000 `NAVI_NBT_ENABLE` to "NBT display". It turns one layout on and the other off, never both (ghreyy59,
+    301). The plug-in doesn't read this one: with only the head unit coded there can be no arrows at all.
+  - No `cluster-6wa` file then.
 - A plain 6WA with a head-up display: the cluster tells the navigation the size of the drawing area (52/00 fkt CFF), 184 x
   94 on the HUD, 226 x 160 in the cluster. The picture follows it, and is drawn again when the guidance moves (268).
   The HUD's size is then `0.66,58,45`, which fits on an F34, an F82 and two F32s (69, 70, 240, 45).
