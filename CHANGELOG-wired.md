@@ -712,3 +712,11 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   already has. valinet's own status: host only (the hour driven in an F15 was with the old box). Not tried in a car.
 - Host test only: test_loc_feed_host no longer fails when the clock's milliseconds end in 444, from valinet/nbt-aacp
   505d577b (ghreyy59). Clean pick. Host tests: test_loc_feed_host passes (with all host tests before the push).
+- Phone music on the normal playback method with 2013 NBT software (B13185A, B13322A), from valinet/nbt-aacp f564d09d
+  (ghreyy59, valinet #348). Source f3's input input_multich_0 has 8 channels; BMW's 2014 software plays channels 0 / 1, the
+  2013 software plays from channel 2 on, and we sent zeros there, so only Legacy (F6) had sound. Now aa_media_out and
+  cp_audio fill 0 / 1 and 2 / 3 with the stereo mix and set the stereo, 44.1 kHz layout with the first write, as BMW's
+  own player does. This changes the sound path on every car, 2014 and later too. Adapted: Lite's bcl- names, no web page
+  copy of the sound in cp_audio; the AA-AUDIO-PLAN section it extends is not on this branch. Host tests:
+  test_aa_audio_host 20 of 20, test_audio_rate_host 40 of 40. valinet's status: host, not heard in a 2013 car yet. Not
+  tried in a car here.
