@@ -759,3 +759,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   BACK now ends the side view or night vision (g_sideOnly, buttonEndsCamera in pdc_state.hpp), never the rear camera's
   display. Clean pick after ff7a88db. On the test branch only. Host tests: test_pdc_state_host 46 of 46; plugin syntax
   check unchanged. Not tried in a car.
+- The side camera work above (037be7f9, a9333cdf, 178fab21, 2ae1536f, ff7a88db, 0b78c521), until now on the test branch
+  bimmerconnect-lite-sidecam only, is now on bimmerconnect-lite too (owner 2026-12-27: valinet ships all of it in its
+  pre-releases 166 and 174). The build from before it stays as tag lite-pre-sidecam (463a5e5). Not tried in a car with
+  Lite yet.
