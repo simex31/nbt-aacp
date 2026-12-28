@@ -103,17 +103,24 @@ static void q_init(struct queue* q, const char* name, unsigned cap, unsigned res
     q->waiting = 1;
 }
 
+/* a place in the ring from one less than twice its size, without a division (one or more per frame, slow on the Atom):
+ * rd is below cap, and what is added to it at most cap */
+static unsigned q_wrap(const struct queue* q, unsigned at)
+{
+    return at >= q->cap ? at - q->cap : at;
+}
+
 static void q_push(struct queue* q, int l, int r)
 {
     if (!q->cap)
         return;
     if (q->count == q->cap) {   /* full: the oldest goes */
-        q->rd = (q->rd + 1) % q->cap;
+        q->rd = q_wrap(q, q->rd + 1);
         --q->count;
         ++q->dropped;
     }
     {
-        const unsigned w = (q->rd + q->count) % q->cap;
+        const unsigned w = q_wrap(q, q->rd + q->count);
         q->buf[2 * w] = (short)l;
         q->buf[2 * w + 1] = (short)r;
     }
@@ -121,11 +128,38 @@ static void q_push(struct queue* q, int l, int r)
     ++q->in;
 }
 
+/* n stereo frames at once: the queue as after n times q_push */
+static void q_push_block(struct queue* q, const short* f, unsigned n)
+{
+    unsigned w, first;
+    if (!q->cap || !n)
+        return;
+    if (n > q->cap) {   /* never with a packet: only the newest stay */
+        const unsigned skip = n - q->cap;
+        f += 2 * skip;
+        n = q->cap;
+        q->in += skip;
+        q->dropped += skip;
+    }
+    if (n > q->cap - q->count) {   /* full: the oldest go */
+        const unsigned over = n - (q->cap - q->count);
+        q->rd = q_wrap(q, q->rd + over);
+        q->count -= over;
+        q->dropped += over;
+    }
+    w = q_wrap(q, q->rd + q->count);
+    first = q->cap - w < n ? q->cap - w : n;
+    memcpy(q->buf + 2 * w, f, first * 2 * sizeof(short));
+    memcpy(q->buf, f + 2 * first, (n - first) * 2 * sizeof(short));
+    q->count += n;
+    q->in += n;
+}
+
 static void q_trim(struct queue* q)
 {
     if (q->max_q && q->count > q->max_q) {
         const unsigned drop = q->count - q->cut_to;
-        q->rd = (q->rd + drop) % q->cap;
+        q->rd = q_wrap(q, q->rd + drop);
         q->count -= drop;
         q->dropped += drop;
         g_media_cut = 1;
@@ -148,7 +182,7 @@ static int q_take(struct queue* q, int* l, int* r)
     }
     *l = q->buf[2 * q->rd];
     *r = q->buf[2 * q->rd + 1];
-    q->rd = (q->rd + 1) % q->cap;
+    q->rd = q_wrap(q, q->rd + 1);
     --q->count;
     ++q->out;
     return 1;
@@ -415,8 +449,15 @@ static void resample(struct stream* s, struct queue* q, int l, int r)
         s->prev_r = r;
         return;
     }
-    if (s->rate == RATE)
+    if (s->rate == RATE) {
         s->pos = 0;   /* the frame before, unchanged, also after a stretch at another rate (it left pos between two) */
+        if (!ring) {   /* what the sums below give then, without their two 64-bit divisions a frame */
+            q_push(q, s->prev_l, s->prev_r);
+            s->prev_l = l;
+            s->prev_r = r;
+            return;
+        }
+    }
     while (s->pos < (unsigned)RATE) {
         const int ol = s->prev_l + (int)((long long)(l - s->prev_l) * s->pos / RATE);
         const int orr = s->prev_r + (int)((long long)(r - s->prev_r) * s->pos / RATE);
@@ -437,6 +478,19 @@ static void resample(struct stream* s, struct queue* q, int l, int r)
     }
     s->prev_l = l;
     s->prev_r = r;
+}
+
+/* a stereo packet at the mix rate, no call: as resample() for each of its frames (the one before the packet, then all
+ * but its last), copied */
+static void pass_block(struct stream* s, struct queue* q, const short* f, unsigned frames)
+{
+    if (!frames)
+        return;
+    q_push(q, s->prev_l, s->prev_r);
+    q_push_block(q, f, frames - 1);
+    s->pos = 0;
+    s->prev_l = f[2 * (frames - 1)];
+    s->prev_r = f[2 * (frames - 1) + 1];
 }
 
 /* Lost packets (wireless media, under g_m): their time is filled, so the sound after them does not come early (a skip) and
@@ -608,7 +662,12 @@ static void process_audio_packet(struct stream* s, short* dec, unsigned char* pc
         if (!frames)
             s->hist_have = s->blend = 0;
     }
-    for (i = 0; i < frames; ++i) {
+    i = 0;
+    if (s->rate == RATE && s->channels == 2 && !s->call && !s->blend && !(g_opt.wireless && frames == CONCEAL_N)) {
+        pass_block(s, &g_q[s->queue], s->dec ? dec : (const short*)pcm, frames);
+        i = frames;
+    }
+    for (; i < frames; ++i) {
         const short* f = s->dec ? dec + i * s->channels : (const short*)(pcm + i * 2 * s->channels);
         int l = f[0], r = s->channels > 1 ? f[1] : f[0];
         if (s->blend) {
@@ -1473,8 +1532,8 @@ static void raise_priority(void)
 }
 
 /* An output at another rate than the mix: the stereo mix through the polyphase converter (hq_resample.h; linear
- * interpolation if its table could not be made), taken 64 frames ahead; at the mix's own rate (pos stays 0) every
- * frame as it is. The main output on input_multich_0 (f3) takes 8 channels (L, R, L, R, 4 zeros) at 44.1 kHz; the
+ * interpolation if its table could not be made), taken 64 frames ahead; at the mix's own rate every frame is copied as
+ * it is. The main output on input_multich_0 (f3) takes 8 channels (L, R, L, R, 4 zeros) at 44.1 kHz; the
  * prompt output is stereo at the mix's rate, or at 48 kHz if it refuses that (out_open). */
 struct rate_step {
     double pos;
@@ -1510,6 +1569,12 @@ static void rs_pull_next(void* src, int* l, int* r)
 static void put_frame(short* f, unsigned channels, int l, int r)
 {
     unsigned ch;
+    if (channels == MULTI_CHANNELS) {   /* f3, 44100 times a second */
+        f[0] = f[2] = (short)l;
+        f[1] = f[3] = (short)r;
+        f[4] = f[5] = f[6] = f[7] = 0;
+        return;
+    }
     for (ch = 0; ch < channels; ++ch)
         f[ch] = (short)(ch > 3 ? 0 : ch & 1 ? r : l);
 }
@@ -1519,7 +1584,15 @@ static void rs_fill(struct rate_step* rs, void (*mix)(short*, unsigned), unsigne
 {
     const double step = (double)RATE / out_rate;
     unsigned k;
-    if (out_rate != (unsigned)RATE && !hqrs_init(&rs->hq, (unsigned)RATE, out_rate)) {
+    if (out_rate == (unsigned)RATE) {   /* no floating point: a float to int costs two x87 control word switches */
+        for (k = 0; k < frames; ++k) {
+            int l, r;
+            rs_next(rs, mix, &l, &r);
+            put_frame(o + channels * k, channels, l, r);
+        }
+        return;
+    }
+    if (!hqrs_init(&rs->hq, (unsigned)RATE, out_rate)) {
         struct rs_source src;
         src.rs = rs;
         src.mix = mix;

@@ -572,6 +572,175 @@ static void prompt_rate_checks(void)
     g_prompt.h = g_main.h = 0;
 }
 
+/* ---- the copies at equal rates against the sums they replaced (2026-12-28) ---- */
+
+static void ref_push(struct queue* q, int l, int r)
+{
+    unsigned w;
+    if (q->count == q->cap) {
+        q->rd = (q->rd + 1) % q->cap;
+        --q->count;
+        ++q->dropped;
+    }
+    w = (q->rd + q->count) % q->cap;
+    q->buf[2 * w] = (short)l;
+    q->buf[2 * w + 1] = (short)r;
+    ++q->count;
+    ++q->in;
+}
+
+static void ref_resample(struct stream* s, struct queue* q, int l, int r)
+{
+    s->pos = 0;
+    while (s->pos < (unsigned)RATE) {
+        const int ol = s->prev_l + (int)((long long)(l - s->prev_l) * s->pos / RATE);
+        const int orr = s->prev_r + (int)((long long)(r - s->prev_r) * s->pos / RATE);
+        ref_push(q, ol, orr);
+        s->pos += (unsigned)s->rate;
+    }
+    s->pos -= RATE;
+    s->prev_l = l;
+    s->prev_r = r;
+}
+
+static void ref_trim(struct queue* q)
+{
+    if (q->max_q && q->count > q->max_q) {
+        const unsigned drop = q->count - q->cut_to;
+        q->rd = (q->rd + drop) % q->cap;
+        q->count -= drop;
+        q->dropped += drop;
+    }
+}
+
+static int same_queue(const struct queue* a, const struct queue* b)
+{
+    unsigned i;
+    if (a->rd != b->rd || a->count != b->count || a->in != b->in || a->dropped != b->dropped)
+        return 0;
+    for (i = 0; i < a->count; ++i) {
+        const unsigned at = (a->rd + i) % a->cap;
+        if (a->buf[2 * at] != b->buf[2 * at] || a->buf[2 * at + 1] != b->buf[2 * at + 1])
+            return 0;
+    }
+    return 1;
+}
+
+/* random packets, as they come (big-endian), into a small queue that wraps, trims and runs over */
+static void packets_as_before(int channels, unsigned max_q, const char* what)
+{
+    static struct stream s, ref_s;
+    struct queue ref, *q = &g_q[Q_MEDIA];
+    unsigned n, i, total = 0, over = 0;
+    int same = 1;
+    fresh(MULTI_RATE);
+    memset(&s, 0, sizeof(s));
+    s.type = 102;
+    s.queue = Q_MEDIA;
+    s.rate = MULTI_RATE;
+    s.channels = channels;
+    ref_s = s;
+    q->cap = 1500;
+    q->max_q = max_q;
+    q->cut_to = max_q / 2;
+    ref = *q;
+    ref.buf = (short*)calloc(2 * q->cap, sizeof(short));
+    g_seed = 4711;
+    for (n = 0; n < 3000 && same; ++n) {
+        unsigned char pcm[4096];
+        const unsigned frames = (unsigned)(noise() + 32768) % 701, take = (unsigned)(noise() + 32768) % 700;
+        for (i = 0; i < frames; ++i) {
+            const int l = noise(), r = channels > 1 ? noise() : l;
+            unsigned char* p = pcm + 2 * i * (unsigned)channels;
+            p[0] = (unsigned char)((unsigned)l >> 8);
+            p[1] = (unsigned char)l;
+            if (channels > 1) {
+                p[2] = (unsigned char)((unsigned)r >> 8);
+                p[3] = (unsigned char)r;
+            }
+            ref_resample(&ref_s, &ref, l, r);
+        }
+        ref_trim(&ref);
+        process_audio_packet(&s, 0, pcm, frames * 2 * (unsigned)channels, n * 352, n, 0, 100);
+        same = same_queue(q, &ref) && s.prev_l == ref_s.prev_l && s.prev_r == ref_s.prev_r && s.pos == ref_s.pos;
+        total += frames;
+        for (i = 0; i < take && ref.count; ++i) {
+            int l = 0, r = 0;
+            same = same && q_take(q, &l, &r) && l == ref.buf[2 * ref.rd] && r == ref.buf[2 * ref.rd + 1];
+            ref.rd = (ref.rd + 1) % ref.cap;
+            --ref.count;
+        }
+    }
+    over = (unsigned)ref.dropped;
+    printf("      %s: %u packets, %u frames, %u dropped\n", what, n, total, over);
+    check(same && over > 0, what);
+    free(ref.buf);
+}
+
+static void ref_fill(struct rate_step* rs, void (*mix)(short*, unsigned), unsigned channels, short* o, unsigned frames)
+{
+    unsigned k, ch;
+    if (!rs->started) {
+        rs_next(rs, mix, &rs->pl, &rs->pr);
+        rs_next(rs, mix, &rs->cl, &rs->cr);
+        rs->pos = 0;
+        rs->started = 1;
+    }
+    for (k = 0; k < frames; ++k) {
+        while (rs->pos >= 1.0) {
+            rs->pl = rs->cl;
+            rs->pr = rs->cr;
+            rs_next(rs, mix, &rs->cl, &rs->cr);
+            rs->pos -= 1.0;
+        }
+        for (ch = 0; ch < channels; ++ch)
+            o[channels * k + ch] = (short)(ch > 3 ? 0 : ch & 1 ? rs->pr + (int)((rs->cr - rs->pr) * rs->pos)
+                                                              : rs->pl + (int)((rs->cl - rs->pl) * rs->pos));
+        rs->pos += 1.0;
+    }
+}
+
+static unsigned g_mix_seed;
+static void noise_mix(short* o, unsigned frames)
+{
+    unsigned i;
+    for (i = 0; i < 2 * frames; ++i) {
+        g_mix_seed = g_mix_seed * 1103515245u + 12345u;
+        o[i] = (short)(g_mix_seed >> 8);
+    }
+}
+
+static void output_as_before(unsigned channels, const char* what)
+{
+    static struct rate_step a, b;
+    static short oa[8 * 700], ob[8 * 700];
+    unsigned n, seed_a = 99, seed_b = 99;
+    int same = 1;
+    fresh(MULTI_RATE);
+    memset(&a, 0, sizeof(a));
+    memset(&b, 0, sizeof(b));
+    for (n = 0; n < 2000 && same; ++n) {   /* buffers of any size, not only whole blocks of 64 */
+        const unsigned frames = 1 + (unsigned)(noise() + 32768) % 700;
+        g_mix_seed = seed_a;
+        rs_fill(&a, noise_mix, MULTI_RATE, channels, oa, frames);
+        seed_a = g_mix_seed;
+        g_mix_seed = seed_b;
+        ref_fill(&b, noise_mix, channels, ob, frames);
+        seed_b = g_mix_seed;
+        same = !memcmp(oa, ob, frames * channels * sizeof(short));
+    }
+    check(same, what);
+}
+
+static void as_before_checks(void)
+{
+    packets_as_before(2, 0, "stereo packets, copied: the queue as with the sums, also when it runs over");
+    packets_as_before(2, 1200, "stereo packets, copied: the queue as with the sums, also when it is trimmed");
+    packets_as_before(1, 0, "mono packets: the queue as with the sums");
+    output_as_before(MULTI_CHANNELS, "8 channel output, copied: every sample as with the sums");
+    output_as_before(2, "stereo output, copied: every sample as with the sums");
+}
+
 int main(void)
 {
     static const double tones[] = {1000, 5000, 10000, 15000, 18000};
@@ -676,6 +845,7 @@ int main(void)
     }
 
     exact_checks();
+    as_before_checks();
     two_prompts_check();
     no_click_check();
     crossover_checks();

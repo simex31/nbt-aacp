@@ -8,7 +8,7 @@
  * per block from us, as xcertplay / LIVI; a block of a multiple of 512 bytes gets one pad byte so it ends with a
  * short USB packet). Incoming blocks are cut into frames and handed to lwIP. --pcap FILE writes every frame both
  * ways (Wireshark).
- * Outgoing blocks are queued by lwIP's thread (link_output, under lwIP's core lock) and written to USB by a sender
+ * Outgoing blocks are queued by the thread lwIP runs in (link_output, under lwIP's core lock) and written to USB by a sender
  * thread: a slow iPhone delays only its own frames, not lwIP's timers, ACKs and other sockets. A full queue drops
  * the frame (TCP sends it again). Until 2026-12-03 link_output wrote to USB itself, inside lwIP's thread, waiting up
  * to 1 s per frame. From the GPL fork of this code ("Modified by OrpheeGT"). Not car-tested.
@@ -167,6 +167,19 @@ static void* sender(void* arg)
     return 0;
 }
 
+/* A frame from the iPhone, taken in by the thread that read it, under lwIP's core lock: tcpip_input would put it in a
+ * mailbox and wake lwIP's thread for each. Only here: link_output above queues and never waits, so an answer sent from
+ * this thread cannot hold up the reading. Not for the wireless link (cp_wifi.c): its link_output writes into the socket
+ * nbt_wifi reads, and with both directions full each side would wait for the other. */
+static err_t frame_input(struct pbuf* p, struct netif* netif)
+{
+    err_t r;
+    LOCK_TCPIP_CORE();
+    r = ethernet_input(p, netif);
+    UNLOCK_TCPIP_CORE();
+    return r;
+}
+
 static err_t netif_setup(struct netif* netif)
 {
     netif->name[0] = 'n';
@@ -195,7 +208,7 @@ int ncm_start(const unsigned char mac[6], unsigned packet, ncm_send_fn send, voi
     }
     pthread_detach(t);
     LOCK_TCPIP_CORE();
-    if (!netif_add_noaddr(&g_netif, 0, netif_setup, tcpip_input)) {
+    if (!netif_add_noaddr(&g_netif, 0, netif_setup, frame_input)) {
         UNLOCK_TCPIP_CORE();
         say("ncm: no network interface");
         return -1;
