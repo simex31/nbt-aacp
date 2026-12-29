@@ -3123,8 +3123,8 @@ bool g_backLong = false;         // ... and held long enough: it is iDrive's
 long long g_backDownMs = 0;
 // "Hold BACK to show" (user 2026-11-28; unticked: hold-back-off in the package, looked at on every press): BACK held
 // NBT_BACK_LONG_MS while the picture is not on screen brings Android Auto / CarPlay to the front (show request). iDrive
-// acts on BACK only on the release, so the long press is seen first; by then the full screen hold page has the
-// controller.
+// acts on BACK only on the release, so the long press is seen first. bcl-back-held is there until that release: the
+// plugin keeps its page in full screen as long, or iDrive would go back out of it.
 bool g_backOutHeld = false;      // under g_backMx: BACK down with the picture not on screen
 long long g_backOutDownMs = 0;
 
@@ -3149,6 +3149,7 @@ void tuiKeysIfNeeded(nbt::most::Client& most) {
         printf("[Knob] BACK held %u ms: for iDrive, leave Android Auto\n", g_backLongMs);
     } else if (g_backOutHeld && nowMs() - g_backOutDownMs >= (long long)g_backLongMs) {
         g_backOutHeld = false;
+        if (FILE* h = fopen("/fs/ram3/bcl-back-held", "w")) fclose(h);
         pthread_mutex_unlock(&g_backMx);
         if (FILE* s = fopen("/fs/ram3/bcl-show", "w")) {   // "back": also without a session (user 2026-12-06)
             fputs("back", s);
@@ -3280,7 +3281,7 @@ void onKnob(const nbt::car::CcsEvent& ev, void*) {
                              access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/hold-back-off", F_OK) != 0;
         pthread_mutex_lock(&g_backMx);
         if (mayShow) { g_backOutHeld = true; g_backOutDownMs = nowMs(); }
-        else if (!ev.down) g_backOutHeld = false;
+        else if (!ev.down) { g_backOutHeld = false; unlink("/fs/ram3/bcl-back-held"); }
         if (ev.down && !ev.cancel && !hidden) {
             g_backHeld = true; g_backLong = false; g_backDownMs = nowMs();
             pthread_mutex_unlock(&g_backMx);
@@ -3291,8 +3292,8 @@ void onKnob(const nbt::car::CcsEvent& ev, void*) {
             g_backHeld = false;
             pthread_mutex_unlock(&g_backMx);
             if (wasLong || ev.cancel) return;
-            // no session (user 2026-12-04: the main page is in full screen without one too, which keeps BACK from
-            // iDrive): a short BACK is iDrive's, sent again as a long one is (no phone to take it)
+            // no session: a short BACK is iDrive's (no phone to take it). On the main page as a normal page iDrive had it
+            // itself; where that is in full screen (the plugin's fullScreen()) it is sent again, as a long one is
             if (!sessionRunning()) {
                 pthread_mutex_lock(&g_backMx);
                 leaveForIdrive(0x02, "BACK");

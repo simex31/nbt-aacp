@@ -784,3 +784,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - One volume bar in the phone's own style (1301bb99, 9e506add, d592d9fa, 0bb13c3b): Android Auto's look (light in the
   car's day) with Android Auto, a white pill that fills up with the percentage in it with CarPlay. The setting "Show
   volume changes" and its Regular and Disabled choices are gone. Host tests pass; not tried in a car.
+- The page shown without a phone looks like iDrive's own (eed5bc03, f2142b0f, aa7d77a8, 8c54de12, ebaf4c92, f4693113,
+  cd8b9759, and the rest of 6cc5944b): title and text where iDrive's lists have them, the clock stays, two short hints,
+  pushing left goes to the Multimedia list, and the page is whole with a second plug-in in the car. Host tests and the
+  QNX build pass; not tried in a car.
