@@ -788,3 +788,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   cd8b9759, and the rest of 6cc5944b): title and text where iDrive's lists have them, the clock stays, two short hints,
   pushing left goes to the Multimedia list, and the page is whole with a second plug-in in the car. Host tests and the
   QNX build pass; not tried in a car.
+- The CarPlay / Android Auto entry is in Multimedia with 2012 software too, not at the end of Settings (b63d1b44).
+  Host tests and the QNX build pass; not tried in a car.
