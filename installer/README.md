@@ -43,7 +43,7 @@ is left as it is. **Save diagnostic logs** downloads the logs as a zip, e.g. for
 **HU Tool's USB SSH unlock:** **Check HU Tool unlock** (`--cli hutool-check`) shows whether the head unit still has
 the start-up entry that HU Tool's NBT-SSH stick (UPD12345.bin) put into `/var/opt/sys`: `srm.cfg`, `libsrm.so` and
 `empty.so`, which turn the firewall off and start SSH on port 31 at every start. Install and update show it
-too.
+too. What the unlock file itself contains, and why: [docs/HUTOOL-UNLOCK.md](../docs/HUTOOL-UNLOCK.md).
 **Remove HU Tool unlock** (`--cli hutool-remove`) takes it off after a yes: it deletes HU Tool's `srm.cfg`, then
 `libsrm.so` and `empty.so` (and kdrcoding's `srm.cfg.off`). SSH on port 31 ends with the next start. The question says whether SSH on
 port 22 answers; if it does not, the head unit has no SSH after that start, and only HU Tool's stick brings it back. An
