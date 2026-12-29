@@ -10,7 +10,8 @@
  * stays as it was. A slot used again by a later manoeuvre forgets the old one's angle and side. The indices of manoeuvres
  * and lane pictures count up over the whole route, past the slots there are (issue 249, BugTan: no arrows from 64 on).
  * A manoeuvre named before it came shows no arrow, then at once its own; a route's end forgets its manoeuvres; a message
- * without a type takes nothing away; a whole route sent ahead fits (issue 249, BugTan's five cases).
+ * without a type takes nothing away; a whole route sent ahead fits (issue 249, BugTan's five cases). The playback state 0
+ * that begins each link is no pause.
  */
 #define NAV_STATE "/tmp/nbt-tests/iap2_nav.state"
 #include "cp_iap2.c"
@@ -35,7 +36,8 @@ int acp_cert(const unsigned char** cert, unsigned* n) { (void)cert; (void)n; ret
 int acp_sign(const unsigned char* c, unsigned cl, unsigned char* s, unsigned* sl) { (void)c; (void)cl; (void)s; (void)sl; return -1; }
 int airplay_event_backlog(void) { return 0; }   /* the iPhone answers at once here */
 void audio_call_state(int on) { (void)on; }
-void audio_set_playing(int playing) { (void)playing; }
+static char g_played[16];
+void audio_set_playing(int playing) { strcat(g_played, playing ? "1" : "0"); }
 unsigned location_due(const char* link, struct loc_link* k, char out[LOC_MAX][LOC_SENTENCE]) { (void)link; (void)k; (void)out; return 0; }
 int location_enabled(void) { return 0; }
 int location_offers(void) { return 0; }
@@ -282,6 +284,21 @@ int main(void)
     expect("130 ahead, manoeuvre 1", "road", "R1");
     expect("130 ahead, manoeuvre 1", "lanes", "5h");
     expect("130 ahead, then 129", "road2", "R129");
+    {
+        static struct link l;
+        static const unsigned char states[] = {0, 1, 2, 1, 0};
+        l.name = "test";
+        for (i = 0; i < sizeof(states); ++i) {
+            unsigned char s[8];
+            const unsigned n = prm(s, 0, 0, &states[i], 1);
+            now_playing(&l, g_msg, prm(g_msg, 0, 1, s, n));
+        }
+        ++g_checks;
+        if (strcmp(g_played, "1010")) {
+            ++g_failed;
+            printf("FAIL  playback states 0 (the link's first), 1, 2, 1, 0: taken as %s, not 1010\n", g_played);
+        }
+    }
     printf("%d checks, %s\n", g_checks, g_failed ? "FAILED" : "all passed");
     return g_failed;
 }

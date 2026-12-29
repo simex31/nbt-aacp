@@ -692,6 +692,7 @@ bool onHmiDisplay(void*,const bmw::BasicString<unsigned short>& v){
 long long g_pdcOffMs=-100000; // when it last went off over Android Auto
 long long g_aaLeftMs=-100000; // our page last lost the focus with the picture shown
 long long g_pdcOnMs=0;        // when it last came on
+long g_pdcOpenAt=0;           // the last opening of a camera display, wall clock as a file's time (menuLeftCamera)
 int g_oeMacroSavedHold=0;     // where the parking display's close goes (pdc_state.hpp, parkCloseToOurs)
 bool g_sideOnly=false;        // the camera display that is open is the side view or night vision (buttonEndsCamera)
 volatile int g_appOver=0;     // a camera display: 1 opened, 2 our page is in front after it (setActiveApp)
@@ -705,6 +706,7 @@ void pdcOn(const char* why){
         plog(why,g_pdcFromAa?1:0);
     }
     g_pdcActive=true;
+    g_pdcOpenAt=(long)time(0);
     g_sideOnly=false;
     touch(kHidden);
 }
@@ -729,6 +731,19 @@ void pdcTakenOff(const char* why="parking assistant: our page has the focus, tak
     g_pdcActive=false;g_pdcFromAa=false;g_pdcBack=false;g_pdcReturnUntil=0;
     pdcFile(2);
     plog(why,g_gear);
+}
+// MENU on a camera display (pdc_state.hpp, menuLeftCamera): over, and its close does not bring our page
+void cameraMenuPoll(bool focused){
+    if(!g_pdcActive||focused)return;
+    struct stat st;
+    char key[8]={0};
+    const int fd=open(kLeave,O_RDONLY);
+    if(fd<0)return;
+    const bool ok=fstat(fd,&st)==0&&read(fd,key,sizeof(key)-1)>0;
+    close(fd);
+    if(!ok||!menuLeftCamera(g_pdcActive,focused,key,(long)st.st_mtime,g_pdcOpenAt))return;
+    g_oeMacroSavedHold=0;
+    pdcTakenOff("camera display left with MENU: taken as over, gear");
 }
 bool onPdc(void*,const bmw::BasicString<unsigned short>& v){
     cdsLog("sensors.PDCStatus",kPdcFile,v);
@@ -2126,6 +2141,7 @@ void TargetPoll::run() {
             }
         }else sessionShowSinceMs=0;
     }
+    cameraMenuPoll(e->holdFocused());   // before a button's request, which takes kLeave away
     if(!holdForKey&&!waitPicture&&access(kShowRequest,F_OK)==0&&!showTooEarly()&&unlink(kShowRequest)==0){
         if(!strncmp(showWhy,"call",4))plog("call screen: the ring brings CarPlay to the front",0);
         // NAV (car 2026-11-18): iDrive opens its navigation ~1.3 s after the key, after the show request has already
@@ -3225,6 +3241,7 @@ static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
         // so the camera's picture never starts under ours (pdc_state.hpp, docs/DECODER.md "Reverse and the head unit
         // reset"); PDCStatus 1 from the car follows and changes nothing more. The side view and night vision over our
         // page count the same (pdc_state.hpp); no PDCStatus ends those: the close below or our page's focus does
+        const bool rearUnder=rearUnderNext(isPark,g_pdcActive,g_sideOnly,g_oeMacroSavedHold!=0,inMacro,entry.holdFocused());
         if(cameraDisplayOpening(macroApp,open,g_oeMacroApps,g_oeMacroSavedHold!=0)){
             const bool sideOnly=!isPark&&(!g_pdcActive||g_sideOnly);
             if(!g_pdcActive)pdcFile(1);
@@ -3236,6 +3253,7 @@ static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
         // only with an application to give back at the close (-1: iDrive's getter not found; the display then behaves as before)
         const bool overOurs=!isPark&&g_oeMacroSavedHold&&g_pageEvent&&g_lumObj&&g_appBefore>=0;
         if(g_pageEvent&&g_lumObj&&g_appBefore>=0){g_appThread=pthread_self();g_appMs=now_ms();g_appOver=1;}
+        if(rearUnder&&g_pageEvent&&g_lumObj&&g_appBefore>=0)setActiveApp(g_oeMacroApps[0]);
         if(g_oeOrigActivateMacroApp)
             ((void(*)(void*,int,bool))g_oeOrigActivateMacroApp)(self,macroApp,open);
         if(overOurs)setActiveApp(macroApp);
@@ -4041,6 +4059,28 @@ static bool lockHook(unsigned long self,unsigned long app){
     }
     return ((bool(*)(unsigned long,unsigned long))g_lockOrig)(self,app);
 }
+// iDrive reads its rules file once, when it builds the first page of any app. With another plug-in before ours that was the
+// car's own file, without our page's rule (rulesLink). BMW's CRuleMaster reads again when the byte at 20 is 0 and keeps what it
+// has. On 2012 software it reads as it is made and has no such byte: not found, left alone.
+static void rulesAgain(const OeMap* maps,int n){
+    static const unsigned char kGet[]={0x55,0x89,0xe5,0x53,0x83,0xec,0x04,0x83,0x3d};   // the function that makes it on first use
+    for(int m=0;m<n;++m){
+        const unsigned char* p=(const unsigned char*)(unsigned long)maps[m].start,*e=(const unsigned char*)(unsigned long)maps[m].end;
+        if(!maps[m].x||maps[m].start>=0x10000000ULL)continue;
+        for(;(p=oeFindBytes(p,e-24,kGet,sizeof kGet))!=0;++p){
+            if(p[13]||p[14]!=0x75||memcmp(p+16,"\x83\xec\x0c\x6a\x18\xe8",6))continue;
+            const unsigned long at=*(const unsigned int*)(p+9),obj=oeInMaps(maps,n,at,0)?*(unsigned int*)at:0;
+            const unsigned long vt=oeInMaps(maps,n,obj,0)?*(unsigned int*)obj:0,ti=oeInRodata(maps,n,vt-4)?*(unsigned int*)(vt-4):0;
+            const unsigned long name=oeInRodata(maps,n,ti)?*(unsigned int*)(ti+4):0;
+            if(!oeInRodata(maps,n,name)||strcmp((const char*)name,"11CRuleMaster"))continue;
+            volatile unsigned char* const read=(volatile unsigned char*)(obj+20);
+            for(int i=0;i<50&&!*read;++i)usleep(20000);   // reading right now: until it is through
+            *read=0;
+            plog("rules: another app came first, iDrive reads them again",0);
+            return;
+        }
+    }
+}
 static bool speedLockTry(){   // false: a memory fault
     const long long t0=now_ms();
     OeMap* maps=(OeMap*)malloc(1024*sizeof *maps);
@@ -4070,6 +4110,7 @@ static bool speedLockTry(){   // false: a memory fault
             g_lockVtNew[2+slot]=(unsigned long)&lockHook;
             *(volatile unsigned int*)g_lockObj=(unsigned int)(unsigned long)&g_lockVtNew[2];
         }
+        rulesAgain(maps,n);
         char msg[160];
         snprintf(msg,sizeof msg,"speed lock: vtable 0x%lx, slot %d, object 0x%lx -> %s (%lld ms)",vt,slot,g_lockObj,
                  g_lockObj?"our app is let through":"left alone",now_ms()-t0);

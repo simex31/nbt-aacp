@@ -26,6 +26,7 @@
 #include <dlfcn.h>
 #ifdef BCL_CAPTURE
 #include "aa_video_capture.h"
+#include "../carplay/nv_copy.h"
 #endif
 #ifdef BCL_TLS_HANDSHAKE
 #include "tls_usb_probe.h"
@@ -185,7 +186,7 @@ static int capture_transfer(void* context,int input,unsigned char* data,unsigned
         printf("AA_USB_%s_FAILED rc=%d status=%08x bytes=%u\n",input?"IN":"OUT",rc,(unsigned)status,(unsigned)actual);
         return 0;
     }
-    if(input)memcpy(data,c->dma[1],actual);
+    if(input)nv_copy(data,c->dma[1],actual);
     *size=actual;return 1;
 }
 #endif

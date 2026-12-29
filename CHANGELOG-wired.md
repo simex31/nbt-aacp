@@ -775,3 +775,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   longer falls behind. PHONE button: no black blink, iDrive's telephone page off at once during a CarPlay call. A traffic
   announcement pauses the phone. Mbed TLS with the big GCM table. Adapted: Lite's bcl- names, no web copy of the cluster
   list. Host tests and the QNX build pass as before; not tried in a car.
+- More from valinet/nbt-aacp main, ported by hand: CarPlay sound (be9de35b, 51a10c0e: the prompt output at the mix's
+  rate, music copied instead of mixed when nothing else plays, the link's first playback state no pause; its Wi-Fi parts
+  are left out), Android Auto's next turn waits for its distance (a44dbe3d with a362aa54), 6WA cluster (21db60d4,
+  9bbe9b20, ae2bd61d, 680a26e0, c1dbe4c8), side cameras and MENU (8cc1e24e, cca17473, 4df72eea, 8d3cd746), USB reads
+  16 bytes at a time (bfd26ac7; nv_copy is now src/carplay/nv_copy.h), and iDrive reads its rules again when another
+  plug-in came first (the re-read of 6cc5944b). Host tests and the QNX build pass; not tried in a car.

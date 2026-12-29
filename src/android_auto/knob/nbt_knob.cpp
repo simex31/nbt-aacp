@@ -1915,8 +1915,12 @@ std::string telWant() {
     static long long movedMs = 0;
     static long long emptyMs = 0;       // since when the file reads as nothing after a want
     static bool emptySaid = false;
+    static long long lookedMs = -100;
     char b[48] = "", what[16] = "";
     unsigned long n = 0;
+    const long long now = nowMs();
+    if (last.empty() && now - lookedMs < 100) return last;   // nothing wanted: not 50 opens a second of the RAM disk
+    lookedMs = now;
     if (FILE* f = fopen(kTelWant, "r")) {
         if (!fgets(b, sizeof(b), f)) b[0] = 0;
         fclose(f);
@@ -1924,7 +1928,6 @@ std::string telWant() {
     if (sscanf(b, "%15s %lu", what, &n) != 2) what[0] = 0;
     const bool none = !strcmp(what, "none");
     if (none) what[0] = 0;
-    const long long now = nowMs();
     // "nothing" only once it lasts 500 ms (car 2026-12-12): an nbt_carplay that rewrites the file in place could be
     // read between its truncate and its write, and that empty read took the call connection down mid-call (the far
     // end unheard; once the connection did not come back). nbt_carplay now renames a whole file over it; this guards
@@ -3354,7 +3357,7 @@ void onKnob(const nbt::car::CcsEvent& ev, void*) {
     // (its retry after an ignored focus event), which must not pull Android Auto back over the iDrive screen chosen now
     if (!ev.keycode && ev.kind == 1 && ev.down && !ev.cancel) {
         int fd = open("/fs/ram3/bcl-leave", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-        if (fd >= 0) close(fd);
+        if (fd >= 0) { if (write(fd, ev.what, strlen(ev.what)) < 0) {} close(fd); }   // MENU leaves a camera display (pdc_state.hpp)
     }
     if (!ev.keycode) return;
     if (ev.keycode == nbt::AAK_DPAD_CENTER && ev.kind == 1) {   // kPushLongHome: short = select, long = home

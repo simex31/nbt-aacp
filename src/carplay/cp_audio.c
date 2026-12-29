@@ -41,16 +41,16 @@
  * the output moved to f3 on 2026-12-06; one interpolation until then). So with that output the mix always runs at
  * the output's 44.1 kHz: resample() and fill_multi() then hand every sample on as it came (host test
  * test_audio_rate_host.c), and a 48 kHz stream is converted once. Not at this rate: the call ring in shared memory
- * (CALLSHM_RATE) and the stereo outputs (STEREO_RATE); the times below given in samples (duck, fades, the gain's
+ * (CALLSHM_RATE) and input_stereo_1 (STEREO_RATE); the times below given in samples (duck, fades, the gain's
  * release) are 9 % longer at 44.1 kHz and the gain's crossover is at 230 Hz.
  * Sound quality (2026-12-13): music from the iPhone at 44.1 kHz (wired, which /info now asks for: cp_airplay.c) leaves
  * here as it came, bit for bit, at the level setting's 0 dB and below 0 dB only scaled (lim_process). Every conversion
- * that is left (a 48 kHz or speech stream into the mix, the mix to the 48 kHz prompt output) goes through the polyphase
- * filter of hq_resample.h (flat to 20 kHz, images and aliases 100 dB down) instead of a straight line between two
- * samples; the call ring keeps its own step (speech, and the ring's samples must not change). */
+ * that is left (a 48 kHz or speech stream into the mix, the mix to a prompt output that only takes 48 kHz) goes
+ * through the polyphase filter of hq_resample.h (flat to 20 kHz, images and aliases 100 dB down) instead of a straight
+ * line between two samples; the call ring keeps its own step (speech, and the ring's samples must not change). */
 static int g_rate = 48000;
 #define RATE g_rate
-#define STEREO_RATE 48000   /* input_stereo_1 / input_stereo_3 */
+#define STEREO_RATE 48000   /* input_stereo_1; input_stereo_3 too unless the mix runs at 44.1 kHz (out_open) */
 #define SOURCE_FILE "/fs/ram3/bcl-source"
 #define PROMPT_REQUEST "/fs/ram3/bcl-prompt"
 #define PROMPT_READY "/fs/ram3/bcl-prompt-ready"
@@ -113,7 +113,9 @@ static void q_push(struct queue* q, int l, int r)
         ++q->dropped;
     }
     {
-        const unsigned w = (q->rd + q->count) % q->cap;
+        unsigned w = q->rd + q->count;
+        if (w >= q->cap)   /* (no division: slow on the NBT's Atom, and once per sample) */
+            w -= q->cap;
         q->buf[2 * w] = (short)l;
         q->buf[2 * w + 1] = (short)r;
     }
@@ -148,7 +150,8 @@ static int q_take(struct queue* q, int* l, int* r)
     }
     *l = q->buf[2 * q->rd];
     *r = q->buf[2 * q->rd + 1];
-    q->rd = (q->rd + 1) % q->cap;
+    if (++q->rd == q->cap)
+        q->rd = 0;
     --q->count;
     ++q->out;
     return 1;
@@ -278,8 +281,15 @@ static void resample(struct stream* s, struct queue* q, int l, int r)
         s->prev_r = r;
         return;
     }
-    if (s->rate == RATE)
+    if (s->rate == RATE) {
         s->pos = 0;   /* the frame before, unchanged, also after a stretch at another rate (it left pos between two) */
+        if (!ring) {   /* without the sums below: two 64 bit divisions per frame */
+            q_push(q, s->prev_l, s->prev_r);
+            s->prev_l = l;
+            s->prev_r = r;
+            return;
+        }
+    }
     while (s->pos < (unsigned)RATE) {
         const int ol = s->prev_l + (int)((long long)(l - s->prev_l) * s->pos / RATE);
         const int orr = s->prev_r + (int)((long long)(r - s->prev_r) * s->pos / RATE);
@@ -613,13 +623,13 @@ static volatile int g_audio_stop;
 static int g_elsewhere, g_ready;   /* prompts to the prompt output / b8 is built; under g_m */
 static double g_duck = 1.0;
 
-static int out_open_with(struct out* o, unsigned buffers)
+static int out_open_with(struct out* o, unsigned buffers, unsigned stereo_rate)
 {
     struct a2i_config c;
     int r;
     memset(&c, 0, sizeof(c));
     o->multich = strstr(o->endpoint, "multich") != 0;
-    o->rate = o->multich ? MULTI_RATE : STEREO_RATE;
+    o->rate = o->multich ? MULTI_RATE : stereo_rate;
     o->frame_bytes = (o->multich ? MULTI_CHANNELS : 2) * 2;
     o->buffers = buffers;
     c.magic = 0x02000000;
@@ -652,11 +662,17 @@ static int out_open_with(struct out* o, unsigned buffers)
     return 0;
 }
 
+/* The prompt output runs at the mix's rate (2026-12-27, issue 348: with f3, so the mix at 44.1 kHz, and prompts over b8
+ * the voice stuttered in a car, with f6 and the mix at 48 kHz it did not): the voice is not converted a second time on
+ * its way out, and the stutter was gone in that car. OrpheeGT's idea, who played music at 44.1 kHz on that input in an
+ * F15. 48 kHz as before if the input refuses it. */
 static int out_open(struct out* o)
 {
     if (strstr(o->endpoint, "multich"))   /* f3, see above */
-        return out_open_with(o, 11) && out_open_with(o, 3) ? -1 : 0;
-    return out_open_with(o, 3);
+        return out_open_with(o, 11, MULTI_RATE) && out_open_with(o, 3, MULTI_RATE) ? -1 : 0;
+    if (o == &g_prompt && RATE != STEREO_RATE && out_open_with(o, 3, (unsigned)RATE) == 0)
+        return 0;
+    return out_open_with(o, 3, STEREO_RATE);
 }
 
 static void out_close(struct out* o)
@@ -908,12 +924,39 @@ void audio_gain_poll(void)
     g_gain_q12 = g;
 }
 
+static int q_idle(const struct queue* q)
+{
+    return q->waiting && !q->count;
+}
+
+/* Most of the time only music plays, with nothing to fade, duck or scale: then mix_main's loop gives every sample as it
+ * came, so they are copied (with g_m held). Returns how many frames: 0 when anything else is going on. */
+static unsigned mix_copy(short* o, unsigned frames, int gain)
+{
+    struct queue* const q = &g_q[Q_MEDIA];
+    const struct gain_lim* const lim = &g_main_lim;
+    unsigned n = q->cap - q->rd;
+    if (q->waiting || !q->count || g_calls || g_media_cut || g_m_fade != 1.0 || g_duck != 1.0 || gain != 4096 ||
+        lim->gain_smooth != 1.0 || lim->warm || lim->env_l != 0.0 || lim->env_h != 0.0 ||
+        !(g_elsewhere || (q_idle(&g_q[Q_PROMPT]) && q_idle(&g_q[Q_VOICE]))))
+        return 0;
+    n = n < q->count ? n : q->count;
+    n = n < frames ? n : frames;
+    memcpy(o, q->buf + 2 * q->rd, n * 2 * sizeof(short));
+    q->rd = (q->rd + n) % q->cap;
+    q->count -= n;
+    q->out += n;
+    g_m_last_l = o[2 * n - 2];
+    g_m_last_r = o[2 * n - 1];
+    return n;
+}
+
 static void mix_main(short* o, unsigned frames)
 {
     unsigned i;
     const int gain = g_gain_q12;
     pthread_mutex_lock(&g_m);
-    for (i = 0; i < frames; ++i) {
+    for (i = mix_copy(o, frames, gain); i < frames; ++i) {
         int ml = 0, mr = 0, pl = 0, pr = 0, l, r;
         const int m = q_take(&g_q[Q_MEDIA], &ml, &mr);
         const int p = !g_elsewhere && q_take_prompts(&pl, &pr);
@@ -1035,7 +1078,7 @@ static void raise_priority(void)
 /* An output at another rate than the mix: the stereo mix through the polyphase converter (hq_resample.h; linear
  * interpolation if its table could not be made), taken 64 frames ahead; at the mix's own rate (pos stays 0) every
  * frame as it is. The main output on input_multich_0 (f3) takes 8 channels (L, R, L, R, 4 zeros) at 44.1 kHz; the
- * prompt output is stereo at 48 kHz. */
+ * prompt output is stereo at the mix's rate, or at 48 kHz if it refuses that (out_open). */
 struct rate_step {
     double pos;
     int pl, pr, cl, cr, started;
@@ -1069,9 +1112,13 @@ static void rs_pull_next(void* src, int* l, int* r)
 
 static void put_frame(short* f, unsigned channels, int l, int r)
 {
-    unsigned ch;
-    for (ch = 0; ch < channels; ++ch)
-        f[ch] = (short)(ch > 3 ? 0 : ch & 1 ? r : l);
+    f[0] = (short)l;
+    f[1] = (short)r;
+    if (channels == MULTI_CHANNELS) {
+        f[2] = (short)l;
+        f[3] = (short)r;
+        f[4] = f[5] = f[6] = f[7] = 0;
+    }
 }
 
 static void rs_fill(struct rate_step* rs, void (*mix)(short*, unsigned), unsigned out_rate, unsigned channels, short* o,
@@ -1079,7 +1126,15 @@ static void rs_fill(struct rate_step* rs, void (*mix)(short*, unsigned), unsigne
 {
     const double step = (double)RATE / out_rate;
     unsigned k;
-    if (out_rate != (unsigned)RATE && !hqrs_init(&rs->hq, (unsigned)RATE, out_rate)) {
+    if (out_rate == (unsigned)RATE) {
+        for (k = 0; k < frames; ++k) {
+            int l, r;
+            rs_next(rs, mix, &l, &r);
+            put_frame(o + channels * k, channels, l, r);
+        }
+        return;
+    }
+    if (!hqrs_init(&rs->hq, (unsigned)RATE, out_rate)) {
         struct rs_source src;
         src.rs = rs;
         src.mix = mix;
@@ -1114,9 +1169,9 @@ static void fill_multi(short* o, unsigned frames)
     rs_fill(&g_rs, mix_main, MULTI_RATE, MULTI_CHANNELS, o, frames);
 }
 
-static void fill_prompt(short* o, unsigned frames)   /* only with the mix at another rate than STEREO_RATE */
+static void fill_prompt(short* o, unsigned frames)   /* at the mix's own rate every frame as it is */
 {
-    rs_fill(&g_prompt_rs, mix_prompt, STEREO_RATE, 2, o, frames);
+    rs_fill(&g_prompt_rs, mix_prompt, g_prompt.rate, 2, o, frames);
 }
 
 static int car_source(void);
@@ -1128,10 +1183,8 @@ static int main_wanted(void)
     int src;
     if (!g_main.multich)
         return 1;
-    if (access(OUT_WANT_FLAG, F_OK) == 0)
-        return 1;
     src = car_source();
-    if (src == (int)g_opt.aux_source)
+    if (src == (int)g_opt.aux_source || access(OUT_WANT_FLAG, F_OK) == 0)
         return 1;
     if (src == -1 && access(AUX_SOURCE_FILE, F_OK) != 0)
         return 1;   /* standalone run without nbt_knob */
@@ -1270,7 +1323,7 @@ static void* prompt_thread(void* arg)
             }
         }
         if (g_prompt.h)
-            pump(&g_prompt, RATE == STEREO_RATE ? mix_prompt : fill_prompt);
+            pump(&g_prompt, g_prompt.rate == (unsigned)RATE ? mix_prompt : fill_prompt);
         else
             sleep_ms(20);
     }
