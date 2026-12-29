@@ -763,3 +763,15 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   bimmerconnect-lite-sidecam only, is now on bimmerconnect-lite too (owner 2026-12-27: valinet ships all of it in its
   pre-releases 166 and 174). The build from before it stays as tag lite-pre-sidecam (463a5e5). Not tried in a car with
   Lite yet.
+
+## 2026-12-29
+
+- 17 fixes from valinet/nbt-aacp main: e71c8a5a, 1a19709d, d1770b79, 83d60b3c, 8d2f8902, 0133f0db, 585736d8, ec83d582,
+  229b4766, 5525b776, d41e8f66, 8d2c9e88, edc7f70e, cbe8541b, c55dbf47, 32014d32 and 112328bd. Decoder: buffers kept
+  until a late VideoStreamCreate is through; the car's stream stays at 60 fps with the 30 fps setting; side camera
+  return about half a second sooner. 2012 software: focus after the parking display, one look for online entertainment.
+  Roller and cluster left to iDrive during the car's calls; no overlay menu with another audio source; lane row on again
+  at every draw; 6WA arrow at the HUD's size from the start; 6WB Vietnamese street names. CarPlay navigation voice no
+  longer falls behind. PHONE button: no black blink, iDrive's telephone page off at once during a CarPlay call. A traffic
+  announcement pauses the phone. Mbed TLS with the big GCM table. Adapted: Lite's bcl- names, no web copy of the cluster
+  list. Host tests and the QNX build pass as before; not tried in a car.

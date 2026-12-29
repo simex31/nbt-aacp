@@ -4,13 +4,12 @@
  * SIMD assembly, scripts/ffmpeg_qnx.py) and handed to libnmsdk's INvVideo, which converts every picture into its own
  * NV24 surfaces and composites the stream into iDrive's EARLYVIDEO layer; libwal_nvidia places, raises and shows it.
  *
- *   nbt_decoder --input FIFO [--ready FILE] [--size WxH] [--fps 30|60]
+ *   nbt_decoder --input FIFO [--ready FILE] [--size WxH]
  *   nbt_decoder --bench FILE         decode only, as fast as possible, and print the rate (no display needed)
  *
  *   --input  Annex B stream; one writer per Android Auto session, the program stays for the next one
  *   --ready  created whenever the program waits for a writer (native_service starts the session after it)
  *   --size   window size on the display (default 1280x480; split screen 800x480)
- *   --fps    stream rate given to the car (default 30): picture timestamps and how long the car holds each picture
  *   --rows   show only the top N rows of the phone's picture (1280x720 canvas with the interface in its top 480 rows:
  *            --rows 480 shows them 1:1 on the 1280x480 display)
  *   --hw     decode with the car's own hardware H.264 decoder (test, 2026-11-22): FFmpeg only parses (hwaccel
@@ -154,12 +153,16 @@ static struct { void** methods; } g_callback = {g_callback_methods};
 static struct {
     const char* input;
     const char* ready;
-    int width, height, fps, bench;
+    int width, height, bench;
     long stale_ms, repeat_ms;
     int rows;   /* 0 = the whole picture */
     int hw;     /* --hw */
     int hwscale; /* --hw-scale: hardware decoding with --rows into stream buffers of the whole coded height (scaled twice) */
-} g_opt = {0, 0, 1280, 480, 30, 0, 5000, 50, 0, 0, 0};
+} g_opt = {0, 0, 1280, 480, 0, 5000, 50, 0, 0, 0};
+/* the car's stream, also when the phone is asked for 30 (decoder.30fps): below 32 the car holds every picture for two
+ * refreshes, and with that the picture stopped for good at the start, each call waiting its 3 s (VideoFrame 0x800f0053,
+ * VideoDecode 0x80110053; 3 cars, every log with 30: discussion 418, JayJay 173 and 281). Phones that send 30 run on 60. */
+enum { STREAM_FPS = 60 };
 
 /* rows of a decoded picture that are shown */
 static int shown_rows(int height) { return g_opt.rows && height > g_opt.rows ? g_opt.rows : height; }
@@ -402,7 +405,7 @@ static void display_resume(void);
  * picture); out_h = the height of those buffers (the window shows a whole buffer), h for the whole picture */
 static void car_release(int streamed);
 static unsigned long g_turn;       /* the stream's buffer for the next picture */
-static int g_handed_back;          /* a stream of this process was closed before (stream_back) */
+static int g_handed_back;          /* a stream of this process was closed before */
 enum { CVIDEO_CAPTURE_AT = 0x5c };
 
 static int car_stream_with(int w, int h, uint32_t decoder, uint32_t surfaces, const struct rect* source,
@@ -424,7 +427,7 @@ static int car_stream_with(int w, int h, uint32_t decoder, uint32_t surfaces, co
     if (g_handed_back)
         *(void**)((uint8_t*)g_car.stream + CVIDEO_CAPTURE_AT) = 0;
     g_turn = 0;
-    const struct conf_video conf = {(uint32_t)w, (uint32_t)h, 1.0f, (float)g_opt.fps, 0, decoder, 0, 0, 0, 50000000u, 0,
+    const struct conf_video conf = {(uint32_t)w, (uint32_t)h, 1.0f, (float)STREAM_FPS, 0, decoder, 0, 0, 0, 50000000u, 0,
                                     surfaces, STREAM_ID};
     nvl = nv_lock();
     r = ((nv_configure_fn)nv_method(nv, NV_CONFIGURE))(nv, g_car.stream, &conf);
@@ -450,7 +453,7 @@ static int car_stream_with(int w, int h, uint32_t decoder, uint32_t surfaces, co
     nv_unlock(nvl);
     if (r < 0) {
         say("video: VideoStreamCreate failed 0x%08x", r);
-        car_release(0);
+        car_release(-1);
         return -1;
     }
     const struct rect all = {0, 0, (uint32_t)w, (uint32_t)h};
@@ -470,7 +473,7 @@ static int car_stream_with(int w, int h, uint32_t decoder, uint32_t surfaces, co
             close(fd);
     }
     say("video: stream %dx%d (buffers %dx%d) at %d fps, id %d, %s (window %lu, %dx%d on the display)", w, h, w, out_h,
-        g_opt.fps, STREAM_ID, decoder ? "decoded by the car" : "pictures from the CPU", g_car.window, g_opt.width,
+        STREAM_FPS, STREAM_ID, decoder ? "decoded by the car" : "pictures from the CPU", g_car.window, g_opt.width,
         g_opt.height);
     panel_open();
     ui_unlock(ui);
@@ -503,13 +506,22 @@ static void window_set(int show)
  * restart the service, plug it in: the next nbt_decoder's stream (same id) showed garbage and the head unit went
  * down. streamed: 1 VideoStreamCreate worked; 2 and the program goes on (stream_back): in the order of BMW's own
  * dev-nvideocapture then, the buffers back from the window server first. Without that the next stream stopped after a few
- * pictures (VideoDecode 0x80110053; PCichowczyc's F11, discussion 120) */
+ * pictures (VideoDecode 0x80110053; PCichowczyc's F11, discussion 120). -1 VideoStreamCreate failed, maybe only because it took
+ * longer than decoder.timeout: the library goes on with it and reads our buffers. VideoClose waits for that, so it comes first
+ * (2012 software, MrMobbss's F10, issue 348: eight cores alike, with buffers[0] already 0) */
 static void car_release(int streamed)
 {
     void* nv = g_car.nv;
     int r1 = 0, r2 = 0, r3 = 0;
     const int nvl = nv_lock();
-    if (streamed == 2)
+    if (streamed < 0) {
+        r3 = ((nv_handle_fn)nv_method(nv, NV_CLOSE))(nv, g_car.stream);
+        if (r3 < 0) {
+            say("video: VideoStreamCreate still runs (close 0x%08x), ending", r3);
+            _exit(3);
+        }
+        g_car.stream = 0;
+    } else if (streamed == 2)
         ((nv_handle_fn)nv_method(nv, NV_STREAM_FLUSH))(nv, g_car.stream);
     else if (streamed)
         r1 = ((nv_handle_fn)nv_method(nv, NV_STREAM_DESTROY))(nv, g_car.stream);
@@ -527,6 +539,7 @@ static void car_release(int streamed)
     nv_unlock(nvl);
     g_car.stream = 0;
     g_car.ready = 0;
+    g_handed_back = 1;
     say("video: stream closed (stream 0x%08x, buffers 0x%08x, close 0x%08x)", r1, r2, r3);
 }
 
@@ -601,7 +614,7 @@ static void car_present(const struct picture* p, int repeat)
     }
     const uint8_t* planes[3] = {p->y, p->uv, 0};
     const uint32_t pitches[3] = {(uint32_t)g_car.w, (uint32_t)g_car.w, 0};
-    const int64_t pts = (int64_t)++presented * 1000000 / g_opt.fps;   /* every hand-over, repeats too */
+    const int64_t pts = (int64_t)++presented * 1000000 / STREAM_FPS;   /* every hand-over, repeats too */
     const long long t0 = now_us();
     int nvl = nv_lock();
     int r = ((nv_frame_fn)nv_method(g_car.nv, NV_FRAME))(g_car.nv, g_car.stream, FORMAT_NV12, planes, pitches, pts,
@@ -1095,12 +1108,18 @@ static int shape_samples(int col, int row, double inset)
         }
     return in;
 }
+/* sampled only at the corners: between them a pixel is as the one before it, or above it. Every pixel sampled took 0.5 to
+ * 0.7 s, with the picture waiting for it at each return from a camera (logs 2026-12-26, 2026-12-28) */
 static void corner_mask(void)
 {
-    for (int row = 0; row < g_panel.h; ++row)
-        for (int col = 0; col < g_panel.w; ++col) {
-            g_corner[row * g_panel.w + col] = (uint8_t)(shape_samples(col, row, 0) * 255 / 16);
-            g_inner[row * g_panel.w + col] = (uint8_t)(shape_samples(col, row, 1) * 255 / 16);
+    const int W = g_panel.w, H = g_panel.h;
+    for (int row = 0; row < H; ++row)
+        for (int col = 0; col < W; ++col) {
+            const int i = row * W + col, back = col > PANEL_RADIUS && col < W - PANEL_RADIUS   ? 1
+                                                : row > PANEL_RADIUS && row < H - PANEL_RADIUS ? W
+                                                                                               : 0;
+            g_corner[i] = back ? g_corner[i - back] : (uint8_t)(shape_samples(col, row, 0) * 255 / 16);
+            g_inner[i] = back ? g_inner[i - back] : (uint8_t)(shape_samples(col, row, 1) * 255 / 16);
         }
 }
 
@@ -2969,7 +2988,7 @@ static VdpStatus hw_render(VdpDecoder decoder, VdpVideoSurface target, VdpPictur
         g_hw.table[2 * i + 1] = 0;
     }
     void* surface = g_hw.surf[target] ? g_hw.surf[target] : (void*)-1;
-    g_hw.pts += 1000000 / g_opt.fps;
+    g_hw.pts += 1000000 / STREAM_FPS;
     const long long t0 = now_us();
     const int nvl = nv_lock();
     const int r = ((nv_decode_fn)nv_method(g_car.nv, NV_DECODE))(g_car.nv, g_car.stream, list, count, g_hw.pts, 0,
@@ -3048,7 +3067,7 @@ static int car_reconfigure_hw(int w, int h, int pic_w, int pic_h)
     const int rows = shown_rows(pic_h);
     const struct rect source = {0, 0, (uint32_t)pic_w, (uint32_t)rows};
     const struct rect destination = {0, 0, (uint32_t)g_car.buf_w, (uint32_t)g_car.out_h};
-    const struct conf_video conf = {(uint32_t)w, (uint32_t)h, 1.0f, (float)g_opt.fps, 0, DECODER_H264, 0, 0, 0,
+    const struct conf_video conf = {(uint32_t)w, (uint32_t)h, 1.0f, (float)STREAM_FPS, 0, DECODER_H264, 0, 0, 0,
                                     50000000u, 0, HW_HANDLES, STREAM_ID};
     void* nv = g_car.nv;
     uint32_t* const seq_slot = (uint32_t*)((uint8_t*)g_car.stream + CVIDEO_SEQ_AT);
@@ -3203,7 +3222,6 @@ static void stream_back(void)
     g_win.shown = 0;
     g_win.last_picture = 0;
     car_release(2);
-    g_handed_back = 1;
     g_hw.active = 0;
     g_hw.reconf_first = 1;
     display_resume();
@@ -3652,7 +3670,7 @@ static void ff_log(void* avcl, int level, const char* fmt, va_list vl)
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: nbt_decoder --input FIFO [--ready FILE] [--size WxH] [--fps 30|60] [--rows N] [--hw] [--hw-scale]\n"
+    fprintf(stderr, "usage: nbt_decoder --input FIFO [--ready FILE] [--size WxH] [--rows N] [--hw] [--hw-scale]\n"
                     "       nbt_decoder --bench FILE\n");
     return 2;
 }
@@ -3681,10 +3699,6 @@ int main(int argc, char** argv)
         } else if (!strcmp(a, "--rows") && value) {
             g_opt.rows = atoi(argv[++i]);
             if (g_opt.rows < 2)
-                return usage();
-        } else if (!strcmp(a, "--fps") && value) {
-            g_opt.fps = atoi(argv[++i]);
-            if (g_opt.fps != 30 && g_opt.fps != 60)
                 return usage();
         } else
             return usage();
@@ -3716,8 +3730,8 @@ int main(int argc, char** argv)
     char timeout[16];
     snprintf(timeout, sizeof(timeout), "%ld", read_number(RT_DIR "/decoder.timeout", 3000));
     setenv("NV_NMSDK_TASK_TIMEOUT_MS", timeout, 0);
-    say("nbt_decoder: %s %s, window %dx%d, %d fps, stale %ld ms, repeat after %ld ms%s%s", g_opt.bench ? "bench" : "input",
-        g_opt.input, g_opt.width, g_opt.height, g_opt.fps, g_opt.stale_ms, g_opt.repeat_ms,
+    say("nbt_decoder: %s %s, window %dx%d, stale %ld ms, repeat after %ld ms%s%s", g_opt.bench ? "bench" : "input",
+        g_opt.input, g_opt.width, g_opt.height, g_opt.stale_ms, g_opt.repeat_ms,
         g_opt.rows ? ", top rows only" : "", g_opt.hw ? ", hardware decoding (test)" : "");
     if (g_opt.bench)
         _exit(run());

@@ -1759,8 +1759,9 @@ public:
             }
             if(access(kHidden,F_OK)!=0)g_aaLeftMs=now_ms();   // lost the focus with the picture on screen
             if(redirectJump(e))return true;   // iDrive's jump after a redirected key: BACK at once (see kRedirect)
-            // not where the picture comes straight back over iDrive's page: a show request, a call's screens
-            if(now_ms()>=e->showUntilMs&&!g_callUp&&!g_cs.on&&!g_phoneJumpFromMs&&!callCover(e->running,e->holdFocused()))e->behind(e->holdVisible());
+            // not where the picture comes straight back over iDrive's page: a show request, a call's screens, PHONE's jump (also
+            // when nbt_knob's word of the press, kPhoneBack, is there but not read yet: 2 of 8 presses in mecombat's log, 268)
+            if(now_ms()>=e->showUntilMs&&!g_callUp&&!g_cs.on&&!g_phoneJumpFromMs&&access(kPhoneBack,F_OK)!=0&&!callCover(e->running,e->holdFocused()))e->behind(e->holdVisible());
             e->check(150);             // decide after the HMI has finished its transition (see Checker)
         }
         return true;
@@ -1794,7 +1795,11 @@ public:
         if(e->holdFocused())return true;
         if(visible){readStatus(&e->running);e->holdLines(e->running);}   // coming back: its focus follows up to 0.5 s later (car 2026-12-22)
         const bool was=access(kBehind,F_OK)==0;
-        if(!callCover(e->running,false))e->behind(visible);
+        // Our own BACK brings the page back (iDrive's jump at PHONE or a redirected key taken off): the picture is still in front
+        // (nbt_decoder hides it after 400 ms only) and stays there. Behind iDrive's window until the focus came, 1-6 ms later, it
+        // was a black flash at each press (mecombat's F33, discussion 268)
+        const bool ownBack=visible&&!g_pdcActive&&now_ms()-g_ownBackMs<1500;
+        if(!ownBack&&!callCover(e->running,false))e->behind(visible);
         if(visible&&!was&&access(kBehind,F_OK)==0)e->behindArrival=true;
         return true;
     }
@@ -1850,7 +1855,13 @@ void callScreenStep(Entry* e,long long now,bool running) {
     }
     if(focused&&!g_cs.driver)g_cs.cpShown=true;
     if(g_backKeyAtMs)return;   // a BACK of ours on its way: judge after it
-    const bool phoneRecent=g_cs.phoneMs&&now-g_cs.phoneMs<2500;
+    // PHONE's jump over CarPlay comes off at once, as without a call (g_phoneJumpFromMs), also when the press hung up: it waited
+    // until the call was over for 1 s, and iDrive's page was there for 0.9 s (mecombat's F33, discussion 268)
+    if(g_cs.phoneMs&&now-g_cs.phoneMs<2500&&!g_cs.driver&&(call?g_cs.cpShown:g_cs.originCp)&&running&&!focused&&!g_pdcActive){
+        g_cs.phoneMs=0;
+        csBack(e,now,"call screen: PHONE jump over CarPlay: BACK to CarPlay");
+        return;
+    }
     if(call){
         g_cs.noCallMs=0;
         if(g_cs.driver||!g_cs.cpShown){   // CarPlay not the call's screen: only a PHONE jump taken off again
@@ -1862,10 +1873,7 @@ void callScreenStep(Entry* e,long long now,bool running) {
         }
         if(running&&!focused&&!g_pdcActive){
             if(!g_cs.lostMs)g_cs.lostMs=now;
-            if(now-g_cs.lostMs>=300&&now-g_cs.actMs>=1500){
-                if(phoneRecent){g_cs.phoneMs=0;csBack(e,now,"call screen: PHONE jump over CarPlay: BACK to CarPlay");}
-                else{g_cs.actMs=now;touch(kShowRequest);plog("call screen: iDrive took the screen during the call: CarPlay back",0);}
-            }
+            if(now-g_cs.lostMs>=300&&now-g_cs.actMs>=1500){g_cs.actMs=now;touch(kShowRequest);plog("call screen: iDrive took the screen during the call: CarPlay back",0);}
         } else g_cs.lostMs=0;
         return;
     }
@@ -1886,11 +1894,8 @@ void callScreenStep(Entry* e,long long now,bool running) {
         if(age>=3000)g_cs.on=false;
         return;
     }
-    if(g_cs.originCp){   // CarPlay stays: iDrive's return when our 090 ended (or a PHONE jump) undone
-        if(running&&!focused&&!g_pdcActive&&now-g_cs.actMs>=1500){
-            if(phoneRecent){g_cs.phoneMs=0;csBack(e,now,"call screen: PHONE jump at the hang-up: BACK to CarPlay");}
-            else{g_cs.actMs=now;touch(kShowRequest);plog("call screen: iDrive took the screen at the call's end: CarPlay back",0);}
-        }
+    if(g_cs.originCp){   // CarPlay stays: iDrive's return when our 090 ended undone
+        if(running&&!focused&&!g_pdcActive&&now-g_cs.actMs>=1500){g_cs.actMs=now;touch(kShowRequest);plog("call screen: iDrive took the screen at the call's end: CarPlay back",0);}
         if(age>=4000){g_cs.on=false;plog(focused?"call screen: done, CarPlay in front":"call screen: done",0);}
         return;
     }
@@ -1954,6 +1959,11 @@ void TargetPoll::run() {
             plog(e->holdFocused()?"parking assistant off: iDrive brought our page back":
                  "parking assistant off: iDrive did not bring our page back within 6 s",0);
             g_pdcReturnUntil=0;
+        }
+        if(g_pdcReturnUntil&&parkReturnWithoutFocus(e->holdVisible(),e->holdFocused(),now-(g_pdcReturnUntil-6000))){
+            g_pdcReturnUntil=0;
+            touch(kShowRequest);
+            plog("parking assistant off: iDrive shows our page without the focus -> show request",0);
         }
     }
     {   // iDrive's call screens (see kCall)
@@ -2904,6 +2914,7 @@ static int oeResolve(){
         snprintf(msg,sizeof msg,"oe resolve: selVt=0x%lx svcVt=0x%lx descVt=0x%lx appMgrVt=0x%lx add=0x%lx setVal=0x%lx cmd=%d audioSlot=%d -> %s (%lld ms)",
                  selVt,svcVt,descVt,appMgrVt,add,setVal,cmdId,audioCmdSlot,ok?"OK":"FAIL",now_ms()-t0);
         plog(msg,0);
+        if(!ok)g_oeGiveUp=true;   // it reads the program's own file: looking again (2-4 s of CPU each, 20 times) finds the same
         snprintf(msg,sizeof msg,"oe offsets: selBase=+0x%lx..+0x%lx selProv=+0x%lx selConn=+0x%lx selCtx=+0x%lx svcBsp=+0x%lx svcProv=+0x%lx svcCtx=+0x%lx remIds=+0x%lx map=+0x%lx",
                  selBase,selEnd,selProv,selConn,selCtx,svcBsp,svcProv,svcCtx,remIdsOff,stateMapOff);
         plog(msg,0);

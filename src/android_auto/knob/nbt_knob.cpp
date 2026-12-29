@@ -2400,6 +2400,19 @@ void callIfNeeded() {
 // not a main source, -1 none
 void voiceSourceState(int auxState, int other, const nbt::most::View& m) {
     pthread_mutex_lock(&g_voiceMx);
+    // A traffic announcement: 038 (FM), 03b-03d (DAB), all of category 02 in BMW's table. It mutes ours without a button (state
+    // 03, 038 beside it 0.2 s later: OrpheeGT's car, #348), so the phone is paused here; its end is the voice dialog's, below
+    bool news = false;
+    for (size_t i = 2; i + 2 < (size_t)m.len; i += 3) {
+        const unsigned id = (unsigned)m.data[i] << 8 | m.data[i + 1];
+        news |= id == 0x038 || (id >= 0x03b && id <= 0x03d);
+    }
+    if (news && auxState > 0 && g_auxPause && !g_voicePaused && sessionRunning() && mediaState() == 2) {
+        printf("[Voice] traffic announcement: pause the phone until it is over\n");
+        wheelKeyLine(85, 1, "NEWS_PAUSE");
+        wheelKeyLine(85, 0, "NEWS_PAUSE");
+        g_voicePaused = g_voiceMuted = true;
+    }
     if (auxState == g_auxState) { pthread_mutex_unlock(&g_voiceMx); return; }
     printf("[Voice] Android Auto source %02X: %s", g_auxSource,
            auxState == 0 ? "playing" : auxState > 0 ? "muted (interrupting connection)" : "not in the table");
@@ -2410,7 +2423,7 @@ void voiceSourceState(int auxState, int other, const nbt::most::View& m) {
     g_auxState = auxState;
     if (g_voicePaused) {
         if (auxState > 0) g_voiceMuted = true;
-        else if (auxState == 0 && g_voiceMuted) voiceResume("voice dialog over");
+        else if (auxState == 0 && g_voiceMuted) voiceResume("voice dialog or announcement over");
         else if (auxState < 0) { g_voicePaused = false; printf("[Voice] Android Auto source left: no resume\n"); }
     }
     pthread_mutex_unlock(&g_voiceMx);
@@ -2437,7 +2450,8 @@ int g_prevMain = -1;            // the last real main source (for "AUX chosen", 
 
 void onSource(const nbt::most::View& m, void*) {
     if (m.fkt != 0xC03 || m.len < 2) return;
-    // {00 00} then per connection {id hi, id lo, state}: state 00 playing, 04 muted by an interrupting connection
+    // {00 00} then per connection {id hi, id lo, state}: state 00 playing, 01 muted, 03 paused by the car (a
+    // traffic announcement), 04 muted by an interrupting connection
     int s = -2, aux = -1, other = -1, call = -1;
     bool interrupting = false, micBusy = false, ring093 = false, call090 = false;
     unsigned foreign = 0;   // the CarPlay-only call mode's guard: a telephone connection not ours
@@ -3868,6 +3882,9 @@ void onLong(nbt::most::Client& most) {
     if (g_cur.kind == kRing || g_cur.kind == kDial) return;
     if (g_cur.kind == kMenu) { close(most, "long push"); return; }
     if (!sessionRunning()) return;
+    // another source, the radio: iDrive gets the roller too, so every turn in the menu changed its station (harryberlin,
+    // discussion 319)
+    if (!wheelAllowed("WHEEL_LONG")) return;
     menuList(1);
     show(most, "long push");
 }
@@ -3961,14 +3978,24 @@ void step(nbt::most::Client& most) {
         if (phoneMode) callPoll(most);
         else if (g_call.st || !g_call.number.empty()) { g_call = Call(); g_call.st = g_call.dir = 0; }
     }
+    // a call on the car's own telephone: the roller and the cluster are iDrive's (kaiserdj's F56, PR 415: our track list went
+    // over the call, and its end cleared it)
+    const bool carCall = (n || g_cur.kind != kNone) && !callNow() && access("/fs/ram3/bcl-call", F_OK) == 0;
     for (int i = 0; i < n; ++i) {
-        if (q[i].ev == kTurn) onTurn(most, q[i].arg);
+        if (carCall && q[i].ev != kPhone) printf("[Cluster] roller left to iDrive (a call)\n");
+        else if (q[i].ev == kTurn) onTurn(most, q[i].arg);
         else if (q[i].ev == kPush) onPush(most);
         else if (q[i].ev == kLong) onLong(most);
         else if (q[i].ev == kPhone && phoneMode) onPhone(most);
     }
     if (g_cur.kind == kNone) return;
+    if (carCall) {   // not closed: that would clear iDrive's
+        printf("[Cluster] %s left to iDrive (a call)\n", kKindName[g_cur.kind]);
+        g_cur.kind = kNone;
+        return;
+    }
     if (!sessionRunning()) { close(most, "no session"); return; }
+    if (g_cur.kind == kMenu && !wheelAllowed("the overlay menu")) { close(most, "another source"); return; }
     if ((g_cur.kind == kRing && g_call.st != 2) || (g_cur.kind == kDial && !(g_call.st == 1 || g_call.st == 3))) {
         close(most, "call state");
         return;
