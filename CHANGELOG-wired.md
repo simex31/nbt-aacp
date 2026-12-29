@@ -781,3 +781,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   9bbe9b20, ae2bd61d, 680a26e0, c1dbe4c8), side cameras and MENU (8cc1e24e, cca17473, 4df72eea, 8d3cd746), USB reads
   16 bytes at a time (bfd26ac7; nv_copy is now src/carplay/nv_copy.h), and iDrive reads its rules again when another
   plug-in came first (the re-read of 6cc5944b). Host tests and the QNX build pass; not tried in a car.
+- One volume bar in the phone's own style (1301bb99, 9e506add, d592d9fa, 0bb13c3b): Android Auto's look (light in the
+  car's day) with Android Auto, a white pill that fills up with the percentage in it with CarPlay. The setting "Show
+  volume changes" and its Regular and Disabled choices are gone. Host tests pass; not tried in a car.

@@ -137,7 +137,6 @@ reboot (**System** > **Reboot**).
 |---|---|---|
 | Listen to CarPlay / Android Auto | Switches the car's sound to the phone and starts playing. Greyed out without a phone. | – |
 | Audio gain | Makes the phone's music and navigation louder or quieter than other sources, −24 to +24 dB. You hear it as you turn the controller. Calls aren't affected. | 0 dB |
-| Show volume changes | How the volume shows on the picture when you change it: Regular (the car's own bar), Compact (a small bar at the top) or Disabled. | Regular |
 | Playback method \* | Which of the car's sources plays the phone's sound: Automatic (F3, Online Entertainment) or Legacy (F6). Try Legacy only if CarPlay / Android Auto plays no music in your car (see [Troubleshooting](#troubleshooting)). | Automatic |
 | Resume playback when session starts | When the phone connects, the car switches to its sound and starts playing. | On |
 | Always resume playback when displaying the image | If the phone was playing when you went to iDrive, coming back switches the sound back to the phone and carries on. | Off |
