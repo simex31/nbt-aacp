@@ -32,6 +32,13 @@ static void checkKind(const char* what, kbasic::Kind got, kbasic::Kind want) {
     printf("FAIL %s\n  got  %d\n  want %d\n", what, (int)got, (int)want);
 }
 
+static void checkTrack(const char* what, const kbasic::Track& got, unsigned focus, long long skipMs) {
+    ++g_n;
+    if (got.focus == focus && got.skipMs == skipMs) return;
+    ++g_fail;
+    printf("FAIL %s\n  got  focus %u, skip %lld\n  want focus %u, skip %lld\n", what, got.focus, got.skipMs, focus, skipMs);
+}
+
 int main() {
     using namespace kbasic;
     // car 2026-12-23: shown on the cluster
@@ -101,6 +108,13 @@ int main() {
     check("skip, waiting", std::vector<uint8_t>(1, backToTitle(5000, 6999, false)), "00");
     check("skip, same title", std::vector<uint8_t>(1, backToTitle(5000, 7000, false)), "01");
     check("skip, loop time before the push", std::vector<uint8_t>(1, backToTitle(5000, 4999, false)), "00");
+    // the track list drawn again (F30, 2026-12-30: previous pushed while paused, the "|| " went 0.3 s later, the title
+    // came 1.3 s after the push; in between a push must still skip)
+    checkTrack("skip, only the pause mark went", redrawn(3, 5000, 5324, "Lisztomania", "Lisztomania"), 3, 5000);
+    checkTrack("skip, then the new title", redrawn(3, 5000, 6273, "Lisztomania", "Live Forever"), 2, 0);
+    checkTrack("skip, the mark went after kBackMs", redrawn(3, 5000, 7000, "Lisztomania", "Lisztomania"), 2, 0);
+    checkTrack("no skip, pause mark", redrawn(1, 0, 9000, "Lisztomania", "Lisztomania"), 1, 0);
+    checkTrack("no skip, new title", redrawn(1, 0, 9000, "Lisztomania", "Live Forever"), 1, 0);
     printf("%d/%d passed\n", g_n - g_fail, g_n);
     return g_fail ? 1 : 0;
 }

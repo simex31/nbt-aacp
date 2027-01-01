@@ -3642,7 +3642,7 @@ int g_subscribeTries = 0;
 struct Call { int st, dir; std::string number, name; };
 Call g_call;
 long long g_callPollMs = 0, g_titlePollMs = 0;
-std::string g_title;
+std::string g_title, g_song;   // the track list's title as shown (shownTitle), and the song's alone
 songs::Queue g_songs;           // kSongs: the queue as read, ...
 unsigned g_songFirst = 0;       // ... the song in the list's first row
 int g_songPlaying = -1;         // ... and the one playing (0-based)
@@ -3881,6 +3881,7 @@ bool trackList() {
 // the track list: the cluster draws symbol 01 (top) as next, 02 (bottom) as previous (car 2026-12-03, user); it
 // closes by itself 5 s after the last action, and with iDrive's list while iDrive still opens its own
 void mediaList(unsigned focus) {
+    g_song = nowLines()[0];
     g_title = shownTitle();
     begin(kMedia, kombi::skipListInfo(), kTimeoutMs);
     add(kombi::symbolRow(1, 2), "next");
@@ -4359,7 +4360,13 @@ void step(nbt::most::Client& most) {
         }
         if (shownTitle() != g_title) {
             const long long until = g_cur.until, againAt = g_cur.againAt, againKeyAt = g_cur.againKeyAt;
-            mediaList(kbasic::backToTitle(g_skipMs, now, true) ? 2 : g_cur.focus);
+            const unsigned focus = g_cur.focus;
+            const long long skipMs = g_skipMs;
+            const std::string was = g_song;
+            mediaList(focus);
+            const kbasic::Track t = kbasic::redrawn(focus, skipMs, now, was, g_song);
+            g_cur.focus = t.focus;
+            g_skipMs = t.skipMs;
             g_cur.until = until;
             g_cur.againAt = againAt;
             g_cur.againKeyAt = againKeyAt;

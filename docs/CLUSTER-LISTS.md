@@ -230,7 +230,9 @@ Limits:
 - The HMI writes its own line at every roller turn, and the last line sent stays. nbt_knob sends its line once more
   250 ms after each turn, push, long push or PHONE.
 - After a push on next or previous the line goes back to the title: when the new one comes, or 2 s after the push if it
-  stays the same. Until then another push skips again; a turn keeps the row it moved to. Not car-tested yet.
+  stays the same. Until then another push skips again; a turn keeps the row it moved to. Car-tested in the F30
+  (2026-12-30, Android Auto). The pause mark ("|| ") going away after a skip while paused is no new title: not
+  car-tested yet.
 - The HMI's close is never heard, so only nbt_knob's timeouts close a list (5 s, the track list 10 s).
 - Navigation, the HUD and the trip computer: not on this cluster. It has no image channel, only this text line.
 - Car-tested in the MINI F56: the flags as drawn (a selectable row has a check mark), "›" / "‹", the icons. In the F30

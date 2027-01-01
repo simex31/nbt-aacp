@@ -89,6 +89,14 @@ inline std::vector<uint8_t> listLine(const std::vector<kombi::Row>& rows, unsign
 inline bool backToTitle(long long skipMs, long long now, bool newTitle) {
     return skipMs != 0 && (newTitle || now - skipMs >= kBackMs);
 }
+// the track list drawn again: its row, and the skip still waited for. The titles without the pause mark: a skip while
+// paused starts the music, and the mark going away is no new title (F30, 2026-12-30: the next push was play / pause)
+struct Track { unsigned focus; long long skipMs; };
+inline Track redrawn(unsigned focus, long long skipMs, long long now, const std::string& was, const std::string& title) {
+    Track t = { focus, skipMs };
+    if (backToTitle(skipMs, now, title != was)) { t.focus = 2; t.skipMs = 0; }
+    return t;
+}
 
 // a FBlock E0 message as an answer: kFromSix any from 0101 (an error too, and the trip poll's answers: a cluster is
 // there; a "not delivered" never reaches the routes), or an E0/00 Status from 0102, where some F25 / F26 have their
