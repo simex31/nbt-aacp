@@ -795,3 +795,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 
 - No blank screen after iDrive's call page: showing our window again wakes the decoder's display thread (2752c98a).
 - MODE on the steering wheel over our page changes the sound and stays on CarPlay or Android Auto (88d85882).
+- BMW's own map sleeps while our page covers the screen, less CPU (7fad8fce).
+- BMW's own map sleeps while our page covers the screen, less CPU (7fad8fce).
