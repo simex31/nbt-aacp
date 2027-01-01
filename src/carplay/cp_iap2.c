@@ -800,7 +800,8 @@ static void nav_write(void)
     char buf[768];   /* at most about 500: two roads of 123 bytes, lanes, exits, exitno */
     const struct man *cur = man_at(g_rg.cur), *next = man_at(g_rg.next);
     const unsigned lane = g_rg.lane % SLOTS;
-    const int on = GUIDING, two = on && g_rg.has_next;
+    /* a route starts with its first manoeuvre: Yandex guides 4 to 8 s before it sends one (discussion 445) */
+    const int on = GUIDING && (g_rg.active || cur->id), two = on && g_rg.has_next;
     /* Do not clobber another source's nav.state (e.g. nbt_decoder's Waze src=screen reader) with status=0
      * when iAP2 itself was not guiding; iOS sends non-guiding 0x5201 updates while Waze runs or starts a route. */
     if (!on && !g_rg.active)

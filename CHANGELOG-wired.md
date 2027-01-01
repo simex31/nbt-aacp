@@ -816,3 +816,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   the serial number comes late or not at once (314afecd, 51e44d07, 8335a3a7).
 - Android phone that BMW's own pre-boot USB handlers hold ("busy"): those handlers are ended and the switch retried,
   up to 3 times (ea3e2154).
+- CarPlay guidance: a route starts with its first turn, no distance without an arrow before it (68b0248e).

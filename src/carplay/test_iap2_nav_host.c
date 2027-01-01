@@ -210,6 +210,7 @@ int main(void)
     state(0);
     turn(100, 1, -90, NONE);
     lane(100, -90);
+    guide(100, 101, 100);
     guide(164, 165, 116);
     expect("a manoeuvre not here yet", "status", "1");
     expect("a manoeuvre not here yet", "type", "-1");
@@ -230,12 +231,12 @@ int main(void)
     state(0);
     expect("the old route is over", "status", "0");
     guide(6, 7, 6);
-    expect("a new route", "status", "1");
-    expect("a new route, its turn not here yet", "type", "-1");
+    expect("a new route, its turn not here yet", "status", "0");
     expect("a new route, its turn not here yet", "road", "");
-    expect("a new route, its lanes not here yet", "lanes", "");
     g_road = "NewRoad";
     turn(6, 2, 90, NONE);
+    expect("the new route's turn", "status", "1");
+    expect("a new route, its lanes not here yet", "lanes", "");
     expect("the new route's turn", "type", "8");
     expect("the new route's turn", "road", "NewRoad");
     state(0);
