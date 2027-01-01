@@ -313,9 +313,11 @@ T = {
     'confirm_uninstall': ('BimmerConnect Lite wirklich vom NBT entfernen?', 'Really remove BimmerConnect Lite from the NBT?'),
     'confirm_reboot': ('Head Unit wirklich neu starten?', 'Really reboot the head unit?'),
     'done_install': ('Fertig. Jetzt das iDrive neu starten (Knopf "Head Unit neu starten" oder Ein/Aus-Knopf ca. 30 s '
-                     'halten). Danach: BACK gedrueckt halten oeffnet BimmerConnect Lite.',
+                     'halten). Der Neustart wechselt auf den Slot mit der neuen Version. Danach: BACK gedrueckt halten '
+                     'oeffnet BimmerConnect Lite.',
                      'Done. Now restart iDrive (the "Reboot head unit" button, or hold the power button for about '
-                     '30 s). Then: hold BACK to open BimmerConnect Lite.'),
+                     '30 s). The restart switches to the slot with the new version. Then: hold BACK to open '
+                     'BimmerConnect Lite.'),
     'done_uninstall': ('Deinstallation vorgemerkt. Nach dem naechsten iDrive-Neustart ist alles weg.',
                        'Uninstall queued. Everything is gone after the next iDrive restart.'),
     'done_uninstall_now': ('Entfernt. Jetzt das iDrive neu starten.', 'Removed. Now restart iDrive.'),

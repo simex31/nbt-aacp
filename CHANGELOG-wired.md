@@ -845,3 +845,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - 2012 software, parking display without a camera: iDrive stays when you chose it before (7b195629).
 - Our page has the Multimedia icon again, not the one of the page before (1f0cd1d2).
 - A USB phone that is there but not ticked: the status page says so and where to tick it (c5dd1586).
+- Installer: says after an install that the restart switches to the new version's slot (dcc9c41a).
