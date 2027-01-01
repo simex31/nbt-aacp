@@ -840,3 +840,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - 6WB cluster: one refusal no longer puts it on transmission type 4 (1f389b13).
 - 6WB: the cluster is asked how big the top line's field is, instead of taking the F10's (ada293c5).
 - Cluster: a letter and its combining accent go as one letter, "ć" is no longer "c?" (54c05dcb).
+- 2012 software: the entry in Multimedia, our page back after parking without a camera, main menu at the start
+  (fe3c8a10).

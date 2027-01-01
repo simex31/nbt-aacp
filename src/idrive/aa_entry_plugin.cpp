@@ -621,6 +621,8 @@ bool g_pdcFromAa=false;       // the parking assistant came up over the Android 
 volatile bool g_pdcBack=false; // the parking assistant went off over Android Auto (TargetPoll: see above)
 long long g_pdcReturnUntil=0;  // after the parking assistant's off: iDrive's return expected until then (logged)
 bool g_pdcActive=false;       // parking assistant on: never hold, picture hidden
+volatile bool g_noCamera=false; // the car is coded without a camera (codingLocked)
+bool g_pdcOnly=false;         // nothing but our page was meant to come after the display (parkReturnWithoutFocus)
 // The display coming on (user 2026-12-03): with the car unlocked, the NBT starts with its display off; CarPlay /
 // Android Auto connects and is shown, and when the driver presses START, the display comes on, the picture shows for a
 // second, then iDrive puts its own pages in front. CDS driving.keyPosition (the key / terminal state) and hmi.display
@@ -752,6 +754,7 @@ bool onPdc(void*,const bmw::BasicString<unsigned short>& v){
         if(g_pdcFromAa){
             g_pdcFromAa=false;
             g_pdcOffMs=now_ms();
+            g_pdcOnly=g_noCamera&&access(kLeave,F_OK)!=0;
             unlink(kLeave);
             g_pdcBack=true;                                   // TargetPoll: iDrive's own return, then CarPlay
             plog("parking assistant off: back to Android Auto",0);
@@ -2011,10 +2014,10 @@ void TargetPoll::run() {
                  "parking assistant off: iDrive did not bring our page back within 6 s",0);
             g_pdcReturnUntil=0;
         }
-        if(g_pdcReturnUntil&&parkReturnWithoutFocus(e->holdVisible(),e->holdFocused(),now-(g_pdcReturnUntil-6000))){
+        if(g_pdcReturnUntil&&parkReturnWithoutFocus(e->holdVisible(),e->holdFocused(),now-(g_pdcReturnUntil-6000),g_pdcOnly)){
             g_pdcReturnUntil=0;
             touch(kShowRequest);
-            plog("parking assistant off: iDrive shows our page without the focus -> show request",0);
+            plog("parking assistant off: iDrive left our page without the focus -> show request, visible",e->holdVisible()?1:0);
         }
     }
     {   // iDrive's call screens (see kCall)
@@ -3964,7 +3967,8 @@ static void codingLocked(const OeMap* m,int n){
     char msg[120];
     snprintf(msg,sizeof msg,"coding: no camera %d, no rear view %d, no parking display %d, 6WA navigation %d",cam,rv,pdc,k6wa);
     plog(msg,0);
-    if(cam==1&&rv==1&&pdc==1)touch("/fs/ram3/bcl-no-reverse-view");
+    g_noCamera=cam==1&&rv==1;
+    if(g_noCamera&&pdc==1)touch("/fs/ram3/bcl-no-reverse-view");
     if(k6wa==1)touch("/fs/ram3/bcl-kombi-6wa");
 }
 static void lumTryHook(){
