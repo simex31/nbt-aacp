@@ -69,6 +69,10 @@ int main() {
     check("no rows", listLine(std::vector<kombi::Row>(), 1, std::vector<std::string>()), "00000000ffff000000");
     act[1] = "";
     check("no action", listLine(rows, 2, act), hex(line(0x02, 0x03, "Song")).c_str());
+    // the icon: the list id byte
+    check("media icon", listLine(rows, 2, act, kIconMedia), hex(line(0x04, 0x03, "Song")).c_str());
+    check("call icon", listLine(rows, 2, act, kIconCall), hex(line(0x0B, 0x03, "Song")).c_str());
+    check("no rows, icon", listLine(std::vector<kombi::Row>(), 1, std::vector<std::string>(), kIconRing), "00000000ffff000000");
     // detection: any 0101 answer wins, even late; 3002 only after kDecideMs
     checkKind("6WA", decide(true, true, 0), kSixWa);
     checkKind("6WA late", decide(true, true, 9000), kSixWa);

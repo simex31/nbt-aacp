@@ -864,3 +864,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Basic (low) cluster (KOMBI low): the roller's lists show as one line on it (f1775761).
 - Basic cluster: the trip data's answers keep the normal cluster lists; room for the extra message route (2354905d).
 - Basic cluster: a cluster answering at 0102 is a normal 6WA/6WB, not a basic one (a5a1555b).
+- Basic cluster: the line gets an icon by the list's kind (dfcd9180).

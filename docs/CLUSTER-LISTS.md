@@ -194,13 +194,32 @@ before. Code: `kombi_basic.hpp`, host test `test_kombi_basic_host.cpp`.
 
 | `C04`, a Set (op 0) to `3002 E0/02` (write only) | Bytes |
 |---|---|
-| The line | `[list id 02][flags] 01 00 ff ff`, then the text: `00`, UTF-16BE, `00 00` |
+| The line | `[list id][flags] 01 00 ff ff`, then the text: `00`, UTF-16BE, `00 00`; the list id is the icon (below) |
 | Flags | `10` when the row is selectable, plus `2` first row, `1` last row, `3` a row in between (more than one row) |
 | Clear | `00 00 00 00 ff ff 00 00 00` |
 | `C05` | one byte of state (Get: `00`) |
 
 Car 2026-12-23: `02 13 01 00 ff ff` + "NBT TEST" from our own MOST device showed on the cluster; list ids `01` and
 `03` did nothing.
+
+The list id is the icon left of the line. Car 2026-12-26, MINI F56 with the base cluster (kaiserdj, #251), with flags `00`:
+
+| List id | Icon | nbt_knob uses it for |
+|---|---|---|
+| `01`, `02`, `05` | Radio, red-orange | `02`: the overlay menu (BMW's own) |
+| `03`, `04`, `06`, `07` | Media player, red-orange | `04`: the track list |
+| `08`, `09` | Speech bubble and handset, blue | `08`: recent calls, favourites |
+| `0A` | Speaking person, blue, in a blue frame | an incoming call |
+| `0B` | Contact, blue, in a blue frame | dialling, a call, call ended |
+| `0C`..`0F` | Nothing, the trip computer stays | - |
+
+Media takes `04` and not `03`, as `03` did nothing in the F30. Only `02` has been seen in an F30 so far.
+
+Probed in the same MINI: the base cluster answers only at `3002 E0/02`. Its function list (FktIDs `00 1c 04 c0 60`) is
+`000`, `001` and `C04`..`C06`; `C05` reads `00`, `C06` refuses a Get (`op F`, `03 00`). `3002 E0/00`, `E0/03` and `82/00`
+do not answer, and `3002 E0/01` carries only the car's data (date and time, consumption, Check Control). So `C04` is
+the only text this cluster shows, and it has no image channel. Unicode arrows (`↑ ↓ ← → ↗ ↖ ↻ ↺`) in `C04` show as they
+are, and with flags `00` the line has no check mark: the check mark is the cluster's sign for "selectable" (`10`).
 
 Limits:
 
@@ -211,7 +230,8 @@ Limits:
   250 ms after each turn, push, long push or PHONE.
 - The HMI's close is never heard, so only nbt_knob's timeouts close a list (5 s, the track list 10 s).
 - Navigation, the HUD and the trip computer: not on this cluster. It has no image channel, only this text line.
-- Not car-tested yet: the flags as drawn, "›" / "‹", 30 characters, non-ASCII titles.
+- Car-tested in the MINI F56 only: the flags as drawn (a selectable row has a check mark), "›" / "‹", the icons. There
+  about 25 of the 30 characters show. Not tested yet: the icons in an F30, non-ASCII titles.
 
 ## The data (nbt_carplay, `cp_iap2.c`)
 

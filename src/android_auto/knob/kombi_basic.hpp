@@ -12,12 +12,18 @@
 //   C05: one byte of state (Get: 00)
 // Car 2026-12-23 (F30 BKOMBI): "02 13 01 00 ff ff" + "NBT TEST" from our own MOST device showed on the cluster; list ids
 // 01 and 03 did nothing. The HMI writes its own line at every roller turn; the last line sent stays.
+// The list id is the line's icon. Car 2026-12-26 (MINI F56 BKOMBI, kaiserdj, #251): 01 / 02 / 05 a radio, 03 / 04 / 06 / 07
+// a media player, 08 / 09 a phone (speech bubble and handset), 0A a speaking person and 0B a contact, both in a blue
+// frame; 0C..0F show nothing (the trip computer stays). Media takes 04, not 03, which did nothing in the F30; the ids
+// other than 02 are not tried in an F30 yet.
 #pragma once
 #include "kombi_list.hpp"
 
 namespace kbasic {
 
 enum { kMaxChars = 30, kListId = 0x02, kDecideMs = 3000 };
+// the line's icon per list (the list id)
+enum Icon { kIconRadio = 0x02, kIconMedia = 0x04, kIconPhone = 0x08, kIconRing = 0x0A, kIconCall = 0x0B };
 enum Fkt { kLine = 0xC04 };
 enum Kind { kWait, kSixWa, kBasic, kNone };
 // the arrows of the track list's words, written past the symbol filter (not car-tested; '>' / '<' if they show '?')
@@ -67,15 +73,15 @@ inline std::vector<uint8_t> rowLine(uint8_t id, uint8_t flags, const kombi::Row&
     return v;
 }
 
-// the list's line: its focused row (1-based; 0 the first, past the end the last), selectable when it has an action;
-// no rows clear the line
+// the list's line: its focused row (1-based; 0 the first, past the end the last), selectable when it has an action,
+// with the list's icon (Icon); no rows clear the line
 inline std::vector<uint8_t> listLine(const std::vector<kombi::Row>& rows, unsigned focus,
-                                     const std::vector<std::string>& act) {
+                                     const std::vector<std::string>& act, uint8_t icon = kListId) {
     if (rows.empty()) return clear();
     const unsigned n = (unsigned)rows.size();
     const unsigned f = focus < 1 ? 1 : focus > n ? n : focus;
     const bool selectable = f - 1 < act.size() && !act[f - 1].empty();
-    return rowLine(kListId, flags(n, f, selectable), rows[f - 1]);
+    return rowLine(icon, flags(n, f, selectable), rows[f - 1]);
 }
 
 // a FBlock E0 message as an answer: kFromSix any from 0101 (an error too, and the trip poll's answers: a cluster is
