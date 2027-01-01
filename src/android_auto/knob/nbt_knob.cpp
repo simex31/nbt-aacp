@@ -3609,13 +3609,14 @@ void onKombi(const nbt::most::View& m, void*) {
     g_hmiClosed = m.fkt == kombi::kInfo && m.len >= 2 && m.data[1] == 0;
     pthread_mutex_unlock(&g_mx);
 }
-// the FktIDs answers: any from 0101 (an error too: a cluster is there), the status from 3002 E0/02
+// the cluster's answers (kbasic::answerFrom): any FBlock E0 message from 0101, so the trip poll's every 30 s too (a 6WA
+// slow to answer the FktIDs Get still goes back to CA lists); the FktIDs status from 3002 E0/02
 void onFktIds(const nbt::most::View& m, void*) {
-    const bool six = m.src == 0x0101, basic = m.src == 0x3002 && m.inst == 0x02 && m.op == 0xC;
-    if (!six && !basic) return;
+    const int from = kbasic::answerFrom(m.src, m.inst, m.fkt, m.op);
+    if (!from) return;
     pthread_mutex_lock(&g_mx);
-    if (six) g_kombiAnswered = true;
-    if (basic) g_basicAnswered = true;
+    if (from == kbasic::kFromSix) g_kombiAnswered = true;
+    if (from == kbasic::kFromBasic) g_basicAnswered = true;
     pthread_mutex_unlock(&g_mx);
 }
 
@@ -4521,7 +4522,8 @@ int main(int argc, char** argv) {
     if (!trace && !most.addRoute(0x03, 0x00, 0xC03, 0xC, &onSource, NULL)) printf("[Knob] no room for the audio source route\n");
     if (!trace && !most.addRoute(0xCA, 0x00, nbt::most::kAny, 0xC, &kl::onKombi, NULL))
         printf("[Knob] no room for the cluster list route (the HMI's lists are not answered)\n");
-    if (!trace && !most.addRoute(0xE0, nbt::most::kAny, 0x000, nbt::most::kAny, &kl::onFktIds, NULL))
+    // routes with every option on: 16 with this one, the router's kMaxRoutes; a new route needs room made first
+    if (!trace && !most.addRoute(0xE0, nbt::most::kAny, nbt::most::kAny, nbt::most::kAny, &kl::onFktIds, NULL))
         printf("[Knob] no room for the cluster detection route\n");
     if (!most.addRoute(0x03, 0x00, 0x053, nbt::most::kAny, &onSourceResult, NULL)) printf("[Knob] no room for the switch result route\n");
     if (!most.addRoute(0x03, 0x00, 0x054, nbt::most::kAny, &onSourceResult, NULL)) printf("[Knob] no room for the remove result route\n");

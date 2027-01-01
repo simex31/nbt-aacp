@@ -188,7 +188,7 @@ iDrive's HMI has a second path for it: FBlock `E0` (KombiInterface) instance `02
 on over K-CAN. The cluster shows one line: the list's focused row.
 
 nbt_knob picks the path itself at each MOST link up. It sends one FktIDs Get to `0101 E0/00` and one to `3002 E0/02`,
-and both again after 1.5 s while `0101` has not answered. Any answer from `0101` means CA lists, also a late one. `3002` alone after 3 s means the base cluster, and knob.log
+and both again after 1.5 s while `0101` has not answered. Any FBlock `E0` message from `0101` means CA lists, also a late one (the trip poll's answers count too). `3002` alone after 3 s means the base cluster, and knob.log
 says `[Cluster] base cluster (KOMBI low): lists as one line to 3002 E0/02`. With no answer, the lists go to `0101` as
 before. Code: `kombi_basic.hpp`, host test `test_kombi_basic_host.cpp`.
 

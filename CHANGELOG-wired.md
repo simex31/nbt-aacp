@@ -862,3 +862,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - The closed track list's title is not sent during a call on the car's telephone (6b4becf8).
 - Basic (low) cluster: the line format for the roller's lists (50f53ece).
 - Basic (low) cluster (KOMBI low): the roller's lists show as one line on it (f1775761).
+- Basic cluster: the trip data's answers keep the normal cluster lists; room for the extra message route (2354905d).

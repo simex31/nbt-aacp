@@ -77,6 +77,15 @@ int main() {
     checkKind("basic", decide(false, true, 3000), kBasic);
     checkKind("none yet", decide(false, false, 2999), kWait);
     checkKind("none", decide(false, false, 3000), kNone);
+    // which E0 message is an answer: anything from 0101 (the trip poll's answers too); from 3002 only the E0/02 FktIDs
+    check("0101 FktIDs", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x0101, 0x00, 0x000, 0xC)), "01");
+    check("0101 trip 509", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x0101, 0x00, 0x509, 0xC)), "01");
+    check("0101 error", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x0101, 0x00, 0x000, 0xF)), "01");
+    check("3002 E0/02 FktIDs", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x3002, 0x02, 0x000, 0xC)), "02");
+    check("3002 E0/02 C05", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x3002, 0x02, 0xC05, 0xC)), "00");
+    check("3002 E0/02 error", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x3002, 0x02, 0x000, 0xF)), "00");
+    check("3002 E0/00", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x3002, 0x00, 0x000, 0xC)), "00");
+    check("HMI", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x2021, 0x02, 0x000, 0xC)), "00");
     printf("%d/%d passed\n", g_n - g_fail, g_n);
     return g_fail ? 1 : 0;
 }

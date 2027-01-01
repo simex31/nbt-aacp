@@ -78,6 +78,15 @@ inline std::vector<uint8_t> listLine(const std::vector<kombi::Row>& rows, unsign
     return rowLine(kListId, flags(n, f, selectable), rows[f - 1]);
 }
 
+// a FBlock E0 message as an answer: kFromSix any from 0101 (an error too, and the trip poll's answers: a cluster is
+// there; a "not delivered" never reaches the routes), kFromBasic the status of 3002 E0/02's FktIDs, 0 anything else
+enum From { kFromSix = 1, kFromBasic = 2 };
+inline int answerFrom(uint16_t src, uint8_t inst, uint16_t fkt, uint8_t op) {
+    if (src == 0x0101) return kFromSix;
+    if (src == 0x3002 && inst == 0x02 && fkt == 0x000 && op == 0xC) return kFromBasic;
+    return 0;
+}
+
 // the cluster, from the answers to a FktIDs Get to 0101 E0/00 and to 3002 E0/02, waitedMs after them: any answer from
 // 0101 is a 6WA/6WB (even a late one: such a car never stays in this mode); 3002 alone, once kDecideMs went by, a BKOMBI
 inline Kind decide(bool kombiAnswered, bool basicAnswered, long long waitedMs) {
