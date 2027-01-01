@@ -1961,6 +1961,7 @@ static void oeDeferredTick();
 static void oeSyncRowLabel(int kind);
 static void oeProcessLeaveBack(Entry* e);
 static void keysPoll(bool running);
+static void backToOurs(bool on);
 
 void TargetPoll::run() {
     if(!app||!e||e->stopping){active=false;return;}
@@ -1990,6 +1991,7 @@ void TargetPoll::run() {
     {   // after the parking assistant (see g_pdcFromAa): iDrive comes back into our app by itself, on the hold state
         const long long now=now_ms();
         if(pdcOverInFront(g_appOver!=0,e->holdFocused(),now-g_appMs))g_appOver=2;
+        if(g_appOver!=1)backToOurs(false);
         if(running&&pdcOverInFront(g_pdcActive,e->holdFocused(),now-g_pdcOnMs)){   // our page in front
             pdcTakenOff();
             if(unlink(kHidden)==0)plog("parking assistant over: picture shown",0);
@@ -3145,6 +3147,8 @@ static void oeApplyRowLabelLocked(int kind){
     sigaction(SIGSEGV,&old,NULL);
 }
 
+static unsigned long g_oePageOf=0;        // the state manager's function for the page of a StateId
+
 // The page on the left of ours (its parent) is iDrive's main menu, as for the Multimedia list, which is asked for it. iDrive had
 // put ours under the main menu that only car-sharing cars have (our applicationType): an empty page in every other car (owner's
 // F10, 2026-12-28). Not the list itself: OPTION shows the entries of every page on the left too (PR 464, discussion 444).
@@ -3170,6 +3174,7 @@ static void oeSetParentLocked(){
             for(unsigned int* p=*((unsigned int**(*)(unsigned long))vt[45])(page);p;p=(unsigned int*)p[0])
                 if(p[2]==g_oeHoldHmiId)p[3]=(unsigned int)menu;
             ((void(*)(unsigned long,unsigned long,int))vt[46])(page,g_oeHoldHmiId,menu);
+            g_oePageOf=(unsigned long)pageOf;
         }
         plog(ours?"oe register: on the left of our page the main menu [StateId]":"oe register: our page or the main menu not found",menu);
     } else {
@@ -3299,6 +3304,20 @@ static void setActiveApp(int app){
     *(int*)(sm+field)=app;
     ((void(*)(unsigned long,int))g_pageEvent)(g_lumObj,-5);
 }
+// BACK out of a camera display over our page. Under the same page on the left (the main menu) iDrive goes back only to a page with at
+// least the display's priority (HmiMain3D 0x8983f30; 101, the rear camera 104 with the US rule), and ours has none, so BACK did nothing
+// (wolffire201, discussion 495). With iDrive's own function for it, and only while the display is open: its popups are sorted by it too
+static volatile unsigned long g_oeBackPage=0;   // our page while it has the priority
+static void backToOurs(bool on){                // on iDrive's thread; off on the poll's too
+    unsigned long page=g_oeBackPage;
+    g_oeBackPage=0;
+    if(on&&g_oePageOf){
+        const unsigned long ctx=g_oeSvcObj+(unsigned long)g_oeSvcCtxOff;
+        const unsigned long sm=((unsigned long(*)(unsigned long,int))(*(unsigned int*)(*(unsigned int*)ctx+16)))(ctx,10);
+        g_oeBackPage=page=((unsigned long(*)(unsigned long,unsigned long))g_oePageOf)(sm,g_oeHoldHmiId);
+    }
+    if(page)((void(*)(unsigned long,unsigned long,int))(*(unsigned int*)(*(unsigned int*)page+62*4)))(page,g_oeHoldHmiId,on?104:0);
+}
 static int oeHookGetActiveApp(void* self){
     int (*const get)(void*)=(int(*)(void*))g_oeOrigGetActiveApp;
     if(g_appOver==2&&pthread_equal(pthread_self(),g_appThread)){
@@ -3349,9 +3368,11 @@ static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
         const bool overOurs=!isPark&&g_oeMacroSavedHold&&g_pageEvent&&g_lumObj&&g_appBefore>=0;
         if(g_pageEvent&&g_lumObj&&g_appBefore>=0){g_appThread=pthread_self();g_appMs=now_ms();g_appOver=1;}
         if(rearUnder&&g_pageEvent&&g_lumObj&&g_appBefore>=0)setActiveApp(g_oeMacroApps[0]);
+        backToOurs(false);   // an opening display closes only the pages below its priority: ours has to be one, or iDrive gets no key
         if(g_oeOrigActivateMacroApp)
             ((void(*)(void*,int,bool))g_oeOrigActivateMacroApp)(self,macroApp,open);
         if(overOurs)setActiveApp(macroApp);
+        if(g_appOver==1&&g_oeMacroSavedHold==kParkOurs)backToOurs(true);
         return;
     }
     bool running=false;
@@ -3491,8 +3512,12 @@ static void oeHookRequestBestState(void* self,unsigned /*userParam*/,int request
             const unsigned long smVt=*(unsigned int*)sm;
             if(forceStateChange)
                 ((void(*)(void*,unsigned long))(*(unsigned int*)(smVt+52)))(sm,holdId);
-            else
+            else{   // iDrive's wish, not the driver's: never over a camera display
+                const bool covered=g_oeBackPage!=0;
+                backToOurs(false);
                 ((void(*)(void*,unsigned long,int))(*(unsigned int*)(smVt+44)))(sm,holdId,requestFocus?1:0);
+                if(covered)backToOurs(true);
+            }
         }
     }
 }
