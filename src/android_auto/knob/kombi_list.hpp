@@ -54,7 +54,7 @@ inline void put16(std::vector<uint8_t>& v, unsigned x) { v.push_back((uint8_t)(x
 // showed as "Iubi ?"): emoji and anything outside the BMP, the symbols the cluster shows as '?' (ctext::symbol: hearts,
 // stars, arrows, bullets, variation selectors), a broken sequence; until then each was '?'. A letter and its combining
 // accent go as one letter, as in a street (ctext::joinAccent; not seen in a list yet)
-inline void putText(std::vector<uint8_t>& v, const std::string& s) {
+inline void putText(std::vector<uint8_t>& v, const std::string& s, size_t most = kMaxChars) {
     std::vector<unsigned> out;
     for (size_t i = 0; i < s.size();) {
         const unsigned char c = (unsigned char)s[i];
@@ -78,7 +78,7 @@ inline void putText(std::vector<uint8_t>& v, const std::string& s) {
         out.push_back(cp);
     }
     while (!out.empty() && out.back() == ' ') out.pop_back();
-    for (size_t i = 0; i < out.size() && i < (size_t)kMaxChars; ++i) put16(v, out[i]);
+    for (size_t i = 0; i < out.size() && i < most; ++i) put16(v, out[i]);
 }
 
 inline std::vector<uint8_t> content(uint8_t id, const std::vector<Row>& rows) {

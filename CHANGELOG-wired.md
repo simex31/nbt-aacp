@@ -847,3 +847,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - A USB phone that is there but not ticked: the status page says so and where to tick it (c5dd1586).
 - Installer: says after an install that the restart switches to the new version's slot (dcc9c41a).
 - Installer logs: no "not running yet" note for the version that runs, after an update stick was left in (20c60dbf).
+- The iPhone's play queue as a song list in the cluster: turn or push the roller, push a song to play it (79f66123).
