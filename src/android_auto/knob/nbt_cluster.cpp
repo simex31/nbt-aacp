@@ -747,6 +747,14 @@ void bar(int value, unsigned inst = kBar) {
     b.push_back(0); b.push_back(0); b.push_back((uint8_t)(value >> 8)); b.push_back((uint8_t)value);   // i32 value
     b.push_back(2); send(0x227, b);
 }
+// the bar's scale (229: type, lowest, highest, step, each number an i32 with one byte after it): BMW's navigation sets
+// 0..255 when it makes its areas. Not in bforecast's X3 (428): there the bar's frame stayed empty. The logs show BMW's first
+// 12 bytes; the last 6 are what st1ng's clusterhud-service sends for a 6WB's bar (an F33). A 6WA's own program takes nothing
+// but the highest from it (read by LeongKY, HUD-Plus). A MINI's bar 0x16 was empty without a 229 too (st1ng's notes)
+void barRange(unsigned inst) {
+    static const uint8_t kRange[] = { 1, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 1, 0 };
+    std::vector<uint8_t> b; put16(b, inst); b.insert(b.end(), kRange, kRange + sizeof(kRange)); send(0x229, b);
+}
 void text(unsigned inst, const std::string& iso) {
     std::vector<uint8_t> b; put16(b, inst); b.push_back(1);          // 01: the 6WB shows Latin-1 (car 2026-12-13: š, Ž wrong; cluster_text.hpp)
     for (size_t i = 0; i < iso.size(); ++i) b.push_back((uint8_t)iso[i]);
@@ -1959,7 +1967,7 @@ int main(int argc, char** argv) {
     }
 
     const long long t0 = nowMs();
-    bool shown = false, barShown = false;
+    bool shown = false, barShown = false, barRanged = false;
     unsigned cur6waBuf = layout.drawB;   // 6WA: next draw goes into the other buffer, then 20E swaps to it
     int drawn = -1000, drawnExit = 0; long long drawnAngle = -999; std::string drawnExits, drawnLanes; int drawnExitNo = 0;
     unsigned drawnTune = 0;
@@ -2286,7 +2294,7 @@ int main(int argc, char** argv) {
                 // layout comes with BMW's guiding step, sent with the frames (below)
                 if (g_hudDev) { OneTerminal hud(true); visible(kIconA, false); visible(kIconB, false); }
             }
-            shown = true; drawn = -1000; lastBar = -1; barShown = false; drawnLanes = "\x01";
+            shown = true; drawn = -1000; lastBar = -1; barShown = barRanged = false; drawnLanes = "\x01";
             drawnKind = gv::kFar; hudStep = 0; arrivedAt = 0;
             shownStreet = shownHudStreet = shownDist = shownUnit = "\x01"; shownShield.clear(); shownHudShield.clear();
         }
@@ -2464,6 +2472,7 @@ int main(int argc, char** argv) {
                 if (plain6waBar()) {   // BMW's bar 0x16 as on the 6WB: from its MAIN point (gvBar), hidden before it and at a destination
                     if (ph >= 3 && btype != 3) {
                         const int v = gvBar(n.dist);
+                        if (g_slowOnly && !barRanged) { barRange(k6waWideBar); barRanged = true; }   // once each time we show up
                         if (v != lastBar) { bar(v, k6waWideBar); lastBar = v; }
                         if (!barShown) { visible(k6waWideBar, true); barShown = true; }
                     } else if (barShown) { visible(k6waWideBar, false); barShown = false; lastBar = -1; }

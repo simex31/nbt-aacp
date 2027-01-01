@@ -695,6 +695,27 @@ static Small smallPair(const std::string& path) {
     fclose(f);
     return r;
 }
+// the scale of BMW's bar 0x16 (229): how often it went out, how often with other bytes than BMW's 0..255, and how many of the
+// bar's values came before it, counted anew each time the guidance area is shown
+struct Range { int sent, other, valuesBefore, shows; };
+static Range range16(const std::string& path) {
+    Range r; r.sent = r.other = r.valuesBefore = r.shows = 0;
+    bool have = false;
+    FILE* f = fopen(path.c_str(), "r");
+    if (!f) return r;
+    char* line = 0; size_t cap = 0;
+    while (getline(&line, &cap, f) > 0) {
+        if (!strncmp(line, "204 ", 4) && strstr(line, "82/00: 00 01 01")) { have = false; ++r.shows; }
+        if (!strncmp(line, "229 ", 4)) {
+            have = true; ++r.sent;
+            if (!strstr(line, "82/00: 00 16 01 00 00 00 00 00 00 00 00 FF 00 00 00 00 01 00")) ++r.other;
+        }
+        if (!strncmp(line, "227 ", 4) && strstr(line, "82/00: 00 16 ") && !have) ++r.valuesBefore;
+    }
+    free(line);
+    fclose(f);
+    return r;
+}
 // a stream without the pictures and BMW's bar 0x16
 static std::string noPictures(const std::string& s) {
     std::string o;
@@ -724,6 +745,7 @@ int main(int argc, char** argv) {
     std::map<std::string, Area15> found;
     std::map<std::string, Pairs> went;
     std::map<std::string, Type4> slow;
+    std::map<std::string, Range> scale;
     std::map<std::string, Small> pictures;
     for (size_t i = 0; i < host::kSetupCount; ++i)
         for (int with = have ? 1 : 0; with >= 0; --with) {
@@ -749,7 +771,7 @@ int main(int argc, char** argv) {
                 check(n + ": filled shapes only, no lines", (!with || r.fills > 0) && !r.lines);   // without the shapes nothing is drawn here
                 if (r.ownPair || r.lines || r.firstBar) printf("     %d pictures, own pair %d, bar off %d on %d, lines %d, fills %d\n", r.pictures, r.ownPair, r.barOff, r.barOn, r.lines, r.fills);
             }
-            if (!with) { found[host::kSetups[i].name] = area15(out); went[host::kSetups[i].name] = pairs(out); slow[host::kSetups[i].name] = type4(out); }
+            if (!with) { found[host::kSetups[i].name] = area15(out); went[host::kSetups[i].name] = pairs(out); slow[host::kSetups[i].name] = type4(out); scale[host::kSetups[i].name] = range16(out); }
             if (with || !have) pictures[host::kSetups[i].name] = smallPair(out);
             unlink(out);
         }
@@ -828,12 +850,18 @@ int main(int argc, char** argv) {
         check(n + ": then the same stream as a 6WB forced to 6WA, its texts in UTF-16, but for the pictures", !found[n].tail.empty() &&
               asFast(noPictures(found[n].tail)) == asFast(noPictures(asUtf16(found["6wb-forced6wa"].tail))));
         check(n + ": BMW's bar in the small pair", went[n].barSmall > 0);
+        const Range& z = scale[n];
+        printf("     %s: the bar's scale %d times, the area shown %d times\n", n.c_str(), z.sent, z.shows);
+        check(n + ": the bar's scale before its first value, once each time at most", z.sent > 0 && !z.other && !z.valuesBefore && z.sent <= z.shows);
         const Small& q = pictures[n];
         printf("     %s: %d polygons, to x %d, from y %d, %d corners at most\n", n.c_str(), q.polys, q.right, q.top, q.corners);
         check(n + ": no sign cut off at the right", q.right <= 145);
         if (have) check(n + ": nothing in the top rows, polygons of 26 corners at most (our ring's)", q.polys > 100 && q.top >= 6 && q.corners <= 26);
         check(n + ": no Latin-1 text", !latin1Texts(found[n].tail) && latin1Texts(found["6wb-forced6wa"].tail) > 5);
     }
+    int others = 0;
+    for (std::map<std::string, Range>::const_iterator i = scale.begin(); i != scale.end(); ++i) if (i->first.compare(0, 5, "type4")) others += i->second.sent;
+    check("no other cluster gets the bar's scale from us", !others);
     check("the others stay on type 0", slow["6wa"].slow == 0 || slow["6wa"].fastAfter > 100);
     static const char* const kAt[] = { "at0102", "at0102-routed", "at0102-6wa", "at0102-f15" };
     for (size_t i = 0; i < 4; ++i)
