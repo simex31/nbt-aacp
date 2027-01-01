@@ -851,3 +851,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Cluster: the track list closes 5 s after the last action; the song list keeps its 10 s (1ea281cf).
 - Song list: the play queue is asked for again when it goes missing, e.g. another playlist or back from an audiobook
   (f8a12336).
+- While CarPlay plays, iDrive draws no list of its own over ours in the cluster (163f14e6).
