@@ -33,6 +33,11 @@ def harden_session(source):
                     if (cryptor_.isHandshakeComplete()) continue;
                     printf("[AASession] Terminal TLS read error: %s\\n", cryptor_.lastError());
                     break;''')
+    # ChaCha20-Poly1305 records have no explicit nonce: bytes 5..12 are ciphertext there, so counting them logged a
+    # "SEQUENCE JUMP" for every record. No counter, no jump; the other record lines stay and say "seq 0".
+    replace('    for (int i = 5; i < 13; ++i) seq = (seq << 8) | p[i];', '''    const bool counted = cryptor_.recordsCarryCounter();
+    for (int i = 5; counted && i < 13; ++i) seq = (seq << 8) | p[i];''')
+    replace('    rx_seq_known_ = true;', '    rx_seq_known_ = counted;')
     replace('            noteRxMsg(msg_id);', '''            const bool version = channel == 0 && msg_id == 2;
             const bool tls = channel == 0 && msg_id == 3;
             const bool ping = channel == 0 && msg_id == 11;

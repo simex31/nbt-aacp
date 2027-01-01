@@ -29,8 +29,9 @@ struct AACryptor::State {
     size_t consumed;
     bool complete, failed;
     bool pinned, anyLeaf;
+    bool counter;   // recordsCarryCounter(), set once when the handshake ends
     unsigned char peer_digest[32];
-    State() : consumed(0), complete(false), failed(false), pinned(false), anyLeaf(false) {
+    State() : consumed(0), complete(false), failed(false), pinned(false), anyLeaf(false), counter(false) {
         mbedtls_ssl_init(&ssl); mbedtls_ssl_config_init(&config);
         mbedtls_x509_crt_init(&cert); mbedtls_x509_crt_init(&ca);
         mbedtls_pk_init(&key); mbedtls_entropy_init(&entropy);
@@ -165,6 +166,7 @@ bool AACryptor::init() {
 }
 
 bool AACryptor::isHandshakeComplete() const { return state_ && state_->complete && !state_->failed; }
+bool AACryptor::recordsCarryCounter() const { return state_ && state_->counter; }
 size_t AACryptor::pendingOut() const { return state_ ? state_->output.size() : 0; }
 bool AACryptor::feed(const uint8_t* data, size_t n) {
     if (!state_ || state_->failed || (!data && n)) return false;
@@ -186,6 +188,8 @@ bool AACryptor::handshake(std::vector<uint8_t>& out) {
         const uint32_t result = mbedtls_ssl_get_verify_result(&state_->ssl);
         if (result)
             printf("[TLS] phone certificate not verified (0x%x), accepted\n", (unsigned)result);
+        const char* suite = mbedtls_ssl_get_ciphersuite(&state_->ssl);
+        state_->counter = suite && (strstr(suite, "-GCM-") || strstr(suite, "-CCM"));
         state_->complete = true;
         return true;
     }

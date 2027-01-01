@@ -817,3 +817,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Android phone that BMW's own pre-boot USB handlers hold ("busy"): those handlers are ended and the switch retried,
   up to 3 times (ea3e2154).
 - CarPlay guidance: a route starts with its first turn, no distance without an arrow before it (68b0248e).
+- Android Auto: no "SEQUENCE JUMP" log line for every record with ChaCha20 (dca3b71b).
