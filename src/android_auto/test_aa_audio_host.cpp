@@ -10,7 +10,7 @@
 // back. Tones keep their level with the rest at the 16-bit floor; 16 kHz guidance is converted as cleanly; the phone's
 // bytes are reported played exactly (flow control). After +21 dB the limiter's state ends as a fresh one's, never
 // subnormal, and a mix that takes 5 ms does not slow the writer down (a model input freeing a buffer every 21.3 ms).
-// The short ways of 2026-12-29 (music copied instead of mixed, packets queued at once, many frames converted in one call) leave the same
+// The short ways of 2026-12-29 (music copied instead of mixed, silence when nothing plays, packets queued at once, many frames converted in one call) leave the same
 // samples and state.
 #include "aa_media_out.cpp"
 #include "../carplay/hq_resample.h"   // (aa_media_out.cpp has it since 2026-12-13; here for the ideal output)
@@ -528,6 +528,34 @@ int main() {
         snprintf(what, sizeof(what), "the converter many frames at a time, %s: as frame by frame (%u and %u frames)",
                  simd ? "SSE" : "x87", made[0], made[1]);
         check(same && made[0] > 35000 && made[1] > 42000, what);
+    }
+
+    // 14. nothing plays: silence at once, but only when the last sample has died away and no prompt is due
+    {
+        static int16_t o[2 * 1024];
+        playing(in, 6000);
+        playOut(o);
+        bool ok = !mixCopy(o, 64, 4096);          // still !waiting: the loop counts it as dry
+        mixMain(o, 64);
+        ok = ok && g_s[S_MEDIA].dry == 1 && !mixCopy(o, 64, 4096) && o[0] && o[126];   // dying away
+        mixMain(o, 1024);
+        memset(o, 1, sizeof(o));
+        ok = ok && mixCopy(o, 1024, 4096) == 1024 && !o[0] && !memcmp(o, o + 1, sizeof(o) - 2);
+        ok = ok && !mixCopy(o, 64, 5786);
+        g_mFade = 1.0; ok = ok && !mixCopy(o, 64, 4096); g_mFade = 0.0;   // music that ended in silence: the next fades in
+        const std::vector<int16_t> p(3000, 1000);
+        onAudio(8, (const uint8_t*)&p[0], p.size() * 2);
+        ok = ok && !mixCopy(o, 64, 4096);
+        mixMain(o, 64);
+        ok = ok && o[0] == 1000 && o[127] == 1000;
+        check(ok, "nothing plays: silence at once, after the last sample has died away and until a prompt comes");
+        playing(in, 256);                         // the reserve not there yet: waiting, silent; then the music from its start
+        const bool silent = mixCopy(o, 64, 4096) == 64 && g_s[S_MEDIA].count == 256;
+        onAudio(9, (const uint8_t*)&in[2 * 256], 8000 * 4);
+        const bool starts = !mixCopy(o, 64, 4096);
+        mixMain(o, 1024);
+        check(silent && starts && g_mFade == 1.0 && !memcmp(o + 2 * 200, &in[2 * 200], 824 * 4),
+              "music that has just begun: silence until its reserve is there, then all of it");
     }
 
     printf("%d checks, %d failed\n", g_checks, g_failed);

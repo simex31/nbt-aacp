@@ -392,13 +392,19 @@ void* gainPoll(void*) {
 double g_mFade = 0.0, g_mLastL = 0.0, g_mLastR = 0.0, g_mTailL = 0.0, g_mTailR = 0.0;
 
 // Most of the time only music plays, with nothing to fade, duck or scale: then mixMain's loop gives every sample as it
-// came, so they are copied (with g_mx held; as mix_copy in cp_audio.c). Returns how many frames: up to the ring's end,
-// 0 when anything else is going on.
+// came, so they are copied (with g_mx held; as mix_copy in cp_audio.c). Or nothing plays at all (a pause, another source):
+// silence. Returns how many frames: up to the ring's end, 0 when anything else is going on.
 size_t mixCopy(int16_t* o, size_t frames, int gain) {
     Stream& m = g_s[S_MEDIA];
-    if (m.waiting || !m.count || m.cutFlag || g_mFade != 1.0 || g_duck != 1.0 || !g_mainLim.through(gain) ||
-        (g_elsewhere ? g_voiceMedia : !g_s[S_GUIDE].idle() || !g_s[S_SYSTEM].idle()) || !frames)
+    if (g_duck != 1.0 || !g_mainLim.through(gain) || (!g_elsewhere && (!g_s[S_GUIDE].idle() || !g_s[S_SYSTEM].idle())) ||
+        !frames)
         return 0;
+    if (m.idle() || (g_elsewhere && g_voiceMedia)) {
+        if (g_mFade != 0.0 || g_mLastL != 0.0 || g_mLastR != 0.0) return 0;   // the last sample is still dying away
+        memset(o, 0, frames * 4);
+        return frames;
+    }
+    if (m.waiting || !m.count || m.cutFlag || g_mFade != 1.0) return 0;
     size_t n = m.cap - m.rd;
     if (n > m.count) n = m.count;
     if (n > frames) n = frames;
