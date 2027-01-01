@@ -1359,6 +1359,7 @@ void airplay_request_ui(const char* url)
     if (url && *url)
         bp_set(p, "url", bp_str(url));
     send_simple(show ? "showUI" : "requestUI", p);
+    input_dashboard(0);
     say("airplay: %s %s", show ? "showUI" : "requestUI", url && *url ? url : "(CarPlay's home)");
 }
 
@@ -1780,10 +1781,12 @@ static void handle_command(struct session* s, const struct bp* body)
             bt_off(id);
     } else if (!strcmp(type, "requestUI")) {   /* the car's icon pressed (oem_icon): the car's action, nbt_knob */
         const char* url = params ? bp_text(params, "url") : 0;
-        /* "oem:back": a short BACK on CarPlay's home, where the iPhone has nothing to go back to. BACK for iDrive is the
+        /* "oem:back": a BACK on CarPlay's Dashboard, where the iPhone has nothing to go back to. BACK for iDrive is the
          * long one (nbt_knob; owner 2026-12-30: a short press on the home left CarPlay) */
         const int back = url && !strcmp(url, "oem:back");
-        if (!back)
+        if (back)
+            input_dashboard(1);
+        else
             flag_set("/fs/ram3/bcl-oem", "carplay\n");
         say("airplay: the iPhone asks for the car's own screen (requestUI%s%s): %s", url ? " " : "", url ? url : "",
             back ? "BACK on its home, CarPlay stays" : "the car's icon");

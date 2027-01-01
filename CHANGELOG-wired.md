@@ -830,3 +830,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - BACK out of a camera brings CarPlay back again (201f8538).
 - CarPlay: a short BACK on its home screen no longer opens iDrive (f44ed1f7).
 - A page opened after the rear camera stays, unless the driver left it by then (588d7d37).
+- CarPlay: MENU goes to the Dashboard with one press and stays there (78ee884d).
