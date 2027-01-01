@@ -4355,8 +4355,8 @@ void step(nbt::most::Client& most) {
     // an HMI that never answers says nothing of its lists: no key of the wheel for 10 s, then none is up
     keepTitle(most, hmi, heard ? hmiClosed || !hmi : now - g_carKeyMs > 10000, now);
     sourceLine(most, hmi, heard, hmiClosed, now);
-    // the source line goes without a word once iDrive sends a list or the source is another one: a close would clear iDrive's
-    if (g_cur.kind == kSource && (hmi > g_cur.sentMs || g_lastSource != (int)g_auxSource)) {
+    // the source line goes without a word once iDrive sends a list: a close would clear it
+    if (g_cur.kind == kSource && hmi > g_cur.sentMs) {
         g_cur.kind = kNone;
     }
     if (g_cur.kind == kNone) return;

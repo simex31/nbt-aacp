@@ -870,3 +870,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Basic cluster: a skip while paused no longer ends the skip early (a7d91596).
 - MODE back to CarPlay / Android Auto: one line in the cluster names it for 3 s, as iDrive sends none of its own
   (d0004f5a).
+- The CarPlay cluster line goes away when MODE moves on and iDrive sends no list (1cb49156).

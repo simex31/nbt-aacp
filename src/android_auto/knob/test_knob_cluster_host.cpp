@@ -524,26 +524,33 @@ static void modeKey() {
           owner() == kIdrive && shows() == 2 && closes() == 1);
     idriveList(false); pass(1000);
 
+    source(0x01); pass(4000);
+    source((int)g_auxSource); pass(900);
+    source(0x01);                                // ... to a source iDrive sends no list for
+    pass(3500);
+    check("... with no list of iDrive's the line still goes", owner() == kNobody && shows() == 3 && closes() == 2);
+    pass(1000);
+
     idriveList(true); pass(400);                 // a car where iDrive names our source too
     source((int)g_auxSource);
     pass(1500);
-    check("iDrive's own list for our source: nothing of ours", owner() == kIdrive && shows() == 2);
+    check("iDrive's own list for our source: nothing of ours", owner() == kIdrive && shows() == 3);
     idriveList(false); pass(1000);
 
     source(0x01); pass(2000);
     put("/fs/ram3/bcl-call", "");
     source((int)g_auxSource);
     pass(1500);
-    check("a call on the car's telephone: nothing", shows() == 2);
+    check("a call on the car's telephone: nothing", shows() == 3);
     unlink("/fs/ram3/bcl-call");
     pass(2000);
-    check("... nor after it", shows() == 2);
+    check("... nor after it", shows() == 3);
 
     source(0x01); pass(2000);
     g_ourSourceRequestMs = nowMs();
     source((int)g_auxSource);
     pass(1500);
-    check("our own switch, not the driver's: nothing", shows() == 2);
+    check("our own switch, not the driver's: nothing", shows() == 3);
 
     source(0x01); pass(4000);
     source((int)g_auxSource);
