@@ -812,3 +812,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - MEDIA: the picture comes back if our page stays in front after all (0ad648be).
 - A first install cut off in its first start goes on again from the same stick (once), and our restart waits for the
   flash (1d6c02b1, 01e6d7f4).
+- Two iPhones on the cable are two phones, each by its own USB serial number; a phone keeps its tick and entry when
+  the serial number comes late or not at once (314afecd, 51e44d07, 8335a3a7).

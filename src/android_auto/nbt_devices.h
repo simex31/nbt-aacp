@@ -133,6 +133,20 @@ static inline int nbt_usb_write(const char* dir, const char* id, const char* nam
     return 1;
 }
 
+/* Until 2026-12-30 no serial number was found, and all phones of one vendor and product shared an entry: it goes to the
+ * first one plugged in since, with its name and tick */
+static inline void nbt_usb_adopt(const char* dir, unsigned vid, unsigned pid, const char* id)
+{
+    char shared[NBT_USB_ID_MAX + 1], from[256], to[256];
+    nbt_usb_id("", vid, pid, shared);
+    snprintf(to, sizeof(to), "%s/%s", dir, id);
+    snprintf(from, sizeof(from), "%s/%s", dir, shared);
+    rename(from, to);
+    snprintf(from, sizeof(from), "%s/%s.on", dir, shared);
+    snprintf(to, sizeof(to), "%s/%s.on", dir, id);
+    rename(from, to);
+}
+
 /* the text between <tag> and </tag> of the car's info.xml for an iPod / iPhone (/fs/ipod0/.FS_info./info.xml, car
  * 2026-12-21: <name>, and <serno> = the USB serial string), the usual entities decoded: 0, -1 = not there */
 static inline int nbt_xml_text(const char* xml, const char* tag, char* out, size_t size)

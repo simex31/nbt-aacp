@@ -508,9 +508,8 @@ static unsigned found_aoa;        /* product id of the last accessory-mode devic
 static char found_id[NBT_USB_ID_MAX + 1];   /* the <id> of the last candidate (nbt_devices.h) */
 
 /* ---- per-device use (nbt_devices.h) ---- */
-static int g_usb_verbose;   /* the usb tool is asked with -v: its plain output named no serial number */
 static char g_switched_id[NBT_USB_ID_MAX + 1];   /* the ticked phone found last in its normal mode: an accessory-mode
-                                                    device without a serial of its own is that phone */
+                                                    device is that phone */
 static struct {
     int bus, addr;
     char id[NBT_USB_ID_MAX + 1];
@@ -594,29 +593,63 @@ static void car_iphone_names(void)
     }
 }
 
+/* the devices asked about themselves, once per plug-in */
+#define USB_TOOL "LD_LIBRARY_PATH=/lib:/usr/lib:/opt/sys/lib usb"
+static int log_has(const char* path, const char* token);
+static struct probed {
+    int bus, addr, android; /* android: -1 = not asked */
+    unsigned v, p;
+    char serial[80];
+} g_probed[16];             /* as many as find_phone lists; it forgets the unplugged ones */
+static int g_probed_n;
+
+/* The device's entry, new ones with their serial number: the tool prints it with -vvv only (QNX's manual; with -v there
+ * was none in any car, so all iPhones were one entry: discussion 497). None ("" or "N/A"): asked three times */
+static struct probed* usb_probed(const UsbDev* u)
+{
+    char line[256];
+    struct probed* d;
+    size_t n;
+    int i;
+    FILE* f;
+    for (d = g_probed; d < g_probed + g_probed_n; ++d)
+        if (d->bus == u->bus && d->addr == u->addr && d->v == u->v && d->p == u->p)
+            return d;
+    memset(d, 0, sizeof(*d));
+    d->bus = u->bus;
+    d->addr = u->addr;
+    d->v = u->v;
+    d->p = u->p;
+    d->android = -1;
+    ++g_probed_n;
+    for (i = 0; i < 3 && strlen(d->serial) <= 3; ++i) {
+        if (i)
+            usleep(100000);
+        snprintf(line, sizeof(line), USB_TOOL " -vvv -b %d -d %d", u->bus, u->addr);
+        f = popen(line, "r");
+        while (f && fgets(line, sizeof(line), f))
+            sscanf(line, "Serial Number : %79[^\r\n]", d->serial);
+        if (f)
+            pclose(f);
+    }
+    n = strlen(d->serial);
+    printf("[native] USB device %04x:%04x (bus %d device %d): serial number ..%s\n", u->v, u->p, u->bus, u->addr,
+           d->serial + (n > 4 ? n - 4 : 0));
+    return d;
+}
+
 /* Is an unknown device (not Apple, not in accessory mode, not learned as an Android phone) an Android phone? Asked
  * once per plug-in with the Android Open Accessory protocol's version request alone (oneplus_native --query: no
  * switch; until 2026-12-21 every such device got the switch itself). Only a phone is learned, so the menu lists no
  * USB sticks; anything else is left alone until it is unplugged. */
-static int log_has(const char* path, const char* token);
-static struct {
-    int bus, addr, android;
-    unsigned v, p;
-} g_probed[16];
-static int g_probed_n;
-
-static int usb_is_android(const UsbDev* u)
+static int usb_is_android(const UsbDev* u, struct probed* d)
 {
     char bus_text[16], device_text[16], id[16];
     char* args[] = {"./oneplus_native", "--query", bus_text, device_text, 0};
     const long long limit = ms() + 8000;
     Child c;
-    int i;
-    for (i = 0; i < g_probed_n; ++i)
-        if (g_probed[i].bus == u->bus && g_probed[i].addr == u->addr && g_probed[i].v == u->v && g_probed[i].p == u->p)
-            return g_probed[i].android;
-    if (g_probed_n >= 16)
-        return 0;
+    if (d->android >= 0)
+        return d->android;
     snprintf(bus_text, sizeof(bus_text), "%d", u->bus);
     snprintf(device_text, sizeof(device_text), "%d", u->addr);
     snprintf(id, sizeof(id), "%04x:%04x", u->v, u->p);
@@ -626,14 +659,10 @@ static int usb_is_android(const UsbDev* u)
     while (!stopping && alive(&c) && ms() < limit)
         usleep(50000);
     end(&c);
-    g_probed[g_probed_n].bus = u->bus;
-    g_probed[g_probed_n].addr = u->addr;
-    g_probed[g_probed_n].v = u->v;
-    g_probed[g_probed_n].p = u->p;
-    g_probed[g_probed_n].android = log_has("query.log", "AOA_PROTOCOL_OK");
+    d->android = log_has("query.log", "AOA_PROTOCOL_OK");
     printf("[native] USB device %04x:%04x (bus %d device %d): %s\n", u->v, u->p, u->bus, u->addr,
-           g_probed[g_probed_n].android ? "an Android phone" : "no Android phone, left alone");
-    return g_probed[g_probed_n++].android;
+           d->android ? "an Android phone" : "no Android phone, left alone");
+    return d->android;
 }
 
 /* bus and address of the device with this <id> in the last find_phone: 1 = there */
@@ -655,21 +684,17 @@ static int find_phone(int* bus, int* device)
 {
     FILE* f;
     char line[256];
-    int b, result, matches, n, i, j, serials, phones;
+    int b = -1, result = 0, matches = 0, n = 0, i, j;
     UsbDev dev[16];
     unsigned cls[16];
     int have_cls[16];
-    char serial[16][80], product[16][80];
-again:
-    f = popen(g_usb_verbose ? "LD_LIBRARY_PATH=/lib:/usr/lib:/opt/sys/lib usb -v"
-                            : "LD_LIBRARY_PATH=/lib:/usr/lib:/opt/sys/lib usb", "r");
-    b = -1, result = 0, matches = 0, n = 0, serials = 0, phones = 0;
+    char product[16][80];
+    f = popen(USB_TOOL " -v", "r");
     if (!f)
         return 0;
     while (fgets(line, sizeof(line), f)) {
         int d;
         unsigned x;
-        char text[80];
         if (sscanf(line, "USB %d", &b) == 1)
             continue;
         if (sscanf(line, "Device Address : %d", &d) == 1) {
@@ -679,7 +704,7 @@ again:
                 dev[n].v = dev[n].p = 0;
                 cls[n] = 0;
                 have_cls[n] = 0;
-                serial[n][0] = product[n][0] = 0;
+                product[n][0] = 0;
                 ++n;
             }
             continue;
@@ -691,9 +716,6 @@ again:
         else if (sscanf(line, "Product : 0x%x", &x) == 1) {
             dev[n - 1].p = x;
             usb_product(line, product[n - 1], sizeof(product[n - 1]));
-        } else if (sscanf(line, "Serial Number : %79[^\r\n]", text) == 1) {
-            snprintf(serial[n - 1], sizeof(serial[n - 1]), "%s", text);
-            ++serials;
         } else if (!have_cls[n - 1] && sscanf(line, "Class : 0x%x", &x) == 1) {
             cls[n - 1] = x; /* the first Class line is the device class */
             have_cls[n - 1] = 1;
@@ -713,7 +735,7 @@ again:
         else
             g_ignored[i] = g_ignored[--g_ignored_n];
     }
-    for (i = 0; i < g_probed_n;) {   /* ... and the ones asked whether they are Android phones */
+    for (i = 0; i < g_probed_n;) {   /* ... and the ones asked about themselves */
         int seen = 0;
         for (j = 0; j < n; ++j)
             if (dev[j].bus == g_probed[i].bus && dev[j].addr == g_probed[i].addr && dev[j].v == g_probed[i].v &&
@@ -725,13 +747,6 @@ again:
             g_probed[i] = g_probed[--g_probed_n];
     }
 
-    /* the usb tool's plain output without "Serial Number" lines (which it is has not been looked at on a car): with
-     * -v from now on, before anything is learned by vendor and product */
-    if (n && !serials && !g_usb_verbose) {
-        g_usb_verbose = 1;
-        printf("[native] usb: no serial numbers in its plain output: asked with -v from now on\n");
-        goto again;
-    }
     g_phone_present = 0;
     g_scan_n = 0;
     g_car_iphone_n = 0;
@@ -749,15 +764,19 @@ again:
             const int accessory =
                 u->v == USB_VENDOR_GOOGLE && (u->p == AOA_PRODUCT_ACCESSORY || u->p == AOA_PRODUCT_ACCESSORY_ADB);
             const char* kind = u->v == USB_VENDOR_APPLE ? "iphone" : accessory ? "android" : "";
+            struct probed* d = 0;
             int ticked;
-            ++phones;
-            nbt_usb_id(serial[i], u->v, u->p, id);
-            if (accessory && !strncmp(id, "v18d1p2d0", 9) && g_switched_id[0])   /* no serial: the phone we switched */
+            if (accessory && g_switched_id[0])   /* the phone we switched */
                 snprintf(id, sizeof(id), "%s", g_switched_id);
+            else {
+                d = usb_probed(u);
+                nbt_usb_id(d->serial, u->v, u->p, id);
+                nbt_usb_adopt(NBT_USB_DIR, u->v, u->p, id);
+            }
             ticked = nbt_usb_on(NBT_USB_DIR, id);
             if (!kind[0] && !ticked) {   /* neither an iPhone nor in accessory mode, and not ours: a phone at all? */
                 char name[NBT_NAME_MAX + 1], known[16];
-                if ((nbt_usb_read(NBT_USB_DIR, id, name, known) != 0 || strcmp(known, "android")) && !usb_is_android(u))
+                if ((nbt_usb_read(NBT_USB_DIR, id, name, known) != 0 || strcmp(known, "android")) && !usb_is_android(u, d))
                     continue;
                 kind = "android";
             }
@@ -796,11 +815,6 @@ again:
             found_p = u->p;
         } else
             found_aoa = u->p;
-    }
-    if (phones && !serials) {
-        static int said;
-        if (!said++)
-            printf("[native] usb -v names no serial numbers either: USB devices are told apart by vendor and product\n");
     }
     car_iphone_names();
     g_phone_kind = matches != 1 ? 0 : result == PHONE_CARPLAY ? 2 : 1;
