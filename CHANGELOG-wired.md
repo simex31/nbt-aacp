@@ -829,3 +829,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - A call that ends leaves CarPlay in front; iDrive only comes back when the ring took you off it (c077b149).
 - BACK out of a camera brings CarPlay back again (201f8538).
 - CarPlay: a short BACK on its home screen no longer opens iDrive (f44ed1f7).
+- A page opened after the rear camera stays, unless the driver left it by then (588d7d37).
