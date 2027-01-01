@@ -3270,7 +3270,16 @@ static int oeHookGetActiveApp(void* self){
         g_appOver=0;
         if(oeIsMacroApp(get(self),g_oeMacroApps))setActiveApp(g_appBefore);
     }
-    return get(self);
+    const int app=get(self);
+    // MODE on the steering wheel goes from the radio page (2) to the multimedia page (1) and back, and with neither open it
+    // only changes the sound. Under our page the active application is still the one from before, so MODE left CarPlay /
+    // Android Auto (tofandao-stack, 313): neither is open for those two questions. Visible: iDrive's popup has the focus then
+    if((app==1||app==2)&&(entry.holdFocused()||entry.holdVisible())&&
+       lumprobe::asksForAudioPage((const unsigned char*)__builtin_return_address(0))){
+        plog("oe hook: MODE or a new source over our page, iDrive stays on it; its own page was",app);
+        return 0;
+    }
+    return app;
 }
 
 static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){

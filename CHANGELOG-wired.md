@@ -794,3 +794,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 ## 2027-01-01
 
 - No blank screen after iDrive's call page: showing our window again wakes the decoder's display thread (2752c98a).
+- MODE on the steering wheel over our page changes the sound and stays on CarPlay or Android Auto (88d85882).
