@@ -824,3 +824,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Android Auto's sound code is compiled with -O2 and SSE2, less CPU (212477a5).
 - Roller: a call ends on cars with sources that always stand, quick turns count their steps, iDrive's list no longer
   stays over ours (27c9796f).
+- iDrive's popup closing is not taken as coming back to CarPlay: a radio picked with MODE stays on (31679f49).

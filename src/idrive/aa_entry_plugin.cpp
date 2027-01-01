@@ -142,6 +142,7 @@ using namespace settings;   // the menu's settings: shared with the web server
 const char* const kRequest="/fs/ram3/bcl-request";
 const char* const kHidden="/fs/ram3/bcl-hidden";
 const char* const kBehind="/fs/ram3/bcl-behind";   // see behind()
+const char* const kPage="/fs/ram3/bcl-page";       // our page is on the screen, also under a popup (nbt_knob, resumeBackIfNeeded)
 const char* const kHmiDown="/fs/ram3/bcl-hmi-down";
 const char* const kState="/fs/ram3/bcl-state";
 const char* const kLeave="/fs/ram3/bcl-leave";
@@ -1827,6 +1828,7 @@ public:
         HoldSlot* s=static_cast<HoldSlot*>(self); Entry* e=s->e;
         bool visible=false;p.readBool(visible);
         if(visible)e->visibleMask|=1u<<s->idx; else e->visibleMask&=~(1u<<s->idx);
+        if(e->holdVisible())touch(kPage);else unlink(kPage);
         // car 2026-12-17: at R, how long iDrive keeps this page on the screen before its camera (the flash)
         plog(visible?"hold visible 1, level":"hold visible 0, level",(int)s->idx);
         if(e->holdFocused())return true;
@@ -4561,6 +4563,7 @@ bmw::IPluginApp* create(bmw::IDispatcher& d,const char* name,const bmw::Bundle& 
     created=true;
     touch(kHidden);   // nothing is shown before the page is opened
     unlink(kBehind);
+    unlink(kPage);
     unlink(kShowRequest);                       // a request left from before this HMI start
     unlink(kKeysHeld);
     plog("app start at create",app->start()?1:0);

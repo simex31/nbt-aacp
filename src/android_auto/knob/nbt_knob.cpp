@@ -2995,7 +2995,9 @@ bool g_playingWhenLeft = false;
 void resumeBackIfNeeded(nbt::most::Client& most) {
     const bool running = sessionRunning();
     if (!running) { g_wasVisible = false; g_playingWhenLeft = false; return; }
-    const bool visible = !flagHas("/fs/ram3/bcl-hidden");
+    // iDrive's popup over our page hides the picture, but the driver has not left: at MODE its end counted as coming back, and
+    // the radio just chosen went off again (tofandao-stack, 313)
+    const bool visible = !flagHas("/fs/ram3/bcl-hidden") || flagHas("/fs/ram3/bcl-page");
     if (visible == g_wasVisible) return;
     g_wasVisible = visible;
     const long long now = nowMs();
