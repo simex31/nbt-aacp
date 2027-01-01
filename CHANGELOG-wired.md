@@ -871,3 +871,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - MODE back to CarPlay / Android Auto: one line in the cluster names it for 3 s, as iDrive sends none of its own
   (d0004f5a).
 - The CarPlay cluster line goes away when MODE moves on and iDrive sends no list (1cb49156).
+- The CarPlay cluster line comes at once when MODE is back on it (ad47da27).

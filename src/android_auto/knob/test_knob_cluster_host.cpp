@@ -507,9 +507,9 @@ static void modeKey() {
     idriveList(false);
     pass(3000);
     source((int)g_auxSource);
-    pass(900);
-    check("back: one line names CarPlay", owner() == kOurs && text() == "CarPlay|" && shows() == 1);
-    pass(1500);
+    pass(200);
+    check("back: one line names CarPlay, at once", owner() == kOurs && text() == "CarPlay|" && shows() == 1);
+    pass(2200);
     check("... sent once", shows() == 1);
     pass(2000);
     check("... gone after 3 s", owner() == kNobody && closes() == 1 && shows() == 1);
