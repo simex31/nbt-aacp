@@ -806,3 +806,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - The decoder takes only as many video surfaces as the video needs, 12 to 20 (7225d78c).
 - The decoder does not wait for a surface that isn't there and adds more when the phone wants more references
   (4f1a7fff).
+- 6WB cluster: the big arrow has the right colour after a change of driving mode (8407aed8).
