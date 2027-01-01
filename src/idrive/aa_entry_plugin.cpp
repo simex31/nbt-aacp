@@ -816,6 +816,10 @@ struct CallScreen {
 };
 CallScreen g_cs={false,false,false,false,0,0,0,0,0,0,0};
 long long g_backKeyAtMs=0,g_ownBackMs=-100000;
+// MEDIA from our page passes it once more on the way to iDrive's list (oeHookRequestBestState): that focus isn't the driver
+// coming back, so the picture stays hidden. Skipped = such a focus came; the Checker makes up for it if our page stays.
+volatile long long g_passMs=-100000;
+volatile bool g_passSkipped=false;
 bool telModeOff() {   // /fs/ram3/nbt-cp-bt-mode "off" (boot.sh): the CarPlay-only call mode this boot
     char b[8]={0};
     const int fd=open("/fs/ram3/nbt-cp-bt-mode",O_RDONLY);
@@ -1737,6 +1741,12 @@ public:
         e->lastFocusMs=now_ms();
         plog(focused?"hold focus 1, level":"hold focus 0, level",(int)s->idx);
         e->target.start();
+        if(focused&&now_ms()-g_passMs<400){
+            g_passSkipped=true;
+            plog("hold state: focus on the way to iDrive's list, nothing shown",0);
+            e->check(600);
+            return true;
+        }
         if(focused){
             if(g_covering){g_covering=false;plog("call: our page back under the picture, ms after it lost the focus",(int)(now_ms()-g_lostSinceMs));}
             g_lostSinceMs=0;
@@ -2216,6 +2226,16 @@ void KeyWatch::run() {
 
 void Checker::run() {
     pending=false;
+    const bool skipped=g_passSkipped;
+    g_passSkipped=false;
+    if(e&&!e->stopping&&e->app&&skipped&&e->holdFocused()){  // our page stayed after all: shown as at any focus
+        readStatus(&e->running);
+        e->holdLines(e->running);
+        e->holdView("check: our page is still in front, shown again");
+        e->startPolling(50);
+        e->keyWatch.start();
+        return;
+    }
     if(!e||e->stopping||!e->app||e->holdFocused())return;    // BACK only climbed one hold level: nothing to do
     readStatus(&e->running);
     char key[2]={0};   // which one: nbt_knob
@@ -3409,7 +3429,17 @@ static void oeHookRequestBestState(void* self,unsigned /*userParam*/,int request
                 void* const sm=((void*(*)(unsigned long,int))(*(unsigned int*)(ctxVt+16)))(ctx,10);
                 if(sm){
                     const unsigned long smVt=*(unsigned int*)sm;
-                    ((void(*)(void*,unsigned long))(*(unsigned int*)(smVt+52)))(sm,(unsigned long)selState);
+                    // Forced alone (vt[13]) leaves our page's edge and round icon over the list and its heading grey, at the
+                    // first MEDIA after a start (the owner's photo, 12/27/2026; the same in the emulator). Our page has to
+                    // stand on the list to leave cleanly: the list, the list again with focus (vt[11]), our page, the list.
+                    void (*const force)(void*,unsigned long)=(void(*)(void*,unsigned long))(*(unsigned int*)(smVt+52));
+                    force(sm,(unsigned long)selState);
+                    if(g_oeHoldHmiId){
+                        ((void(*)(void*,unsigned long,int))(*(unsigned int*)(smVt+44)))(sm,(unsigned long)selState,1);
+                        g_passMs=now_ms();
+                        force(sm,g_oeHoldHmiId);
+                        force(sm,(unsigned long)selState);
+                    }
                     entry.showUntilMs=0;
                     g_driverLeftMs=now;
                     plog("oe hook: MEDIA while hold focused -> Multimedia list [StateId]",selState);
