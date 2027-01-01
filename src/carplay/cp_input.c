@@ -109,11 +109,13 @@ static void wheel_flush(int force)
 enum { HOME_MOVES_MS = 700, HOME_ANSWER_MS = 200 };
 static volatile int g_dashboard;   /* on screen, by our last HOME or the iPhone's answer; 0 once something may have opened */
 static long long g_home_due;       /* the next step of a HOME, 0: none */
-static int g_home_asked;           /* that step: 1 = was BACK answered, 0 = BACK now */
+static volatile int g_home_asked;  /* that step: 1 = was BACK answered, 0 = BACK now, -1 = an app was asked for: none */
 
 void input_dashboard(int on)
 {
     g_dashboard = on;
+    if (!on)
+        g_home_asked = -1;
 }
 
 static void tap(int* key)
@@ -129,6 +131,8 @@ static void home_next(void)
     if (!g_home_due || ms_now() < g_home_due)
         return;
     g_home_due = 0;
+    if (g_home_asked < 0)
+        return;
     if (!g_home_asked) {
         tap(&g_back);
         g_dashboard = 1;
@@ -155,8 +159,8 @@ static void line(const char* l)
         return;
     if (value && (code == 85 || code == 126 || code == 127 || code == 87 || code == 88))
         audio_key_ms = ms_now();   /* the driver's media key: no more play after a call (cp_audio.c) */
-    if (value)
-        g_home_due = 0;   /* another key right after HOME: the driver has gone on */
+    else if (value)
+        g_home_due = 0;   /* a key for the screen right after HOME: the driver has gone on */
     switch (code) {
     case 19:
     case 20:
