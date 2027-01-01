@@ -820,3 +820,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Android Auto: no "SEQUENCE JUMP" log line for every record with ChaCha20 (dca3b71b).
 - Android Auto: the phone is offered ChaCha20 alone (less CPU than AES on this processor); a phone that refuses gets
   the usual ciphers, remembered per phone (1725a3fd).
+- Android Auto's USB and accessory code is compiled with -O2, less CPU (834f2be3).

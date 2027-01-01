@@ -435,7 +435,7 @@ def compile_all(b, work, out, hmi_libs):
     b.must([b.ar, "rcs", "libbcl_core.a", *core_objects], w)
 
     b.section("oneplus_native (USB/AOA + TLS + Android Auto session)")
-    b.must(b.cc("-Wall", "-Wextra", "-DBCL_TLS_HANDSHAKE", "-DBCL_CAPTURE", "-c", "oneplus_aoa.c",
+    b.must(b.cc("-O2", "-Wall", "-Wextra", "-DBCL_TLS_HANDSHAKE", "-DBCL_CAPTURE", "-c", "oneplus_aoa.c",
                 "-o", (w / "oneplus_aoa.o").as_posix()), a)
     b.must(b.cxx(*aainc, "aa_video_capture.cpp", "aa_media_out.cpp", "aa_mic.cpp", "tls_usb_probe.cpp",
                  (w / "oneplus_aoa.o").as_posix(), (w / "core/aa_cryptor.o").as_posix(),
