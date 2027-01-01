@@ -838,3 +838,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Clusters on transmission type 4: the distance bar gets its scale, no empty frame (6819aaf4).
 - Our street comes back when BMW's navigation wrote over it (7fadc289).
 - 6WB cluster: one refusal no longer puts it on transmission type 4 (1f389b13).
+- 6WB: the cluster is asked how big the top line's field is, instead of taking the F10's (ada293c5).
