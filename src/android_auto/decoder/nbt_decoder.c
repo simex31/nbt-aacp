@@ -260,6 +260,7 @@ static struct {
     int active;                       /* this stream is decoded by the car */
     int failed;                       /* not for this program any more: the CPU path */
     int surfaces;                     /* the car has this many for the stream (hw_surfaces) */
+    int taken;                        /* so many given out, one for each new handle; lost when that picture failed */
     int reconf_first;                 /* log the first picture decoded after an in-place stream reconfigure */
     AVVDPAUContext* ctx;
     void* surf[HW_HANDLES + 1];       /* the car's surface for each handle, 0 = none yet */
@@ -2638,6 +2639,8 @@ static VdpStatus hw_render(VdpDecoder decoder, VdpVideoSurface target, VdpPictur
         g_hw.table[2 * i + 1] = 0;
     }
     void* surface = g_hw.surf[target] ? g_hw.surf[target] : (void*)-1;
+    if (!g_hw.surf[target] && ++g_hw.taken > g_hw.surfaces)
+        hw_give_up("no surface left after failed pictures");
     g_hw.pts += 1000000 / STREAM_FPS;
     const long long t0 = now_us();
     const int nvl = nv_lock();
@@ -2672,9 +2675,9 @@ static void hw_release(void* opaque, uint8_t* data)
 }
 
 /* how many surfaces the stream can need: its references, the picture being decoded, the one FFmpeg keeps against errors, three
- * between decoder and display, two for the screen reader. At least 12: VideoDecode takes one out of the library's queue for
- * each new handle, does not give it back when the decoding fails (we give up after 10) and waits for ever on an empty queue
- * (OnVideoDecode in libnmsdk). Always 20 until 2026-12-31, 28 MB of video memory at 1280x720: a car with no more than that left
+ * between decoder and display, two for the screen reader. At least 12, a few to lose: VideoDecode takes one out of the library's
+ * queue for each new handle, does not give it back when the decoding fails and waits for ever on an empty queue (OnVideoDecode
+ * in libnmsdk; g_hw.taken). Always 20 until 2026-12-31, 28 MB of video memory at 1280x720: a car with no more than that left
  * refused the decoder, and with the CPU decoding the head unit restarted (discussion 537). 47 logs: 4 to 8 in use */
 static int hw_surfaces(const AVCodecContext* avctx)
 {
@@ -2720,6 +2723,7 @@ static void surfaces_drop(void)
     }
     memset(g_hw.surf, 0, sizeof(g_hw.surf));
     memset(g_hw.table, 0, sizeof(g_hw.table));
+    g_hw.taken = 0;
     g_hw.in_a_row = 0;
 }
 
@@ -2967,6 +2971,11 @@ static void decode(uint8_t* data, size_t size)
     g_stat.decode_us += dt;
     if (dt > g_stat.decode_max)
         g_stat.decode_max = dt;
+    if (g_hw.active && hw_surfaces(g_dec) > g_hw.surfaces) {   /* more references at the same size: only a new parser asks */
+        key_wanted();                                           /* for the format again (hw_get_format), at the next key frame */
+        decoder_reset();
+        return;
+    }
     if (r < 0) {
         ++g_stat.errors;
         return;

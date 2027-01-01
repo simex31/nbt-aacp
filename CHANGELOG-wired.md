@@ -804,3 +804,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Android Auto: no mixing while nothing plays (1b401139).
 - NAV, MEDIA and TEL over the rear camera, set to go to the phone, bring it up (13733815).
 - The decoder takes only as many video surfaces as the video needs, 12 to 20 (7225d78c).
+- The decoder does not wait for a surface that isn't there and adds more when the phone wants more references
+  (4f1a7fff).
