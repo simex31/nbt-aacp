@@ -643,7 +643,6 @@ void rsNext(int& l, int& r) {
     l = g_rs.blk[2 * g_rs.i]; r = g_rs.blk[2 * g_rs.i + 1];
     ++g_rs.i;
 }
-void rsPull(void*, int* l, int* r) { rsNext(*l, *r); }
 void putFrame(int16_t* f, int l, int r) {
     f[0] = f[2] = (int16_t)l;
     f[1] = f[3] = (int16_t)r;
@@ -651,10 +650,15 @@ void putFrame(int16_t* f, int l, int r) {
 }
 void fillMulti(int16_t* o, size_t frames) {
     if (!hqrs_init(&g_rs.hq, kRate, kMultiRate)) {
-        for (size_t k = 0; k < frames; ++k) {
-            int l, r;
-            hqrs_pull(&g_rs.hq, rsPull, 0, &l, &r);
-            putFrame(o + kMultiChannels * k, l, r);
+        while (frames) {   // 48 to 44.1 kHz: every frame made takes one or two, so the mix is never asked too early
+            int16_t t[2 * 64];
+            unsigned used = 0;
+            if (g_rs.i >= g_rs.n) { mixMain(g_rs.blk, 64); g_rs.n = 64; g_rs.i = 0; }
+            const unsigned made = hqrs_block(&g_rs.hq, g_rs.blk + 2 * g_rs.i, g_rs.n - g_rs.i, &used, t,
+                                             frames < 64 ? (unsigned)frames : 64);
+            g_rs.i += used;
+            frames -= made;
+            for (unsigned k = 0; k < made; ++k, o += kMultiChannels) putFrame(o, t[2 * k], t[2 * k + 1]);
         }
         return;
     }

@@ -10,7 +10,8 @@
 // back. Tones keep their level with the rest at the 16-bit floor; 16 kHz guidance is converted as cleanly; the phone's
 // bytes are reported played exactly (flow control). After +21 dB the limiter's state ends as a fresh one's, never
 // subnormal, and a mix that takes 5 ms does not slow the writer down (a model input freeing a buffer every 21.3 ms).
-// The short ways of 2026-12-29 (music copied instead of mixed, packets queued at once) leave the same samples and state.
+// The short ways of 2026-12-29 (music copied instead of mixed, packets queued at once, many frames converted in one call) leave the same
+// samples and state.
 #include "aa_media_out.cpp"
 #include "../carplay/hq_resample.h"   // (aa_media_out.cpp has it since 2026-12-13; here for the ideal output)
 
@@ -220,6 +221,12 @@ static bool sameLimiter(const GainLimiter& a, const GainLimiter& b) {
     return a.ll1 == b.ll1 && a.ll2 == b.ll2 && a.lh1 == b.lh1 && a.lh2 == b.lh2 && a.rl1 == b.rl1 && a.rl2 == b.rl2 &&
            a.rh1 == b.rh1 && a.rh2 == b.rh2 && a.envL == b.envL && a.envH == b.envH && a.gainSmooth == b.gainSmooth &&
            a.warm == b.warm;
+}
+
+static void nextOf(void* at, int* l, int* r) {
+    const int16_t*& s = *(const int16_t**)at;
+    *l = s[0]; *r = s[1];
+    s += 2;
 }
 
 int main() {
@@ -479,6 +486,48 @@ int main() {
                  "%u times round)", a.cut, rounds);
         check(same && a.cut > 100000 && rounds > 5, what);
         free(a.buf); free(b.buf);
+    }
+
+    // 13. the converter many frames at a time (hqrs_block) against frame by frame (hqrs_pull): the same samples and the
+    // same place in the input, whatever the lots, with silence in between, with SSE and without, up and down
+    for (int simd = 0; simd < 2; ++simd) {
+        const int was = g_hqrs_simd;
+#if defined(HQRS_SSE)
+        g_hqrs_simd = simd;
+#else
+        g_hqrs_simd = 0;
+#endif
+        std::vector<int16_t> x(in.begin(), in.begin() + 2 * 40000);
+        for (unsigned i = 0; i < x.size(); ++i) if (i / 2 % 9000 > 8000) x[i] = 0;
+        for (unsigned i = 2000; i < 2400; ++i) x[i] = (int16_t)(i / 80 % 2 ? 32767 : -32768);   // clamped sums
+        bool same = true;
+        unsigned made[2] = {0, 0};
+        for (unsigned dir = 0; dir < 2; ++dir) {
+            struct hqrs a, b;
+            memset(&a, 0, sizeof(a)); memset(&b, 0, sizeof(b));
+            hqrs_init(&a, dir ? 44100 : 48000, dir ? 48000 : 44100); hqrs_init(&b, dir ? 44100 : 48000, dir ? 48000 : 44100);
+            const int16_t* next = &x[0];
+            for (unsigned at = 0, lots = 0; at < 39000 && lots < 10000; ++lots) {
+                int16_t o[2 * 300];
+                unsigned used = 99;
+                const unsigned n = (unsigned)(noise() + 32768) % 130, want = (unsigned)(noise() + 32768) % 300;
+                const unsigned got = hqrs_block(&a, &x[2 * at], n, &used, o, want);
+                at += used;
+                for (unsigned i = 0; i < got; ++i) {
+                    int l, r;
+                    hqrs_pull(&b, nextOf, &next, &l, &r);
+                    same = same && o[2 * i] == l && o[2 * i + 1] == r;
+                }
+                same = same && used <= n && (got == want || used == n);
+                // input it took with nothing to show for it yet: frame by frame that comes with the next output
+                if (got == want) same = same && next == &x[2 * at] && a.w == b.w && a.pos == b.pos && a.zeros == b.zeros;
+                made[dir] += got;
+            }
+        }
+        g_hqrs_simd = was;
+        snprintf(what, sizeof(what), "the converter many frames at a time, %s: as frame by frame (%u and %u frames)",
+                 simd ? "SSE" : "x87", made[0], made[1]);
+        check(same && made[0] > 35000 && made[1] > 42000, what);
     }
 
     printf("%d checks, %d failed\n", g_checks, g_failed);
