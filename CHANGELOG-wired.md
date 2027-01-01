@@ -828,3 +828,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - nbt_knob --trace only listens: it no longer stops CarPlay's music or presses keys a second time (d8845634).
 - A call that ends leaves CarPlay in front; iDrive only comes back when the ring took you off it (c077b149).
 - BACK out of a camera brings CarPlay back again (201f8538).
+- CarPlay: a short BACK on its home screen no longer opens iDrive (f44ed1f7).
