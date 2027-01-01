@@ -3609,7 +3609,7 @@ void onKombi(const nbt::most::View& m, void*) {
     g_hmiClosed = m.fkt == kombi::kInfo && m.len >= 2 && m.data[1] == 0;
     pthread_mutex_unlock(&g_mx);
 }
-// the cluster's answers (kbasic::answerFrom): any FBlock E0 message from 0101, so the trip poll's every 30 s too (a 6WA
+// the cluster's answers (kbasic::answerFrom): any FBlock E0 message from 0101 or an E0/00 Status from 0102, so the trip poll's every 30 s too (a 6WA
 // slow to answer the FktIDs Get still goes back to CA lists); the FktIDs status from 3002 E0/02
 void onFktIds(const nbt::most::View& m, void*) {
     const int from = kbasic::answerFrom(m.src, m.inst, m.fkt, m.op);
@@ -3693,11 +3693,12 @@ void sendLine(nbt::most::Client& most, const std::vector<uint8_t>& d) {
     m.data = d;
     most.send(m);
 }
-// which cluster: FktIDs Gets to 0101 E0/00 and 3002 E0/02 (see kbasic::decide)
+// which cluster: FktIDs Gets to 0101 E0/00, 0102 E0/00 (the cluster's address in some F25 / F26, discussion 287) and
+// 3002 E0/02 (see kbasic::decide)
 void probe(nbt::most::Client& most) {
-    static const uint16_t dst[] = { 0x0101, 0x3002 };
-    static const uint8_t inst[] = { 0x00, 0x02 };
-    for (size_t i = 0; i < 2; ++i) {
+    static const uint16_t dst[] = { 0x0101, 0x0102, 0x3002 };
+    static const uint8_t inst[] = { 0x00, 0x00, 0x02 };
+    for (size_t i = 0; i < 3; ++i) {
         nbt::most::Msg q;
         q.txType = 0; q.varTag = 1; q.varVal = 0; q.hdrTag = 0xFFFFu;
         q.dst = dst[i]; q.src = (uint16_t)most.deviceId(); q.fblock = 0xE0; q.inst = inst[i]; q.fkt = 0x000; q.opType = 0x1;
@@ -4269,9 +4270,9 @@ void step(nbt::most::Client& most) {
         const bool basic = kind == kbasic::kBasic;
         if (basic != g_basic) close(most, "cluster mode");   // the way the list went
         if (basic) printf("[Cluster] base cluster (KOMBI low): lists as one line to 3002 E0/02\n");
-        else if (kind == kbasic::kSixWa && g_basic) printf("[Cluster] the cluster at 0101 answered: lists to it again\n");
+        else if (kind == kbasic::kSixWa && g_basic) printf("[Cluster] the cluster at %04X answered: lists to it again\n", (unsigned)g_kombi);
         else if (kind == kbasic::kNone)
-            printf("[Cluster] no cluster answered the function list request: lists to 0101 as before\n");
+            printf("[Cluster] no cluster answered the function list request: lists to %04X as before\n", (unsigned)g_kombi);
         g_basic = basic;
         g_kind = kind;
     }

@@ -82,6 +82,10 @@ int main() {
     check("0101 trip 509", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x0101, 0x00, 0x509, 0xC)), "01");
     check("0101 error", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x0101, 0x00, 0x000, 0xF)), "01");
     check("3002 E0/02 FktIDs", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x3002, 0x02, 0x000, 0xC)), "02");
+    check("0102 status", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x0102, 0x00, 0x000, 0xC)), "01");
+    check("0102 trip", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x0102, 0x00, 0x509, 0xC)), "01");
+    check("0102 error", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x0102, 0x00, 0x000, 0xF)), "00");
+    check("0102 E0/02", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x0102, 0x02, 0x000, 0xC)), "00");
     check("3002 E0/02 C05", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x3002, 0x02, 0xC05, 0xC)), "00");
     check("3002 E0/02 error", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x3002, 0x02, 0x000, 0xF)), "00");
     check("3002 E0/00", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x3002, 0x00, 0x000, 0xC)), "00");

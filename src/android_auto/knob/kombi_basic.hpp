@@ -79,16 +79,19 @@ inline std::vector<uint8_t> listLine(const std::vector<kombi::Row>& rows, unsign
 }
 
 // a FBlock E0 message as an answer: kFromSix any from 0101 (an error too, and the trip poll's answers: a cluster is
-// there; a "not delivered" never reaches the routes), kFromBasic the status of 3002 E0/02's FktIDs, 0 anything else
+// there; a "not delivered" never reaches the routes), or an E0/00 Status from 0102, where some F25 / F26 have their
+// cluster (discussion 287; only an answer, as 0101 there refuses with an error), kFromBasic the status of 3002 E0/02's
+// FktIDs, 0 anything else
 enum From { kFromSix = 1, kFromBasic = 2 };
 inline int answerFrom(uint16_t src, uint8_t inst, uint16_t fkt, uint8_t op) {
     if (src == 0x0101) return kFromSix;
+    if (src == 0x0102 && inst == 0x00 && op == 0xC) return kFromSix;
     if (src == 0x3002 && inst == 0x02 && fkt == 0x000 && op == 0xC) return kFromBasic;
     return 0;
 }
 
-// the cluster, from the answers to a FktIDs Get to 0101 E0/00 and to 3002 E0/02, waitedMs after them: any answer from
-// 0101 is a 6WA/6WB (even a late one: such a car never stays in this mode); 3002 alone, once kDecideMs went by, a BKOMBI
+// the cluster, from the answers to a FktIDs Get to 0101 E0/00, 0102 E0/00 and 3002 E0/02, waitedMs after them: an answer
+// from the cluster (answerFrom) is a 6WA/6WB (even a late one: such a car never stays in this mode); 3002 alone, once kDecideMs went by, a BKOMBI
 inline Kind decide(bool kombiAnswered, bool basicAnswered, long long waitedMs) {
     if (kombiAnswered) return kSixWa;
     if (waitedMs < kDecideMs) return kWait;
