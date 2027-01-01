@@ -852,3 +852,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Song list: the play queue is asked for again when it goes missing, e.g. another playlist or back from an audiobook
   (f8a12336).
 - While CarPlay plays, iDrive draws no list of its own over ours in the cluster (163f14e6).
+- Song list: up to 500 songs of the queue, 200 before (39448296).
