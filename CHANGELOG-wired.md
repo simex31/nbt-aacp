@@ -821,3 +821,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Android Auto: the phone is offered ChaCha20 alone (less CPU than AES on this processor); a phone that refuses gets
   the usual ciphers, remembered per phone (1725a3fd).
 - Android Auto's USB and accessory code is compiled with -O2, less CPU (834f2be3).
+- Android Auto's sound code is compiled with -O2 and SSE2, less CPU (212477a5).
