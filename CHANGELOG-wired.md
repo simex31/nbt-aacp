@@ -814,3 +814,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   flash (1d6c02b1, 01e6d7f4).
 - Two iPhones on the cable are two phones, each by its own USB serial number; a phone keeps its tick and entry when
   the serial number comes late or not at once (314afecd, 51e44d07, 8335a3a7).
+- Android phone that BMW's own pre-boot USB handlers hold ("busy"): those handlers are ended and the switch retried,
+  up to 3 times (ea3e2154).
