@@ -846,3 +846,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Our page has the Multimedia icon again, not the one of the page before (1f0cd1d2).
 - A USB phone that is there but not ticked: the status page says so and where to tick it (c5dd1586).
 - Installer: says after an install that the restart switches to the new version's slot (dcc9c41a).
+- Installer logs: no "not running yet" note for the version that runs, after an update stick was left in (20c60dbf).
