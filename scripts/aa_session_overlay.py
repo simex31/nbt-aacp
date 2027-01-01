@@ -78,6 +78,18 @@ def harden_session(source):
     replace('                        sendAuthComplete();', '''                        if (!sendAuthComplete()) break;
                         phase = Ready;''')
     replace('                    sendServiceDiscoveryResponse();', '                    if (!sendServiceDiscoveryResponse()) break;')
-    replace('    printf("[AASession] Session loop terminated.\\n");', '''    cryptor_.cleanup();
+    # ChaCha20 alone (aa_cryptor_mbedtls.cpp) and a phone that neither answers nor hangs up: 10 s, also when it still pings, not
+    # the 15 s of silence a session may have. The program itself ends only when its read from the phone gives up, up to 20 s
+    # after the phone's last byte, and native_service's next try, with the usual ciphers, waits for that: 2 s then, so after
+    # a refusal too.
+    replace('''    const bool need_select = (limit_ms != 0) || have_wake;
+    while (total < length && isRunning()) {''', '''    const bool need_select = (limit_ms != 0) || have_wake;
+    while (total < length && isRunning()) {
+        if (cryptor_.chachaTryMs() > 10000) {
+            printf("[TLS] ChaCha20 alone: no end of the handshake within 10 s, giving up\\n");
+            return false;
+        }''')
+    replace('    printf("[AASession] Session loop terminated.\\n");', '''    if (cryptor_.chachaTryMs() >= 0) alarm(2);
+    cryptor_.cleanup();
     printf("[AASession] Session loop terminated.\\n");''')
     return source

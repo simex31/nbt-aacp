@@ -1360,6 +1360,16 @@ static void interface_dpi(void)
     }
 }
 
+/* the phone of the Android Auto session about to start ("": unknown), for what aa_cryptor_mbedtls.cpp keeps about each one.
+ * Not for a log: people post those */
+static void phone_key(const char* id)
+{
+    if (id[0])
+        setenv("NBT_AA_PHONE_KEY", id, 1);
+    else
+        unsetenv("NBT_AA_PHONE_KEY");
+}
+
 /* ---- main ------------------------------------------------------------------------------------------------------------ */
 
 int main(int argc, char** argv)
@@ -1889,6 +1899,7 @@ int main(int argc, char** argv)
                     setenv("NBT_VID_INSETS", access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/mini-screen", F_OK) == 0
                                                  ? "0,240,40,40" : "0,240,0,0", 1);
                 step("Android Auto: connecting");   /* oneplus_native goes on (aa_video_capture.cpp, the core) */
+                phone_key(sess_usb);
                 capture = spawn(args, 0, capname);
             }
             report("running", session);

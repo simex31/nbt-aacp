@@ -818,3 +818,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   up to 3 times (ea3e2154).
 - CarPlay guidance: a route starts with its first turn, no distance without an arrow before it (68b0248e).
 - Android Auto: no "SEQUENCE JUMP" log line for every record with ChaCha20 (dca3b71b).
+- Android Auto: the phone is offered ChaCha20 alone (less CPU than AES on this processor); a phone that refuses gets
+  the usual ciphers, remembered per phone (1725a3fd).
