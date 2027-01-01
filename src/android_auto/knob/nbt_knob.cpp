@@ -348,9 +348,11 @@ volatile bool g_cpOnly = false;
 // PHONE pressed for the cluster's phone list: the list opens on the release (car 2026-12-03: opened on the press, it
 // came ~100 ms before the HMI's "Connect telephone", sent on the release, and the cluster showed the HMI's)
 bool g_phoneListPressed = false;
+volatile long long g_carKeyMs = 0;   // the car's last key: PHONE or the roller (keepTitle)
 void onWheelVolume(const nbt::most::View& m);
 void wheelValue(uint16_t fkt, uint8_t v);
 void onWheel(const nbt::most::View& m, void*) {
+    if (m.fkt == 0x400 || m.fkt == 0xC30 || m.fkt == 0xC31) g_carKeyMs = nowMs();
     if (m.fkt == 0x512) { onVoiceButton(m); return; }                    // voice button (PTTButton1)
     if (m.fkt == 0x401) { onWheelVolume(m); return; }                    // steering wheel volume + / -
     // phone button (01 pressed, 00 released; a copy per HMI receiver): KEYCODE_HEADSETHOOK 79 for CarPlay, which
@@ -3629,6 +3631,8 @@ int g_songsGone = 0;            // polls without the file
 enum { kPushTwiceMs = 700 };
 unsigned g_pushSong = 0;        // the song playing that was pushed last, and when (songPush)
 long long g_pushSongMs = -kPushTwiceMs - 1;
+titlewait::Kept g_kept;         // the closed track list's title in the cluster (title_wait.hpp)
+long long g_closedMs = 0;       // our last close
 
 bool readText(const char* path, std::string& out, size_t most = 16384) {
     out.clear();
@@ -3698,6 +3702,7 @@ void close(nbt::most::Client& most, const char* why) {
     send(most, kombi::kPosition, kombi::position(id, 0, 0, 0), 0);
     send(most, kombi::kInfo, kombi::info(id, kombi::closedInfo((uint16_t)g_signal)), 0);
     printf("[Cluster] %s closed (%s)\n", kKindName[g_cur.kind], why);
+    g_closedMs = nowMs();
     g_cur.kind = kNone;
 }
 
@@ -3938,12 +3943,32 @@ void songPoll(nbt::most::Client& most) {
     show(most, same ? "another song" : "the queue changed");
 }
 
+bool callNow();
 // next / previous in the track list: the old title goes from it at once
 void skipTrack(nbt::most::Client& most, bool next) {
     titlewait::skipped(g_titleWait, nowLines()[0], next, nowMs());   // before the key: the title of the song left
     mediaKey(next ? 87 : 88, next ? "CLUSTER_NEXT" : "CLUSTER_PREVIOUS");
     mediaList(g_cur.focus);
     show(most, "skip");
+}
+
+// no list open: the cluster gets the title of the song playing all the same (title_wait.hpp), as the track list's content
+// and position; without the info message (C01) no list opens. Only with our source playing and no list of the HMI's up.
+void keepTitle(nbt::most::Client& most, long long hmi, bool hmiFree, long long now) {
+    static long long next = 0;
+    if (g_cur.kind != kNone || now < next) return;
+    next = now + 500;
+    if (!hmiFree || g_lastSource != (int)g_auxSource || callNow() || !trackList()) return;
+    const std::string t = shownTitle();
+    if (!titlewait::keepDue(g_kept, t, hmi > g_closedMs ? hmi : g_closedMs, now)) return;
+    mediaList(2);
+    g_cur.kind = kNone;
+    const uint8_t id = newId();
+    send(most, kombi::kContent, kombi::content(id, g_cur.rows), 1);
+    send(most, kombi::kPosition, kombi::position(id, (unsigned)g_cur.rows.size(), 0, g_cur.focus), 0);
+    if (t != g_kept.title) printf("[Cluster] track, no list open: \"%s\" to the cluster (%02X)\n", t.c_str(), id);
+    g_kept.title = t;
+    g_kept.ms = now;
 }
 
 // --- overlay menu ---
@@ -4207,6 +4232,8 @@ void step(nbt::most::Client& most) {
         if (q[i].ev != kPhone) key = true;
     }
     if (key) g_cur.backAfterClose = false;
+    // an HMI that never answers says nothing of its lists: no key of the wheel for 10 s, then none is up
+    keepTitle(most, hmi, heard ? hmiClosed || !hmi : now - g_carKeyMs > 10000, now);
     if (g_cur.kind == kNone) return;
     // the sound went to another source under our list (MODE to the radio: samcastello-png's F11, discussion 480: the track
     // list went over the radio's and its end cleared it, the roller moved in a list nobody saw)

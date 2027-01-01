@@ -33,4 +33,22 @@ inline bool waiting(Wait& w, const std::string& title, long long now) {
     return false;
 }
 
+// The closed track list, kept up to date in the cluster (user 2026-12-27: the list opened with the song that was over, then
+// changed to the one playing). The title is read anew at each opening, so the old one is likely what the cluster still
+// had from the list before: it got a title only while the list was open. Now it also gets the list's content, without
+// the message that opens it, when the title changes and after any other list or close, which may have replaced it.
+enum { kSettleMs = 1000 };   // after a list or close: the cluster is done with it by then
+
+struct Kept {
+    std::string title;   // the title the cluster has
+    long long ms;        // when it was sent (0: never)
+    Kept() : ms(0) {}
+};
+
+// whether to send it now; lastMs: the last list or close the cluster got, the HMI's or ours
+inline bool keepDue(const Kept& k, const std::string& title, long long lastMs, long long now) {
+    if (title.empty() || title == kText || now - lastMs < kSettleMs) return false;
+    return !k.ms || title != k.title || lastMs > k.ms;
+}
+
 }  // namespace titlewait
