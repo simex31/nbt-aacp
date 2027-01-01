@@ -855,3 +855,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Song list: up to 500 songs of the queue, 200 before (39448296).
 - Song list: two quick pushes on the song playing start it over (060a1467).
 - Song list: it is there from the first song of a new playlist on (e68c52f6).
+- The check against iDrive's second cluster list skips address copies and gives up after three tries where it isn't
+  found (a745d049).
