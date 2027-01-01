@@ -81,7 +81,8 @@ Favourites are shown as "★ name", so the list in front is clear at a glance.
   subscribes to the HMI's FBlock CA for that). The HMI's list may flash for a moment. The track list is not sent again
   after the HMI's close: it closes with it.
 - The roller still reaches the HMI too. With the radio as the source the roller and the overlay menu are iDrive's
-  (as the media keys always were); the phone lists and call screens work with any source.
+  (as the media keys always were); the phone lists and call screens work with any source. Our track list, songs or overlay
+  menu still open when the source changes ends then, and iDrive's own list for the new source stays (2026-12-31).
 - The text is cut at 25 characters, as the HMI does.
 - The cluster's font (car 2026-12-04, one symbol per list): ASCII, very likely Latin-1, and of the symbols tried
   only › ★ ☆ • ·; arrows, media signs, notes, blocks, check marks and hearts show as `?`.

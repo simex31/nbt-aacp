@@ -4047,13 +4047,16 @@ void step(nbt::most::Client& most) {
         else if (q[i].ev == kPhone && phoneMode) onPhone(most);
     }
     if (g_cur.kind == kNone) return;
-    if (carCall) {   // not closed: that would clear iDrive's
-        printf("[Cluster] %s left to iDrive (a call)\n", kKindName[g_cur.kind]);
+    // the sound went to another source under our list (MODE to the radio: samcastello-png's F11, discussion 480: the track
+    // list went over the radio's and its end cleared it, the roller moved in a list nobody saw)
+    const bool otherSource = (g_cur.kind == kMenu || g_cur.kind == kMedia) && !wheelAllowed(kKindName[g_cur.kind]);
+    if (carCall || (otherSource && hmi > g_cur.sentMs)) {   // not closed: that would clear iDrive's
+        printf("[Cluster] %s left to iDrive (%s)\n", kKindName[g_cur.kind], carCall ? "a call" : "another source");
         g_cur.kind = kNone;
         return;
     }
     if (!sessionRunning()) { close(most, "no session"); return; }
-    if (g_cur.kind == kMenu && !wheelAllowed("the overlay menu")) { close(most, "another source"); return; }
+    if (otherSource) { close(most, "another source"); return; }
     if ((g_cur.kind == kRing && g_call.st != 2) || (g_cur.kind == kDial && !(g_call.st == 1 || g_call.st == 3))) {
         close(most, "call state");
         return;

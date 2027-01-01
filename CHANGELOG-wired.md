@@ -807,3 +807,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - The decoder does not wait for a surface that isn't there and adds more when the phone wants more references
   (4f1a7fff).
 - 6WB cluster: the big arrow has the right colour after a change of driving mode (8407aed8).
+- MODE to the radio with our list open in the cluster leaves the radio's list alone (d11c9740).
