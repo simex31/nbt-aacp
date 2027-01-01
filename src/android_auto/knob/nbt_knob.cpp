@@ -4208,9 +4208,10 @@ int main(int argc, char** argv) {
     // first every E5 message (see g_e5: the key events' messages; onC20 from it), then CcsInput's decoder
     if (!most.addRoute(0xE5, nbt::most::kAny, nbt::most::kAny, nbt::most::kAny, &onE5, NULL))
         printf("[Knob] no room for the controller message route\n");
-    if (!ccs.attach(most, nbt::car::readCcsConfig(), &onKnob, NULL)) return 3;
+    // a --trace copy only listens: the keys, the source and the files belong to the nbt_knob beside it (KontraCity, 445)
+    if (!ccs.attach(most, nbt::car::readCcsConfig(), trace ? NULL : &onKnob, NULL)) return 3;
     g_wheelUp = wheelKey("NBT_WHEEL_UP", 87); g_wheelDown = wheelKey("NBT_WHEEL_DOWN", 88); g_wheelPush = wheelKey("NBT_WHEEL_PUSH", 85);
-    if (!most.addRoute(0x15, 0x02, nbt::most::kAny, 0xC, &onWheel, NULL)) printf("[Knob] no room for the steering wheel route\n");
+    if (!trace && !most.addRoute(0x15, 0x02, nbt::most::kAny, 0xC, &onWheel, NULL)) printf("[Knob] no room for the steering wheel route\n");
     g_auxButton = wheelKey("NBT_AUX_FAVORITE", 0);
     g_aaButton = wheelKey("BCL_FAVORITE", 1);        // now only on (show request) / 0 = off
     if (g_auxButton > 8 || trace) g_auxButton = 0;   // a --trace copy (tests, boot.sh trace) never presses anything
@@ -4233,7 +4234,7 @@ int main(int argc, char** argv) {
     }
     if (!trace && (!most.addRoute(0x20, 0x00, 0xC08, 0xC, &onVolume, NULL) || !most.addRoute(0x15, 0x0C, nbt::most::kAny, 0xC, &onVolKnob, NULL)))
         printf("[Knob] no room for the volume routes\n");
-    if (!most.addRoute(0x03, 0x00, 0xC03, 0xC, &onSource, NULL)) printf("[Knob] no room for the audio source route\n");
+    if (!trace && !most.addRoute(0x03, 0x00, 0xC03, 0xC, &onSource, NULL)) printf("[Knob] no room for the audio source route\n");
     if (!trace && !most.addRoute(0xCA, 0x00, nbt::most::kAny, 0xC, &kl::onKombi, NULL))
         printf("[Knob] no room for the cluster list route (the HMI's lists are not answered)\n");
     if (!most.addRoute(0x03, 0x00, 0x053, nbt::most::kAny, &onSourceResult, NULL)) printf("[Knob] no room for the switch result route\n");
@@ -4281,8 +4282,7 @@ int main(int argc, char** argv) {
         const char* v = getenv("NBT_PROMPT_CONN");             // hex, 0 = no prompts over another source
         g_promptConn = trace ? 0 : (v && *v ? (unsigned)strtoul(v, 0, 16) : 0xB8u);
     }
-    unlink(kPromptReady);
-    unlink(kSiriMicOk);
+    if (!trace) { unlink(kPromptReady); unlink(kSiriMicOk); }
     g_siriPrepro = wheelKey("NBT_SIRI_PREPRO", 1) != 0 && !trace;
     if (g_siriPrepro || g_telMode) {   // Siri's scenario, and the CarPlay-only call mode's AmxHandsfree_NAD
         g_hf.setQuiet(true);
@@ -4303,10 +4303,12 @@ int main(int argc, char** argv) {
         if (!g_am.open("DMMAudioManagement", "AudioManagement", 1, 0))
             printf("[Tel] no DSI client for the audio manager: the calls play in CarPlay's sound\n");
     }
-    unlink(kSourceFile);
-    unlink(kOutWant);
-    if (!trace) if (FILE* f = fopen(kAuxSourceFile, "w")) { fprintf(f, "%04x\n", g_auxSource); fclose(f); }
-    if (!trace) unlink("/fs/ram3/bcl-call");
+    if (!trace) {
+        unlink(kSourceFile);
+        unlink(kOutWant);
+        if (FILE* f = fopen(kAuxSourceFile, "w")) { fprintf(f, "%04x\n", g_auxSource); fclose(f); }
+        unlink("/fs/ram3/bcl-call");
+    }
     if (trace && !most.setTap(&onTap, NULL)) return 3;
     if (const char* v = getenv("NBT_CAR_GPS")) g_motionOn = !trace && !strcmp(v, "1");
     if (g_motionOn && !most.setTap(&onMotionTap, NULL)) {
@@ -4372,7 +4374,7 @@ int main(int argc, char** argv) {
                 if (bit) sendHmiKey(most, (uint8_t)bit, bit == 0x02 ? "BACK" : bit == 0x01 ? "MENU" : "key");
             }
         }
-        favouritesIfNeeded(most);
+        if (!trace) favouritesIfNeeded(most);
         auxPendingIfNeeded(most);
         if (!trace) { screenIfNeeded(most); mapIfNeeded(most); telStatusIfNeeded(most); redirectIfNeeded(most); }
         if (!trace) restoreSourceIfNeeded(most);       // before the play switch: sees the session start first
@@ -4405,7 +4407,7 @@ int main(int argc, char** argv) {
             pthread_mutex_unlock(&g_mx);
         }
     }
-    unlink(kOutWant);
+    if (!trace) unlink(kOutWant);
     if (g_promptBuilt) { connectionCmd(most, 0x054, g_promptConn); unlink(kPromptReady); usleep(200000); }
     if (subscribed) { sourceNotification(most, false); usleep(200000); }
     if (trace && g_notify_n) { notifyAll(most, false); usleep(200000); }

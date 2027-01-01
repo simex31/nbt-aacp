@@ -825,3 +825,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Roller: a call ends on cars with sources that always stand, quick turns count their steps, iDrive's list no longer
   stays over ours (27c9796f).
 - iDrive's popup closing is not taken as coming back to CarPlay: a radio picked with MODE stays on (31679f49).
+- nbt_knob --trace only listens: it no longer stops CarPlay's music or presses keys a second time (d8845634).
