@@ -795,14 +795,15 @@ bool g_phoneJumpDone=false;
 long long g_phoneCpPressMs=-100000;
 // The screen around the iPhone's calls in the CarPlay-only call mode: ONE state per call (user 2026-12-03: the hooks
 // before, each added for one case, clashed with each other and with iDrive's own reactions; the result depended on
-// timing). Decided once at the call's start: where the driver was (originCp: CarPlay on screen, or iDrive).
+// timing). ring: the ring took the driver off iDrive's page (the show request "call"). Only that page is gone back to: decided by
+// our page's focus at the start, a call under the rear camera or a popup over CarPlay ended in iDrive (F10, 2026-12-30).
 //   During the call the call screen is CarPlay's (nbt_carplay brings it to the front at the ring). When our page loses
 //   the focus without an iDrive key of the driver's: BACK if a PHONE press caused it (iDrive's jump to its Telephone
 //   menu / Bluetooth page; BACK keeps iDrive's history as it was), the show request otherwise. An iDrive key of the
 //   driver's (g_driverLeftMs, the leave flag): their choice, nothing more for this call except taking a PHONE jump off
 //   again (BACK 1.2 s after the press, CarPlay not in front).
-//   After the call (no /fs/ram3/bcl-phonecall for 1 s): started in CarPlay: CarPlay stays (iDrive takes the screen
-//   when our 090 ends: the show request, for 4 s). Started in iDrive: back to that screen, iDrive's own return left
+//   After the call (no /fs/ram3/bcl-phonecall for 1 s): CarPlay in front without the ring: it stays (iDrive takes the screen
+//   when our 090 ends: the show request, for 4 s). After the ring: back to that screen, iDrive's own return left
 //   alone; 1.2 s after the end, if a PHONE press hung up (its jump page is on top), BACK; then, if CarPlay is still in
 //   front, BACK once more. The driver chose a screen: nothing.
 // Every step logged ("call screen: ..."). BACK from our page: the hold state's full screen keeps BACK from iDrive, so
@@ -811,7 +812,7 @@ long long g_phoneCpPressMs=-100000;
 // car-tested.
 const char* const kPhoneCallFlag="/fs/ram3/bcl-phonecall";
 struct CallScreen {
-    bool on, originCp, driver, cpShown;
+    bool on, ring, driver, cpShown;
     long long startMs, endMs, phoneMs, lostMs, actMs, noCallMs;
     int endStep;
 };
@@ -1881,11 +1882,11 @@ void callScreenStep(Entry* e,long long now,bool running) {
         if(!running||!telModeOff())return;
         g_cs=CallScreen();
         const bool cpPress=!focused&&now-g_phoneCpPressMs<3000;   // iDrive's PHONE jump over CarPlay, see g_phoneCpPressMs
-        g_cs.on=true;g_cs.originCp=focused||cpPress;g_cs.cpShown=g_cs.originCp;g_cs.startMs=now;
+        g_cs.on=true;g_cs.cpShown=focused||cpPress;g_cs.startMs=now;
         if(cpPress)plog("call screen: iDrive has the screen, but PHONE was pressed over CarPlay just before",0);
         unlink(kLeave);   // an iDrive key from before the call is not a choice made during it
         plog(focused?"call screen: call started in CarPlay (CarPlay stays after it)":
-                     "call screen: call started in iDrive (back to that screen after it)",0);
+                     "call screen: call started, CarPlay not in front",0);
     }
     if(!g_cs.on)return;
     if(!g_cs.driver&&(g_driverLeftMs>g_cs.startMs||(!focused&&access(kLeave,F_OK)==0))){
@@ -1896,7 +1897,7 @@ void callScreenStep(Entry* e,long long now,bool running) {
     if(g_backKeyAtMs)return;   // a BACK of ours on its way: judge after it
     // PHONE's jump over CarPlay comes off at once, as without a call (g_phoneJumpFromMs), also when the press hung up: it waited
     // until the call was over for 1 s, and iDrive's page was there for 0.9 s (mecombat's F33, discussion 268)
-    if(g_cs.phoneMs&&now-g_cs.phoneMs<2500&&!g_cs.driver&&(call?g_cs.cpShown:g_cs.originCp)&&running&&!focused&&!g_pdcActive){
+    if(g_cs.phoneMs&&now-g_cs.phoneMs<2500&&!g_cs.driver&&g_cs.cpShown&&(call||!g_cs.ring)&&running&&!focused&&!g_pdcActive){
         g_cs.phoneMs=0;
         csBack(e,now,"call screen: PHONE jump over CarPlay: BACK to CarPlay");
         return;
@@ -1922,7 +1923,8 @@ void callScreenStep(Entry* e,long long now,bool running) {
     if(!g_cs.endMs){
         g_cs.endMs=now;g_cs.endStep=0;g_cs.lostMs=0;
         plog(g_cs.driver?"call screen: call over, the driver's screen left as it is":
-             g_cs.originCp?"call screen: call over, CarPlay stays":"call screen: call over, back to the screen in iDrive",0);
+             g_cs.ring?"call screen: call over, back to the screen in iDrive":
+             g_cs.cpShown?"call screen: call over, CarPlay stays":"call screen: call over, iDrive stays",0);
     }
     const long long age=now-g_cs.endMs;
     if(g_cs.driver){
@@ -1933,12 +1935,12 @@ void callScreenStep(Entry* e,long long now,bool running) {
         if(age>=3000)g_cs.on=false;
         return;
     }
-    if(g_cs.originCp){   // CarPlay stays: iDrive's return when our 090 ended undone
+    if(g_cs.cpShown&&!g_cs.ring){   // CarPlay stays: iDrive's return when our 090 ended undone
         if(running&&!focused&&!g_pdcActive&&now-g_cs.actMs>=1500){g_cs.actMs=now;touch(kShowRequest);plog("call screen: iDrive took the screen at the call's end: CarPlay back",0);}
         if(age>=4000){g_cs.on=false;plog(focused?"call screen: done, CarPlay in front":"call screen: done",0);}
         return;
     }
-    // started in iDrive: back to that screen
+    // the ring took the driver off iDrive's page: back to it
     if(g_cs.endStep==0&&age>=1200){
         g_cs.endStep=1;
         if(g_cs.phoneMs&&g_cs.phoneMs>g_cs.startMs&&now-g_cs.phoneMs<5000&&running&&!focused&&!g_pdcActive){
@@ -2175,7 +2177,10 @@ void TargetPoll::run() {
     }
     cameraMenuPoll(e->holdFocused());   // before a button's request, which takes kLeave away
     if(!holdForKey&&!waitPicture&&access(kShowRequest,F_OK)==0&&!showTooEarly()&&unlink(kShowRequest)==0){
-        if(!strncmp(showWhy,"call",4))plog("call screen: the ring brings CarPlay to the front",0);
+        if(!strncmp(showWhy,"call",4)){
+            if(!e->holdFocused()&&!e->holdVisible()&&!g_pdcActive)g_cs.ring=true;   // not under a popup or a camera: CarPlay may be behind it
+            plog("call screen: the ring brings CarPlay to the front, off iDrive's page",g_cs.ring?1:0);
+        }
         // NAV (car 2026-11-18): iDrive opens its navigation ~1.3 s after the key, after the show request has already
         // brought Android Auto back, and so took the screen again; with Android Auto already on screen (NAV pressed in
         // Android Auto) it always did. For 4 s the Checker takes the focus back once more. Not during an iPhone call

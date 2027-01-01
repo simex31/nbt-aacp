@@ -242,16 +242,17 @@ collect in the car: [CAR_INPUTS.md](CAR_INPUTS.md). In detail:
   microphone. Log lines `mic: the call plan` / `mic: natp's uplink from the call path`.
 - Screen and keys (user 2026-12-03 after the first car test; not car-tested):
   - One state per call in the HMI plugin (`CallScreen` in `aa_entry_plugin.cpp`; car 2026-12-03, user: the separate
-    hooks before it clashed with each other and with iDrive's own reactions). Decided once when the call starts
-    (`/fs/ram3/bcl-phonecall` appears): where the driver was, CarPlay or iDrive.
+    hooks before it clashed with each other and with iDrive's own reactions). It starts with
+    `/fs/ram3/bcl-phonecall` and notes whether the ring took the driver off an iDrive page.
   - On "ringing" CarPlay comes to the front if it was hidden (nbt_carplay's show request, marked "call"), so the
     iPhone's call screen is in front. During the call the call screen is CarPlay's: when our page loses the focus
     without an iDrive key of the driver's, the plugin takes it back, with BACK when a PHONE press caused it (iDrive jumps
     to its Telephone menu / Bluetooth page on that key, which cannot be blocked; BACK keeps iDrive's history as it was)
     and the show request otherwise. An iDrive key of the driver's during the call is their choice: nothing more for that
     call except taking a PHONE jump off again (BACK 1.2 s after the press).
-  - After the call (no flag for 1 s): started in CarPlay, CarPlay stays (iDrive takes the screen when our 090 ends: the
-    show request, for 4 s). Started in iDrive: back to that screen; iDrive's own return is left alone, a PHONE hang-up's
+  - After the call (no flag for 1 s): CarPlay in front stays (iDrive takes the screen when our 090 ends: the show request,
+    for 4 s), also when the call started under the rear camera or a popup, or the driver opened CarPlay during it. The ring
+    took the driver off an iDrive page: back to that screen; iDrive's own return is left alone, a PHONE hang-up's
     jump page is taken off (BACK), and if CarPlay is still in front then, BACK once more. Every step is in the plugin
     log as `call screen: ...`.
   - The steering wheel's PHONE key answers / ends the call over CarPlay's telephony HID as before (our own 093 / 090 no
