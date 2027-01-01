@@ -822,3 +822,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   the usual ciphers, remembered per phone (1725a3fd).
 - Android Auto's USB and accessory code is compiled with -O2, less CPU (834f2be3).
 - Android Auto's sound code is compiled with -O2 and SSE2, less CPU (212477a5).
+- Roller: a call ends on cars with sources that always stand, quick turns count their steps, iDrive's list no longer
+  stays over ours (27c9796f).
