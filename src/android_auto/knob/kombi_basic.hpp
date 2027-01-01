@@ -6,7 +6,7 @@
 // available". The HMI's own path for it (HmiMain3D, CPxyKIListBasic) is FBlock E0 (KombiInterface) instance 02 at the
 // ZGW (3002), which passes it on over K-CAN: the cluster shows one line, the list's focused row.
 //   C04 (write only), a Set (op 0): [list id][flags][01][00][ff][ff], then the text: 00, UTF-16BE, 00 00
-//       the text at most 30 characters; flags 10 when the row is selectable, plus 2 first row, 1 last row, 3 a row in
+//       the text at most 25 characters (the HMI sends 30, the cluster shows 25: F30 and MINI F56, 2026-12); flags 10 when the row is selectable, plus 2 first row, 1 last row, 3 a row in
 //       between (lists of more than one row)
 //   clear: 00 00 00 00 ff ff and an empty text
 //   C05: one byte of state (Get: 00)
@@ -14,14 +14,14 @@
 // 01 and 03 did nothing. The HMI writes its own line at every roller turn; the last line sent stays.
 // The list id is the line's icon. Car 2026-12-26 (MINI F56 BKOMBI, kaiserdj, #251): 01 / 02 / 05 a radio, 03 / 04 / 06 / 07
 // a media player, 08 / 09 a phone (speech bubble and handset), 0A a speaking person and 0B a contact, both in a blue
-// frame; 0C..0F show nothing (the trip computer stays). Media takes 04, not 03, which did nothing in the F30; the ids
-// other than 02 are not tried in an F30 yet.
+// frame; 0C..0F show nothing (the trip computer stays). The F30 (2026-12-28) shows the same for 01..0B, 01 and 03
+// too (on 2026-12-23 they showed nothing); 0C..0F not tried there.
 #pragma once
 #include "kombi_list.hpp"
 
 namespace kbasic {
 
-enum { kMaxChars = 30, kListId = 0x02, kDecideMs = 3000 };
+enum { kMaxChars = 25, kListId = 0x02, kDecideMs = 3000 };
 // the line's icon per list (the list id)
 enum Icon { kIconRadio = 0x02, kIconMedia = 0x04, kIconPhone = 0x08, kIconRing = 0x0A, kIconCall = 0x0B };
 enum Fkt { kLine = 0xC04 };

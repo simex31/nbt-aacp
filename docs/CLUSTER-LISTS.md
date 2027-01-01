@@ -213,7 +213,8 @@ The list id is the icon left of the line. Car 2026-12-26, MINI F56 with the base
 | `0B` | Contact, blue, in a blue frame | dialling, a call, call ended |
 | `0C`..`0F` | Nothing, the trip computer stays | - |
 
-Media takes `04` and not `03`, as `03` did nothing in the F30. Only `02` has been seen in an F30 so far.
+The F30 (2026-12-28) shows the same icons for `01`..`0B`, also `01` and `03`, which showed nothing on 2026-12-23.
+`0C`..`0F` were not tried in the F30.
 
 Probed in the same MINI: the base cluster answers only at `3002 E0/02`. Its function list (FktIDs `00 1c 04 c0 60`) is
 `000`, `001` and `C04`..`C06`; `C05` reads `00`, `C06` refuses a Get (`op F`, `03 00`). `3002 E0/00`, `E0/03` and `82/00`
@@ -223,15 +224,15 @@ are, and with flags `00` the line has no check mark: the check mark is the clust
 
 Limits:
 
-- One line, at most 30 characters, through the same symbol filter. The track list's arrow rows read "Next track ›"
+- One line, at most 25 characters (the cluster shows no more: F30 and MINI F56), through the same symbol filter. The track list's arrow rows read "Next track ›"
   and "‹ Previous track". The arrows are written past the filter; if they show as `?`, they become `>` and `<`
   (`kbasic::kArrowNext` / `kArrowPrev`).
 - The HMI writes its own line at every roller turn, and the last line sent stays. nbt_knob sends its line once more
   250 ms after each turn, push, long push or PHONE.
 - The HMI's close is never heard, so only nbt_knob's timeouts close a list (5 s, the track list 10 s).
 - Navigation, the HUD and the trip computer: not on this cluster. It has no image channel, only this text line.
-- Car-tested in the MINI F56 only: the flags as drawn (a selectable row has a check mark), "›" / "‹", the icons. There
-  about 25 of the 30 characters show. Not tested yet: the icons in an F30, non-ASCII titles.
+- Car-tested in the MINI F56: the flags as drawn (a selectable row has a check mark), "›" / "‹", the icons. In the F30
+  (2026-12-28) and the MINI: 25 characters, and the icons `01`..`0B`. Not tested yet: non-ASCII titles.
 
 ## The data (nbt_carplay, `cp_iap2.c`)
 

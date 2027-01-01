@@ -38,10 +38,10 @@ int main() {
     check("NBT TEST", line(0x02, 0x13, "NBT TEST"), "02130100ffff00004e00420054002000540045005300540000");
     check("clear", clear(), "00000000ffff000000");
     check("empty text", line(0x02, 0x10, ""), "02100100ffff000000");
-    // 30 characters, after the filter
+    // 25 characters, after the filter
     std::vector<uint8_t> l = line(0x02, 0x13, std::string(35, 'a'));
-    check("cut at 30: size", std::vector<uint8_t>(1, (uint8_t)l.size()), "45");   // 6 + 1 + 60 + 2 = 69
-    check("cut at 30: last", std::vector<uint8_t>(l.end() - 4, l.end()), "00610000");
+    check("cut at 25: size", std::vector<uint8_t>(1, (uint8_t)l.size()), "3b");   // 6 + 1 + 50 + 2 = 59
+    check("cut at 25: last", std::vector<uint8_t>(l.end() - 4, l.end()), "00610000");
     check("accent kept, emoji out", line(0x02, 0x10, "Caf\xc3\xa9 \xe2\x9d\xa4"), "02100100ffff00004300610066" "00e90000");
     // arrow rows: words plus the arrow, the arrow not filtered
     check("next", rowLine(0x02, 0x12, kombi::symbolRow(1, 2)),
