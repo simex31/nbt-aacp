@@ -849,3 +849,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Installer logs: no "not running yet" note for the version that runs, after an update stick was left in (20c60dbf).
 - The iPhone's play queue as a song list in the cluster: turn or push the roller, push a song to play it (79f66123).
 - Cluster: the track list closes 5 s after the last action; the song list keeps its 10 s (1ea281cf).
+- Song list: the play queue is asked for again when it goes missing, e.g. another playlist or back from an audiobook
+  (f8a12336).
