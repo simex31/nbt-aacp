@@ -3632,7 +3632,7 @@ enum { kPushTwiceMs = 700 };
 unsigned g_pushSong = 0;        // the song playing that was pushed last, and when (songPush)
 long long g_pushSongMs = -kPushTwiceMs - 1;
 titlewait::Kept g_kept;         // the closed track list's title in the cluster (title_wait.hpp)
-long long g_closedMs = 0;       // our last close
+long long g_closedMs = 0;       // our last close, or the car's call seen last (keepTitle)
 
 bool readText(const char* path, std::string& out, size_t most = 16384) {
     out.clear();
@@ -3949,16 +3949,20 @@ void skipTrack(nbt::most::Client& most, bool next) {
     titlewait::skipped(g_titleWait, nowLines()[0], next, nowMs());   // before the key: the title of the song left
     mediaKey(next ? 87 : 88, next ? "CLUSTER_NEXT" : "CLUSTER_PREVIOUS");
     mediaList(g_cur.focus);
-    show(most, "skip");
+    if (g_hmiHeard) show(most, "skip");   // otherwise step sends it after the key, once, over the HMI's own
 }
 
 // no list open: the cluster gets the title of the song playing all the same (title_wait.hpp), as the track list's content
 // and position; without the info message (C01) no list opens. Only with our source playing and no list of the HMI's up.
+// Not during a call on the car's own telephone: the cluster is iDrive's then (ghreyy59, PR 356; step's carCall is only
+// looked at with a key or a list of ours). Not with the iPhone's queue there: the roller opens the songs, not this list.
 void keepTitle(nbt::most::Client& most, long long hmi, bool hmiFree, long long now) {
     static long long next = 0;
     if (g_cur.kind != kNone || now < next) return;
     next = now + 500;
+    if (access("/fs/ram3/bcl-call", F_OK) == 0) { g_closedMs = now; return; }   // after it the title is sent anew
     if (!hmiFree || g_lastSource != (int)g_auxSource || callNow() || !trackList()) return;
+    if (carPlaySession() && access(kSongFile, F_OK) == 0) return;
     const std::string t = shownTitle();
     if (!titlewait::keepDue(g_kept, t, hmi > g_closedMs ? hmi : g_closedMs, now)) return;
     mediaList(2);
