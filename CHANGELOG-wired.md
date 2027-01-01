@@ -833,3 +833,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - CarPlay: MENU goes to the Dashboard with one press and stays there (78ee884d).
 - The first turn after MENU goes the way it was turned, no jumps of many steps back (4ec4dd9f).
 - MENU: a next track or a call right after it no longer gets in its way (6da5c16c).
+- Clusters that refuse transmission type 0 (F25 X3, F10 5.7 inch) get arrows and texts: type 4, texts in UTF-16, BMW's
+  distance bar (7f44d959).

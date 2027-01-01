@@ -17,6 +17,7 @@
 #pragma once
 #include <ctype.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
@@ -177,6 +178,16 @@ inline std::string coded(const std::vector<unsigned>& s) {
     return o;
 }
 inline bool wide(const std::string& codedText) { return !codedText.empty() && codedText[0] == '\0'; }
+
+// A text command's data [area u16][coding][text][end] with its Latin-1 text in UTF-16BE; any other data as it is.
+// pienaarkoot's F25 (336) drew one empty box for each letter of our Latin-1 texts, while BMW's street was fine there
+inline std::vector<uint8_t> inUtf16(const std::vector<uint8_t>& d) {
+    if (d.size() < 4 || d[2] != 1) return d;
+    std::vector<uint8_t> o(d.begin(), d.begin() + 2);
+    o.push_back(0);
+    for (size_t i = 3; i < d.size(); ++i) { o.push_back(0); o.push_back(d[i]); }   // its end 00 as 00 00
+    return o;
+}
 
 // a street from the phone (UTF-8) for the top line (cols: 15 on the 6WB, 21 on the 6WA HUD)
 inline std::string street(const std::string& utf8, int cols = 15) { return coded(fitStreet(codePoints(utf8), cols)); }

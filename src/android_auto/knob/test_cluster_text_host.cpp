@@ -238,6 +238,15 @@ int main() {
         check(what, bad < 0 && longest <= 4 ? "ok" : "wrong", "ok");
     }
 
+    // a text command in UTF-16 for the clusters that show boxes for Latin-1 (336)
+    const uint8_t in[] = {0, 3, 1, '2', 0xE4, 0}, none[] = {0, 3, 1, 0}, wide[] = {0, 2, 0, 1, 0x61, 0, 0}, stub[] = {0, 2, 1};
+    const uint8_t in16[] = {0, 3, 0, 0, '2', 0, 0xE4, 0, 0}, none16[] = {0, 3, 0, 0, 0};
+    typedef std::vector<uint8_t> V;
+    check("Latin-1 in UTF-16", ctext::inUtf16(V(in, in + sizeof(in))) == V(in16, in16 + sizeof(in16)) ? "ok" : "wrong", "ok");
+    check("an empty text", ctext::inUtf16(V(none, none + sizeof(none))) == V(none16, none16 + sizeof(none16)) ? "ok" : "wrong", "ok");
+    check("already in UTF-16: as it is", ctext::inUtf16(V(wide, wide + sizeof(wide))) == V(wide, wide + sizeof(wide)) ? "ok" : "wrong", "ok");
+    check("too short: as it is", ctext::inUtf16(V(stub, stub + sizeof(stub))) == V(stub, stub + sizeof(stub)) ? "ok" : "wrong", "ok");
+
     printf("%d of %d checks failed\n", g_fail, g_n);
     return g_fail != 0;
 }
