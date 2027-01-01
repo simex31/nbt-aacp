@@ -204,7 +204,7 @@ const char* const kStepFile="/fs/ram3/bcl-step";
 //       (prompts-mute; also on Navigation)
 //     Interaction (68): Hold BACK button to open, Hold steering wheel voice button, Use controller touchpad (touchpad:
 //       nbt_knob), Forward controller buttons (50, kForwards:
-//       MEDIA, TEL, NAV, the controller's long press: nbt_knob; see redirectJump), BMW app should (76,
+//       MEDIA, TEL, NAV, MENU, the controller's long press: nbt_knob; see redirectJump), BMW app should (76,
 //       bmw-app)
 //     Navigation (58): Show directions in cluster / HUD (no cluster-nav-off; no "Show speed limit" on wired-only),
 //       the car's GPS (car-gps-on, see CdsSubscribe; after a reboot), Dead reckoning (61, see kDrState)
@@ -3178,6 +3178,9 @@ static void oeSetParentLocked(){
             for(unsigned int* p=*((unsigned int**(*)(unsigned long))vt[45])(page);p;p=(unsigned int*)p[0])
                 if(p[2]==g_oeHoldHmiId)p[3]=(unsigned int)menu;
             ((void(*)(unsigned long,unsigned long,int))vt[46])(page,g_oeHoldHmiId,menu);
+            // vt[27] reads it: the application a page belongs to, whose icon is over it. The list's: under the main menu
+            // iDrive kept the icon of the page before ours (owner's F10, 2026-12-30: the settings' gear)
+            *(unsigned int*)(page+0x68)=*(const unsigned int*)(list+0x68);
             g_oePageOf=(unsigned long)pageOf;
         }
         plog(ours?"oe register: on the left of our page the main menu [StateId]":"oe register: our page or the main menu not found",menu);
