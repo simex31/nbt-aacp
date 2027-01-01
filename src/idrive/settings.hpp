@@ -68,13 +68,13 @@ static inline void slotVersion(char slot,char* out,size_t size) {
 enum Flag { kFlagSplit,kFlagBackOff,kFlagPanelAuto,kFlagLarge,kFlagSw,kFlag30,
             kFlagRestoreSource,kFlagAltOverlay,kFlagBtOn,kFlagTelCp,kFlagFavFirst,kFlagNavPhone,
             kFlagResumeOff,kFlagVoiceOff,kFlagMediaPhone,kFlagSessionLogs,kFlagResumeBack,kFlagPromptsMute,
-            kFlagNavOff,kFlagMini,kFlagCarGps,kFlagPushHome,kFlagPanelPage2,kFlagTouchpad,kFlagLogsOff,kFlags };
+            kFlagNavOff,kFlagMini,kFlagCarGps,kFlagPushHome,kFlagPanelPage2,kFlagTouchpad,kFlagLogsOff,kFlagMenuHome,kFlags };
 const char* const kFlagFile[kFlags]={"split800","hold-back-off","panel-at-start","decoder.panelsize",
                                      "decoder.sw","decoder.30fps","restore-source-off",
                                      "decoder.altoverlay","maintain-bt-on","tel-to-carplay",
                                      "favourites-first","nav-to-phone","resume-off","voice-off","media-to-phone",
                                      "session-logs","resume-back","prompts-mute","cluster-nav-off","mini-screen",
-                                     "car-gps-on","push-long-home","decoder.panelpage2","touchpad","logs-off"};
+                                     "car-gps-on","push-long-home","decoder.panelpage2","touchpad","logs-off","menu-home"};
 // the files "Reset values" removes besides kFlagFile: settings of older versions that nothing reads any more. Since
 // 2026-12-21 (owner: devices are chosen one by one, the cluster's options are automatic) also gate-on ("Connect
 // automatically"), wifi.off, wifi-onboard.on, bmw-to-fav8 (now bmw-app), hud-lanes, hud.on, hud-modern-3d,
@@ -127,6 +127,7 @@ struct Forward { Flag flag; const char* title; const char* about; };
 const Forward kForwards[]={{kFlagMediaPhone,"MEDIA button","Opens current music app"},
                            {kFlagTelCp,"TEL button","Opens the phone's dialer app"},
                            {kFlagNavPhone,"NAV button","Opens current navigation app"},
+                           {kFlagMenuHome,"MENU button","Opens home screen in CarPlay / Android Auto"},
                            {kFlagPushHome,"Controller long press","Opens home screen in CarPlay / Android Auto"}};
 const int kForwardCount=sizeof(kForwards)/sizeof(kForwards[0]);
 const unsigned kForwardList=4170, kForwardListModel=4171, kForwardListAction=4172;

@@ -33,7 +33,7 @@ Every change against valinet's `next` has a dated line in [CHANGELOG-wired.md](C
 |---|---|
 | **Phones** | Any Android phone (Android Auto) and any iPhone (CarPlay), over USB |
 | **Picture** | Full screen, up to 60 fps, decoded by the NBT's video chip |
-| **iDrive controller** | Controls the phone. Hold <kbd>BACK</kbd> to switch to it, <kbd>MENU</kbd> to go back to iDrive |
+| **iDrive controller** | Controls the phone. Hold <kbd>BACK</kbd> to switch to it, <kbd>MENU</kbd> to go back to iDrive (or to the phone's home screen, if you set it so under **Interaction** → Forward controller buttons) |
 | **Steering wheel** | Skip and pause tracks; hold the voice button for Siri or Google Assistant |
 | **Instrument cluster** | Turn arrows, distance and street from Apple Maps or Google Maps, in the 6WA and 6WB clusters and on some head-up displays ([docs/CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md)) |
 | **Sound** | Music, navigation and calls through the car's speakers. CarPlay music reaches the amplifier unchanged |

@@ -3409,6 +3409,14 @@ void onKnob(const nbt::car::CcsEvent& ev, void*) {
     // a hard key that stays with iDrive (MENU, OPTION, COM, MEDIA, NAV, MAP: keycode 0) while Android Auto is on
     // screen: tell the HMI page (aa_entry_plugin) that the driver wants iDrive, so it does not pull the page back
     if (!ev.keycode && ev.kind == 1 && ev.down && !ev.cancel && access("/fs/ram3/bcl-hidden", F_OK) != 0) {
+        // MENU as the phone's home key ("Forward controller buttons", owner 2026-12-30): the full screen page keeps it
+        // from iDrive, so it only is not sent again. Over iDrive's call screen nothing keeps it: iDrive's, as before
+        if (!strcmp(ev.what, "MENU") && sessionRunning() && access("/fs/ram3/bcl-page", F_OK) == 0 &&
+            access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/menu-home", F_OK) == 0) {
+            pushLine(nbt::AAK_HOME, 1, "MENU: home");
+            pushLine(nbt::AAK_HOME, 0, "MENU: home");
+            return;
+        }
         int fd = open("/fs/ram3/bcl-leave", O_WRONLY | O_CREAT | O_TRUNC, 0644);
         if (fd >= 0) { if (write(fd, ev.what, strlen(ev.what)) < 0) {} close(fd); }   // OPTIONS: its panel opens over our page
         // and hide the picture at once: the plugin only reacts to a focus CHANGE of its hold state, which does not come
