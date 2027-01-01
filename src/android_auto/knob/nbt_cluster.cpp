@@ -680,8 +680,9 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
         }
         pthread_mutex_unlock(&g_mx);
     }
-    // ours only (the iDrive navigation's client gets a copy of some of the refusals); left open in the list
-    if (m.fblock == kFb && m.src == g_kombi && m.inst == 0 && cdetect::notNow(m.op, m.data, m.len)) {
+    // ours only (the iDrive navigation's client gets a copy of some of the refusals); left open in the list. All four such
+    // clusters are 6WAs: a 6WB is not slowed down for one that comes by
+    if (g_6wa && m.fblock == kFb && m.src == g_kombi && m.inst == 0 && cdetect::notNow(m.op, m.data, m.len)) {
         const long long te = nowMs();
         bool mine = false, wasSlow = false;
         pthread_mutex_lock(&g_mx);
