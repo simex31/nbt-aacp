@@ -790,3 +790,7 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   QNX build pass; not tried in a car.
 - The CarPlay / Android Auto entry is in Multimedia with 2012 software too, not at the end of Settings (b63d1b44).
   Host tests and the QNX build pass; not tried in a car.
+
+## 2027-01-01
+
+- No blank screen after iDrive's call page: showing our window again wakes the decoder's display thread (2752c98a).
