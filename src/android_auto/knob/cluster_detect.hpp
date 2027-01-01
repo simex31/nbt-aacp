@@ -106,6 +106,10 @@ inline bool notHere(int op, const uint8_t* d, size_t len) {
 // pienaarkoot, 336, wolfeeydebug and bforecast, 428) refuse every one of ours on transmission type 0 so, while BMW's
 // navigation, on type 4, draws there. It says nothing about the layout
 inline bool notNow(int op, const uint8_t* d, size_t len) { return op == 0x9 && len >= 3 && d[2] == 0x41; }
+// A text that took (ResultAck of 210) in a plain 6WA's street, distance or unit. For BMW's navigation it means that ours is
+// gone from there: on bforecast's F25 (428) it writes the street now and then with no route of its own, and our street
+// stayed away until the next road
+inline bool plainText(unsigned fkt, const uint8_t* d, size_t len) { return fkt == 0x210 && len >= 2 && d[0] == 0x00 && d[1] >= 0x02 && d[1] <= 0x04; }
 // those four, and none of the others seen, give FFFF as their state word (82/00 C01)
 inline bool noStateWord(const uint8_t* d, size_t len) { return len >= 2 && d[0] == 0xFF && d[1] == 0xFF; }
 

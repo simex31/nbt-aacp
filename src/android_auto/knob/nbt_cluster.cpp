@@ -287,6 +287,7 @@ unsigned g_pendNext = 0;
 pthread_mutex_t g_mx = PTHREAD_MUTEX_INITIALIZER;
 volatile long long g_bmwUntil = 0;
 volatile unsigned g_bmwResults = 0;
+volatile unsigned g_bmwTexts = 0;                    // BMW's navigation wrote into a plain 6WA's texts (cdetect::plainText)
 
 bool g_probe = false;                                // --bmp: log every HUDTerminal answer
 void put16(std::vector<uint8_t>& b, int v) { b.push_back((uint8_t)((v >> 8) & 0xff)); b.push_back((uint8_t)(v & 0xff)); }
@@ -719,6 +720,11 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
     pthread_mutex_unlock(&g_mx);
     if (ours && m.fkt == 0x20E && ackMs >= 0)
         printf("%9.3f [cluster] 6WA swap ack in %lld ms\n", t / 1000.0, ackMs);
+    // told by whom the answer goes to: soon after a text of ours, BMW's matches ours above. Only once ours have come to our
+    // own address, or every text of ours would be sent again for its own answer
+    static bool toUs = false;
+    if (m.dst == g_most.deviceId()) toUs = toUs || ours;
+    else if (toUs && g_plain6wa && m.inst == 0 && cdetect::plainText(m.fkt, m.data, m.len)) g_bmwTexts = g_bmwTexts + 1;
     if (!ours) {
         // the iDrive navigation draws in bursts (polygons 21D, buffer swaps 20E, cursor C06, bar 227): only several foreign
         // drawing results within 3 s count (car 2026-11-08: single stray results made v2 yield wrongly)
@@ -1972,7 +1978,7 @@ int main(int argc, char** argv) {
     int drawn = -1000, drawnExit = 0; long long drawnAngle = -999; std::string drawnExits, drawnLanes; int drawnExitNo = 0;
     unsigned drawnTune = 0;
     std::string shownStreet = "\x01", shownHudStreet, shown6waStreet = "\x01", shownDist = "\x01", shownUnit = "\x01", shownShield, shownHudShield;
-    int lastBar = -1; unsigned lastBmw = 0;
+    int lastBar = -1; unsigned lastBmw = 0, lastTexts = 0; long long textsAt = 0;
     // BMW's own shapes: the view kind drawn (gv::kFar ...), the HUD's guiding step sent, when the destination was reached,
     // the 6WA's arrow and lane pairs' shown buffers
     int drawnKind = gv::kFar, hudStep = 0; long long arrivedAt = 0; unsigned curLane = 0;
@@ -2297,6 +2303,13 @@ int main(int argc, char** argv) {
             shown = true; drawn = -1000; lastBar = -1; barShown = barRanged = false; drawnLanes = "\x01";
             drawnKind = gv::kFar; hudStep = 0; arrivedAt = 0;
             shownStreet = shownHudStreet = shownDist = shownUnit = "\x01"; shownShield.clear(); shownHudShield.clear();
+        }
+        // BMW's navigation wrote over our texts: ours again, at most every 2 s (on type 4 they wait in a queue as it is)
+        if (g_6wa && !layout.street && g_bmwTexts != lastTexts && t - textsAt >= 2000) {
+            static int said = 0;
+            if (want && shown && said < 20) { ++said; printf("%9.3f [cluster] BMW's navigation wrote over our texts: sent again\n", t / 1000.0); }
+            lastTexts = g_bmwTexts; textsAt = t;
+            shown6waStreet = shownDist = shownUnit = "\x01";
         }
         if (want && shown) {
             const int big = n.type;                       // the current step, always (bar = its distance)

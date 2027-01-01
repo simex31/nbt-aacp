@@ -836,3 +836,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Clusters that refuse transmission type 0 (F25 X3, F10 5.7 inch) get arrows and texts: type 4, texts in UTF-16, BMW's
   distance bar (7f44d959).
 - Clusters on transmission type 4: the distance bar gets its scale, no empty frame (6819aaf4).
+- Our street comes back when BMW's navigation wrote over it (7fadc289).
