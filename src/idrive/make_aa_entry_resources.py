@@ -249,6 +249,12 @@ for texts, prefix in ((ENGLISH, 'Audio gain'), (GERMAN, 'Lautstaerke')):
     for i in range(17):
         db = -24 + 3 * i
         texts[GAIN_FIRST + i] = '%s: %s dB' % (prefix, '0' if db == 0 else '%+d' % db)
+# "Music volume during navigation" (Navigation): the gauge's text by its value, 0 .. 100 % in 5 % steps
+# (aa_entry_plugin.cpp kDuck: DUCK_FIRST + step; 320 .. 340, 325 = 25 %)
+DUCK_FIRST = 320
+for texts, prefix in ((ENGLISH, 'Music in navigation'), (GERMAN, 'Musik bei Ansage')):
+    for i in range(21):
+        texts[DUCK_FIRST + i] = '%s: %d%%' % (prefix, 5 * i)
 languages = ['de', 'en-UK', 'en-US', 'es-US', 'es-ES', 'fr-FR', 'fr-CA', 'it', 'pt', 'ru']
 with zipfile.ZipFile(output / 'BimmerConnectLite_ALL_Texts.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
     for language in languages:

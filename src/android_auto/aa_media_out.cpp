@@ -166,8 +166,10 @@ volatile bool g_stop = false;
 bool g_running = false;
 void* g_lib = 0;
 open_t a_open; handle_t a_notify; close_t a_close; getbuf_t a_getbuf; write_t a_write; err_t a_err;
-double g_duck = 1.0;               // media level: 1 normal, kDuck while a prompt / system sound plays
-const double kDuck = 0.25;         // about -12 dB
+double g_duck = 1.0;               // media level: 1 normal, g_duckLevel while a prompt / system sound plays
+// "Music volume during navigation" (nav-volume in the package, percent, none = 25, about -12 dB; read by gainPoll)
+const char* const kDuckFile = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/nav-volume";
+volatile int g_duckPercent = 25;
 const double kDuckStep = 1.0 / 2400;   // 50 ms ramp
 
 ConsumedFn g_consumed = 0;
@@ -383,6 +385,15 @@ void* gainPoll(void*) {
             if (g != last) { printf("AA_MEDIA_OUT audio gain: x%.2f (%s)\n", g / 4096.0, got ? b : "0 dB"); last = g; }
             g_gainQ12 = g;
         }
+        if (flashTicks == 20) {   // once a second, with the gain's file
+            char d[16] = {0};
+            int percent = 25;
+            if (FILE* f = fopen(kDuckFile, "r")) {
+                if (fgets(d, sizeof(d), f)) percent = atoi(d);
+                fclose(f);
+            }
+            g_duckPercent = percent < 0 ? 0 : percent > 100 ? 100 : percent;
+        }
         --flashTicks;
         usleep(50000);
     }
@@ -421,6 +432,7 @@ size_t mixCopy(int16_t* o, size_t frames, int gain) {
 // main output: media, plus guidance / system unless they go elsewhere
 void mixMain(int16_t* o, size_t frames) {
     const int gain = g_gainQ12;
+    const double duckLevel = g_duckPercent / 100.0;
     pthread_mutex_lock(&g_mx);
     for (size_t i = mixCopy(o, frames, gain); i < frames; ++i) {
         int ml = 0, mr = 0, gl = 0, gr = 0, sl = 0, sr = 0;
@@ -428,10 +440,13 @@ void mixMain(int16_t* o, size_t frames) {
         bool g = false, s = false;
         if (!g_elsewhere) { g = g_s[S_GUIDE].take(gl, gr); s = g_s[S_SYSTEM].take(sl, sr); }
         const bool prompt = !g_elsewhere && (g || s || !g_s[S_GUIDE].waiting || !g_s[S_SYSTEM].waiting);
-        if (prompt && g_duck > kDuck) g_duck -= kDuckStep;
-        else if (!prompt && g_duck < 1.0) {
+        const double level = prompt ? duckLevel : 1.0;
+        if (g_duck > level) {
+            g_duck -= kDuckStep;
+            if (g_duck < level) g_duck = level;
+        } else if (g_duck < level) {
             g_duck += kDuckStep / 10;   // slower back up (0.5 s)
-            if (g_duck > 1.0) g_duck = 1.0;   // exactly 1 (2026-12-13), whatever the rounding of the steps
+            if (g_duck > level) g_duck = level;   // exactly 1 (2026-12-13), whatever the rounding of the steps
         }
         if (m) {
             if (g_s[S_MEDIA].cutFlag) {

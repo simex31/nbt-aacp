@@ -872,3 +872,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   (d0004f5a).
 - The CarPlay cluster line goes away when MODE moves on and iDrive sends no list (1cb49156).
 - The CarPlay cluster line comes at once when MODE is back on it (ad47da27).
+- Settings > Navigation: how loud the music stays during a navigation prompt, 0-100 % (default 25 %) (e64d7d84).

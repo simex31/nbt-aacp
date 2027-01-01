@@ -1062,6 +1062,7 @@ public:
     int shownRow[kChoiceCount];                // the value each row's list shows (-1: not sent yet)
     unsigned shownUsb, shownForget;            // the device lists as last sent: a sum over their rows (0: not yet)
     int shownGain;   // the Audio gain gauge's step as last set (-1: not yet)
+    int shownDuck;   // the "Music volume during navigation" gauge's step as last set (-1: not yet)
     int shownDpi;    // the Android Auto DPI gauge's step as last set (-1: not yet)
     int shownGreyed[kGreyedCount];
     bmw::PluginApp* app;
@@ -1094,7 +1095,7 @@ public:
         for(int i=0;i<kPageCount;++i){pageSlots[i].e=this;pageSlots[i].i=i;}
         shownOverlayRow=shownForwards=-1;
         shownUsb=shownForget=0;
-        shownGain=-1;shownDpi=-1;
+        shownGain=-1;shownDpi=-1;shownDuck=-1;
         for(int i=0;i<kGreyedCount;++i)shownGreyed[i]=-1;
     }
     bool holdFocused() const { return focusMask!=0; }
@@ -1138,7 +1139,7 @@ public:
             for(int i=0;i<kBoxCount;++i)shownBox[i]=-1;
             for(int i=0;i<kGreyedCount;++i)shownGreyed[i]=-1;
             for(int c=0;c<kChoiceCount;++c)if(menuMask&kRowPage[c])shownChoice[c]=shownRow[c]=-1;   // a row's list and its options: on the row's page only (no table is freed)
-            shownGain=shownDpi=-1;
+            shownGain=shownDpi=shownDuck=-1;
             if(menuMask&kOverlayPageBit)shownOverlayRow=-1;
             if(menuMask&kForwardPageBit)shownForwards=-1;
         }
@@ -1160,6 +1161,14 @@ public:
                 app->updateModel(kGainModel,kGainMin+v*kGainStep);
                 bmw::TextID tg(kGainText+v);app->updateModel(kGainTextModel,tg);
                 shownGain=v;
+            }
+        }
+        {   // "Music volume during navigation": the gauge's value in percent and its text
+            const int v=choiceGet(kDuck);
+            if(v!=shownDuck){
+                app->updateModel(kDuckModel,kDuckMin+v*kDuckStep);
+                bmw::TextID tn(kDuckText+v);app->updateModel(kDuckTextModel,tn);
+                shownDuck=v;
             }
         }
         {   // "Android Auto DPI": the gauge's value and its text
@@ -1645,6 +1654,25 @@ public:
         choiceSet(kGain,gaugeStep(db,kGainMin,kGainStep,kGain.n));
         unlink(kGainLive);
         e->shownGain=-1;   // the gauge's value and text again: the snapped step
+        e->showModels(false);
+        return true;
+    }
+    // the "Music volume during navigation" gauge (see kDuck): the text while it turns, the file when it is left
+    static bool duckChangeAction(void* self,const bmw::Parcel& p) {
+        Entry* e=static_cast<Entry*>(self);
+        int pct;
+        if(!gaugeValue(p,"navigation music volume change, %",&pct))return true;
+        const int i=gaugeStep(pct,kDuckMin,kDuckStep,kDuck.n);
+        e->app->updateModel(kDuckModel,kDuckMin+i*kDuckStep);
+        bmw::TextID tn(kDuckText+i);e->app->updateModel(kDuckTextModel,tn);
+        return true;
+    }
+    static bool duckAction(void* self,const bmw::Parcel& p) {
+        Entry* e=static_cast<Entry*>(self);
+        int pct;
+        if(!gaugeValue(p,"navigation music volume gauge, %",&pct))return true;
+        choiceSet(kDuck,gaugeStep(pct,kDuckMin,kDuckStep,kDuck.n));
+        e->shownDuck=-1;
         e->showModels(false);
         return true;
     }
@@ -4771,6 +4799,10 @@ bmw::IPluginApp* create(bmw::IDispatcher& d,const char* name,const bmw::Bundle& 
     app->addHandler(kGainAction,onGain);
     bmw::ActionDelegate onGainChange={&entry,&Entry::gainChangeAction};
     app->addHandler(kGainChangeAction,onGainChange);
+    bmw::ActionDelegate onDuck={&entry,&Entry::duckAction};
+    app->addHandler(kDuckAction,onDuck);
+    bmw::ActionDelegate onDuckChange={&entry,&Entry::duckChangeAction};
+    app->addHandler(kDuckChangeAction,onDuckChange);
     bmw::ActionDelegate onDpi={&entry,&Entry::dpiAction};
     app->addHandler(kDpiAction,onDpi);
     bmw::ActionDelegate onAbout={&entry,&Entry::aboutFocus};

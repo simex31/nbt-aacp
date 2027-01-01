@@ -134,7 +134,7 @@ const unsigned kForwardList=4170, kForwardListModel=4171, kForwardListAction=417
 // telephone is always kept (the CarPlay-only call mode only), Dead reckoning without the car's GPS, "Enable persistent
 // logging" while "Turn off all logs" is ticked (boot.sh starts no logging then: logs off wins)
 struct Greyed { unsigned checkbox; Flag flag; bool set; };
-const Greyed kGreyed[]={{845,kFlagBtOn,true},{3100,kFlagCarGps,false},{1091,kFlagLogsOff,true}};
+const Greyed kGreyed[]={{845,kFlagBtOn,true},{3100,kFlagCarGps,false},{1091,kFlagLogsOff,true},{4410,kFlagPromptsMute,true}};
 const int kGreyedCount=sizeof(kGreyed)/sizeof(kGreyed[0]);
 // The rows with a value (owner 2026-12-21): a row shows its name and, in a box at the right, what is chosen ("Layout
 // [Full screen]"); its push opens a page with a list of the options, each a row of two lines (its name, and under it
@@ -226,6 +226,14 @@ const Choice kGain={"audio-gain","Audio gain",17,8,0,0,false,kGainValues,0,0,0};
 const unsigned kGainAction=931, kGainChangeAction=1111, kGainModel=933, kGainTextModel=932, kGainText=175;
 const int kGainMin=-24, kGainStep=3;
 const char* const kGainLive="/fs/ram3/bcl-gain";
+// "Music volume during navigation" (Navigation): a gauge (component 4410) as Audio gain's: the music's level while a
+// prompt is mixed over it, in percent (nav-volume in the package, none for 25; read once a second by cp_audio /
+// aa_media_out). Text model 4414 ("Music in navigation: 25%", texts 320 .. 340). No live file: only the text follows the
+// turning. Greyed out while "Mute audio when announcing navigation" is ticked (no mixing then).
+const char* const kDuckValues[]={"0","5","10","15","20","25","30","35","40","45","50","55","60","65","70","75","80","85","90","95","100"};
+const Choice kDuck={"nav-volume","Music volume during navigation",21,5,0,0,false,kDuckValues,0,0,0};
+const unsigned kDuckGauge=4410, kDuckAction=4411, kDuckChangeAction=4412, kDuckModel=4413, kDuckTextModel=4414, kDuckText=320;
+const int kDuckMin=0, kDuckStep=5;
 // "Android Auto DPI" (Developer Options, user 2026-12-08; named so it is clear what it does): a gauge (component 1104) as
 // Audio gain's, for Android Auto's DPI (the size of the phone's interface). Android Auto only (user 2026-12-08):
 // CarPlay takes no DPI, only the screen's physical size, and ChairPlay found on iOS 18.6 that 100 or 400 mm wide draw
@@ -352,6 +360,7 @@ static inline bool resetAll() {
     for(int c=0;c<kChoiceCount;++c){pkgPath(kChoices[c].file,path,sizeof(path));unlink(path);}
     pkgPath(kGain.file,path,sizeof(path));unlink(path);
     ramFile(kGainLive,false);
+    pkgPath(kDuck.file,path,sizeof(path));unlink(path);
     const Choice dpi=dpiChoice();
     const int before=choiceGet(dpi);
     pkgPath(kDpi.file,path,sizeof(path));unlink(path);
