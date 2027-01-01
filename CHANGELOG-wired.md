@@ -868,3 +868,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Basic cluster: the line holds at most 25 characters (95ad0fa9).
 - Basic cluster: after next / previous the line goes back to the title (1664ddea).
 - Basic cluster: a skip while paused no longer ends the skip early (a7d91596).
+- MODE back to CarPlay / Android Auto: one line in the cluster names it for 3 s, as iDrive sends none of its own
+  (d0004f5a).
