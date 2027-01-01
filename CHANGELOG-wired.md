@@ -809,3 +809,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - 6WB cluster: the big arrow has the right colour after a change of driving mode (8407aed8).
 - MODE to the radio with our list open in the cluster leaves the radio's list alone (d11c9740).
 - MEDIA from our page leaves it through iDrive's list, so nothing of our page stays over it (b4385cf3).
+- MEDIA: the picture comes back if our page stays in front after all (0ad648be).

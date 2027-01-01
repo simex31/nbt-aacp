@@ -2226,9 +2226,12 @@ void KeyWatch::run() {
 
 void Checker::run() {
     pending=false;
-    const bool skipped=g_passSkipped;
-    g_passSkipped=false;
-    if(e&&!e->stopping&&e->app&&skipped&&e->holdFocused()){  // our page stayed after all: shown as at any focus
+    if(e&&!e->stopping&&e->app&&g_passSkipped&&e->holdFocused()){
+        if(now_ms()-g_passMs<600){e->check(600);return;}     // still on the way
+        g_passSkipped=false;                                 // our page stayed after all: shown as at any focus
+        unlink(kLeave);if(!g_pdcActive)unlink(kHidden);      // both from the press (nbt_knob)
+        e->behind(false);
+        touch(kRequest);
         readStatus(&e->running);
         e->holdLines(e->running);
         e->holdView("check: our page is still in front, shown again");
@@ -2236,6 +2239,7 @@ void Checker::run() {
         e->keyWatch.start();
         return;
     }
+    g_passSkipped=false;
     if(!e||e->stopping||!e->app||e->holdFocused())return;    // BACK only climbed one hold level: nothing to do
     readStatus(&e->running);
     char key[2]={0};   // which one: nbt_knob
