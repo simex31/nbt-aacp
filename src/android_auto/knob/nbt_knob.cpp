@@ -4033,7 +4033,7 @@ void skipTrack(nbt::most::Client& most, bool next) {
 // looked at with a key or a list of ours). Not with the iPhone's queue there: the roller opens the songs, not this list.
 void keepTitle(nbt::most::Client& most, long long hmi, bool hmiFree, long long now) {
     static long long next = 0;
-    if (g_cur.kind != kNone || now < next) return;
+    if (g_basic || g_cur.kind != kNone || now < next) return;
     next = now + 500;
     if (access("/fs/ram3/bcl-call", F_OK) == 0) { g_closedMs = now; return; }   // after it the title is sent anew
     if (!hmiFree || g_lastSource != (int)g_auxSource || callNow() || !trackList()) return;
@@ -4351,10 +4351,6 @@ void step(nbt::most::Client& most) {
         else if (q[i].ev == kLong) onLong(most);
         else if (q[i].ev == kPhone && phoneMode) onPhone(most);
         if (q[i].ev != kPhone) key = true;
-        // the base cluster: the HMI writes its own line at each key (car 2026-12-23), ours once more after it
-        if (g_basic && g_cur.kind != kNone && (q[i].ev == kTurn || q[i].ev == kPush || q[i].ev == kLong ||
-                                               (q[i].ev == kPhone && phoneMode)))
-            g_cur.againAt = now + kAgainMs;
     }
     if (key) g_cur.backAfterClose = false;
     // an HMI that never answers says nothing of its lists: no key of the wheel for 10 s, then none is up
@@ -4375,8 +4371,9 @@ void step(nbt::most::Client& most) {
     }
     // an HMI that never answers our notification request: its own empty list ("No entries exist") comes ~100 ms after
     // each key and stays over ours (bartekbilin, discussion 40, F10 6WA; car 2026-12-25): ours again after every key.
-    // Keys closer together than that: once each time the time is up, and once after the last
-    if (key && !heard) {
+    // Keys closer together than that: once each time the time is up, and once after the last. On the basic cluster the HMI
+    // writes its own line at each key too (car 2026-12-23)
+    if (key && (!heard || g_basic)) {
         if (!g_cur.againAt) g_cur.againAt = nowMs() + kAgainMs;
         else g_cur.againKeyAt = nowMs();
     }

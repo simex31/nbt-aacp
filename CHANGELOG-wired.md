@@ -878,3 +878,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Settings cleanup: every option once. All button options are in one list (Interaction > Controller and steering wheel
   buttons), the prompt settings are under Sound, the overlay is one push less, its side and Android Auto DPI are under
   Display; "Phone button shows Favourites first" is gone (1a51add1).
+- Basic cluster (KOMBI low): the track title line is not refreshed with the full cluster's list messages, and after a
+  key the line is drawn again once, as upstream does (valinet ad47da27).
