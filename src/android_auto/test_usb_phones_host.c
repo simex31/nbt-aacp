@@ -88,7 +88,7 @@ static void two_iphones(void)
           iphone(3, "00008101000A1B2C3D4E5F60") == PHONE_CARPLAY);
     check("its entry is its own now", nbt_usb_on(NBT_USB_DIR, "00008101000A1B2C3D4E5F60") && !nbt_usb_on(NBT_USB_DIR, "v05acp12a8") &&
                                           nbt_usb_read(NBT_USB_DIR, "v05acp12a8", name, kind) < 0);
-    check("another iPhone is the car's until it is ticked", iphone(3, "00008110000F6E5D4C3B2A10") == PHONE_NONE);
+    check("another iPhone is the car's until it is ticked", iphone(3, "00008110000F6E5D4C3B2A10") == PHONE_NONE && g_unticked_usb == 1);
     check("... with an entry of its own", nbt_usb_read(NBT_USB_DIR, "00008110000F6E5D4C3B2A10", name, kind) == 0 && !strcmp(kind, "iphone"));
     g_asked = 0;
     check("the first one again", iphone(4, "00008101000A1B2C3D4E5F60") == PHONE_CARPLAY);

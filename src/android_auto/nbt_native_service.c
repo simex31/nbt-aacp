@@ -381,9 +381,10 @@ static Child spawn(char* const args[], const char* input, const char* log)
 
 /* The private status.txt plus a world-readable copy /fs/ram3/bcl-state ("state=..", "phone=0|1") for the HMI plugin
  * (aa_entry_plugin). Rewritten at least every 2 s while the service runs, so a stale file means "service down".
- * States: waiting_for_phone, several_devices, waiting_for_hmi, connecting, unsupported_device, replug_required,
+ * States: waiting_for_phone, usb_not_enabled, several_devices, waiting_for_hmi, connecting, unsupported_device, replug_required,
  *         starting_decoder, running, draining, stopped. */
 static int g_phone_present;
+static int g_unticked_usb;
 static int g_phone_kind; /* the found phone: 0 none / several, 1 Android, 2 iPhone */
 static int g_reboot; /* reboot.required: the picture comes back only after a reboot (decoder_ready) */
 static long long g_last_report;
@@ -748,6 +749,7 @@ static int find_phone(int* bus, int* device)
     }
 
     g_phone_present = 0;
+    g_unticked_usb = 0;
     g_scan_n = 0;
     g_car_iphone_n = 0;
     for (i = 0; i < n; ++i) {
@@ -788,6 +790,7 @@ static int find_phone(int* bus, int* device)
                 ++g_scan_n;
             }
             if (!ticked) {   /* the car's: not a phone of ours */
+                ++g_unticked_usb;
                 if (u->v == USB_VENDOR_APPLE && g_car_iphone_n < 4)
                     snprintf(g_car_iphone[g_car_iphone_n++], sizeof(g_car_iphone[0]), "%s", id);
                 continue;
@@ -1701,7 +1704,7 @@ int main(int argc, char** argv)
                 resets = 0;
                 carplay_failures = 0;   /* unplugged: the next iPhone starts with all its tries */
             }
-            report(g_phone_present ? "several_devices" : "waiting_for_phone", session);
+            report(g_phone_present ? "several_devices" : g_unticked_usb ? "usb_not_enabled" : "waiting_for_phone", session);
             /* each look runs the usb tool in a shell: every second in the first 10 s (a phone coming back after our USB
              * reset or a short unplug is found as before), every 2 s once nothing has been there for 10 s, which is most
              * of a drive without a phone (user 2026-12-25) */

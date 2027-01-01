@@ -301,7 +301,8 @@ enum { kTxtConnectUsb=2, kTxtNoPhone=3, kTxtStarting=4, kTxtRunning=5, kTxtReplu
        kTxtServiceDown=8, kTxtSeveral=9, kTxt169=11, kTxtWide=12, kTxt169On=16, kTxtWideOn=17,
        kTxtReboot=46,
        kTxtTitleAny=1, kTxtTitleCarPlay=57, kTxtTitleAndroid=58,
-       kTxtListenAny=59, kTxtListenCarPlay=60, kTxtListenAndroid=61 };
+       kTxtListenAny=59, kTxtListenCarPlay=60, kTxtListenAndroid=61,
+       kTxtUsbNotEnabled=305 };
 // By the phone that is connected (user 2026-11-28): the page titles (model 759, TargetPoll) and the "Listen to ..."
 // checkbox (model 757, showModels): the title with no phone is the product's name (text 1), with an iPhone "Apple
 // CarPlay" (57), with an Android phone "Android Auto" (58; owner 2026-12-24: 57 and 58 stay the phones' names).
@@ -435,6 +436,7 @@ static unsigned statusText(const char* buf, bool* running) {
     if(strstr(buf,"state=replug_required")) return kTxtReplug;
     if(strstr(buf,"state=unsupported_device")) return kTxtUnsupported;
     if(strstr(buf,"state=several_devices")) return kTxtSeveral;
+    if(strstr(buf,"state=usb_not_enabled")) return kTxtUsbNotEnabled;
     if(strstr(buf,"state=waiting_for_hmi")) return phone?kTxtStarting:kTxtNoPhone;   // request just written
     if(strstr(buf,"state=waiting_for_phone")) return kTxtNoPhone;
     return kTxtConnectUsb;
@@ -1386,7 +1388,9 @@ public:
     void showStep(unsigned text) {
         char step[160],line1[96],line2[96];
         step[0]=0;
-        if(text==kTxtRunning||text==kTxtStarting){
+        if(text==kTxtUsbNotEnabled){
+            snprintf(step,sizeof(step),"USB found: enable in Settings > Connections > Wired");
+        }else if(text==kTxtRunning||text==kTxtStarting){
             int fd=open(kStepFile,O_RDONLY);
             if(fd>=0){
                 ssize_t n=read(fd,step,sizeof(step)-1);close(fd);
