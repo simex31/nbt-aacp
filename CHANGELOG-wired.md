@@ -857,3 +857,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Song list: it is there from the first song of a new playlist on (e68c52f6).
 - The check against iDrive's second cluster list skips address copies and gives up after three tries where it isn't
   found (a745d049).
+- The track list no longer shows the old song's title right after a skip (54fb6e73).
