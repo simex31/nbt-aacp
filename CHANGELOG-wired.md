@@ -802,3 +802,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Android Auto: music alone is copied instead of mixed, less CPU (0ee5a95c).
 - Android Auto: the step to 44.1 kHz takes a block of frames at once, less CPU (2c8337b2).
 - Android Auto: no mixing while nothing plays (1b401139).
+- NAV, MEDIA and TEL over the rear camera, set to go to the phone, bring it up (13733815).

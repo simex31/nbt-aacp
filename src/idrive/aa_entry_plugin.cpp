@@ -3364,6 +3364,14 @@ static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
     if(g_oeOrigActivateMacroApp)
         ((void(*)(void*,int,bool))g_oeOrigActivateMacroApp)(self,macroApp,open);
 }
+// a forwarded button over the rear camera (on iDrive's thread): our page, the way the camera's own close brings it. iDrive never
+// saw the press and the show request leaves the rear camera alone, so nobody acted on it (wolffire201, discussion 495)
+static void rearCameraToOurs(){
+    if(!g_pdcActive||g_sideOnly||!g_oeAppMgrObj)return;
+    g_oeMacroSavedHold=kParkOurs;
+    oeHookActivateMacroApplication((void*)g_oeAppMgrObj,g_oeMacroApps[0],false);
+    g_oeMacroSavedHold=kParkOurs;   // the car's own close can still come: our page stays
+}
 
 static void oeHookRequestBestState(void* self,unsigned /*userParam*/,int requestFocus,int forceStateChange){
     // Pressing MEDIA while already on our hold page (CarPlay / AA) invokes requestBestState(..., force=1) because
@@ -3668,7 +3676,7 @@ static void keysEvent(void* self,const unsigned char* event){
     if(event[0x14]&&!event[0x1c]){
         const int row=key==4?0:key==6?1:key==7?2:-1;   // iDrive's MEDIA, TEL, NAV; the rows of kForwards
         held=row>=0&&g_keysRunning&&forwardTicked(row)&&(row!=1||access(kTelIdrive,F_OK)!=0)?key:0;
-        if(held){g_keyHeldMs=now_ms();plog("forwarded key kept from iDrive: Forward buttons' row",row);}
+        if(held){g_keyHeldMs=now_ms();plog("forwarded key kept from iDrive: Forward buttons' row",row);rearCameraToOurs();}
     }
     if(key!=held)((void(*)(void*,const unsigned char*))(unsigned long)g_keys.handler)(self,event);
 }
