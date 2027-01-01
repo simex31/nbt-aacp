@@ -200,6 +200,41 @@ int main(void)
     check("rt gone", !aa_svc_exists(AA_SVC_RT));
     check("update dir gone", !aa_svc_exists(AA_SVC_DIR));
 
+    /* 7. The only version, its first start cut short (the driver locked the car): the stick puts it on once more, not for ever */
+    reset_root();
+    stage_package("v6\n");
+    write_str(AA_SVC_REQUEST, "install auto\n", 0644);
+    check("first install", aa_service_process() == AA_SVC_INSTALLED);
+    write_str(AA_SVC_RT "/slot-a/unproven", "", 0644);
+    stage_package("v6\n");
+    write_str(AA_SVC_REQUEST, "install auto\n", 0644);
+    check("the only version goes on again", aa_service_process() == AA_SVC_INSTALLED);
+    check("and it starts", aa_svc_valid_slot('a') && file_eq(AA_SVC_RT "/slot", "a\n"));
+    write_str(AA_SVC_RT "/slot-a/unproven", "", 0644);
+    stage_package("v6\n");
+    write_str(AA_SVC_REQUEST, "install auto\n", 0644);
+    check("not a third time (a stick left in)", aa_service_process() == AA_SVC_NONE && !aa_svc_valid_slot('a'));
+    stage_package("v7\n");
+    write_str(AA_SVC_REQUEST, "install auto\n", 0644);
+    check("another version does", aa_service_process() == AA_SVC_INSTALLED && aa_svc_valid_slot('a'));
+
+    /* 8. That second go fails to install, or goes into the other slot: the mark stays where it was */
+    reset_root();
+    stage_package("v8\n");
+    write_str(AA_SVC_REQUEST, "install auto\n", 0644);
+    check("v8 first install", aa_service_process() == AA_SVC_INSTALLED);
+    write_str(AA_SVC_RT "/slot-a/unproven", "", 0644);
+    stage_package("v8\n");
+    (void)unlink(AA_SVC_DIR "/slot/libBimmerConnectLiteMain.so");
+    write_str(AA_SVC_REQUEST, "install auto\n", 0644);
+    check("a package without its library: not installed", aa_service_process() == AA_SVC_ERROR);
+    check("and slot a keeps its mark", !aa_svc_valid_slot('a'));
+    write_str(AA_SVC_RT "/slot", "b\n", 0644);   /* b was picked last, but is empty */
+    stage_package("v8\n");
+    write_str(AA_SVC_REQUEST, "install auto\n", 0644);
+    check("into slot b", aa_service_process() == AA_SVC_INSTALLED && aa_svc_valid_slot('b'));
+    check("slot a still keeps its mark", !aa_svc_valid_slot('a'));
+
     aa_svc_rm_rf(ROOT);
     printf("%d checks, %d failed\n", g_n, g_fail);
     return g_fail != 0;

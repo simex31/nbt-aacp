@@ -810,3 +810,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - MODE to the radio with our list open in the cluster leaves the radio's list alone (d11c9740).
 - MEDIA from our page leaves it through iDrive's list, so nothing of our page stays over it (b4385cf3).
 - MEDIA: the picture comes back if our page stays in front after all (0ad648be).
+- A first install cut off in its first start goes on again from the same stick (once), and our restart waits for the
+  flash (1d6c02b1, 01e6d7f4).
