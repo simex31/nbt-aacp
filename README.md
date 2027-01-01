@@ -33,7 +33,7 @@ Every change against valinet's `next` has a dated line in [CHANGELOG-wired.md](C
 |---|---|
 | **Phones** | Any Android phone (Android Auto) and any iPhone (CarPlay), over USB |
 | **Picture** | Full screen, up to 60 fps, decoded by the NBT's video chip |
-| **iDrive controller** | Controls the phone. Hold <kbd>BACK</kbd> to switch to it, <kbd>MENU</kbd> to go back to iDrive (or to the phone's home screen, if you set it so under **Interaction** → Forward controller buttons) |
+| **iDrive controller** | Controls the phone. Hold <kbd>BACK</kbd> to switch to it, <kbd>MENU</kbd> to go back to iDrive (or to the phone's home screen, if you set it so under **Interaction** → Controller and steering wheel buttons) |
 | **Steering wheel** | Skip and pause tracks; hold the voice button for Siri or Google Assistant |
 | **Instrument cluster** | Turn arrows, distance and street from Apple Maps or Google Maps, in the 6WA and 6WB clusters and on some head-up displays ([docs/CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md)) |
 | **Sound** | Music, navigation and calls through the car's speakers. CarPlay music reaches the amplifier unchanged |
@@ -129,7 +129,9 @@ reboot (**System** > **Reboot**).
 | Layout | Full screen, Split screen (a narrower picture that leaves room for iDrive's split screen) or MINI (leaves the round display's edges free). From the next connection. | Full screen |
 | Driver side | Which side the CarPlay dock and the Android Auto bar sit on. Automatic means left-hand drive for now, as the car's own side isn't read yet. From the next connection. | Automatic |
 | Suggested Appearance | Light or dark maps. Automatic follows the headlights. | Automatic |
-| Overlay | A box with trip data, vehicle data or both over the picture; **Show overlay on the left side**. | None |
+| Overlay | A box with trip data, vehicle data or both over the picture. | None |
+| Show overlay on the left side | Puts that box on the left, clear of the phone's navigation bar. | Off |
+| Android Auto DPI | Size of Android Auto's text and icons, 100 to 200. Changing it reconnects the phone. | 150 |
 
 **Sound**
 
@@ -137,20 +139,19 @@ reboot (**System** > **Reboot**).
 |---|---|---|
 | Listen to CarPlay / Android Auto | Switches the car's sound to the phone and starts playing. Greyed out without a phone. | – |
 | Audio gain | Makes the phone's music and navigation louder or quieter than other sources, −24 to +24 dB. You hear it as you turn the controller. Calls aren't affected. | 0 dB |
-| Playback method \* | Which of the car's sources plays the phone's sound: Automatic (F3, Online Entertainment) or Legacy (F6). Try Legacy only if CarPlay / Android Auto plays no music in your car (see [Troubleshooting](#troubleshooting)). | Automatic |
+| Mute audio when announcing navigation | Off: the music gets quieter during a navigation prompt. On: the music is muted. | Off |
+| Music in navigation | How loud the music stays during a navigation prompt, 0 to 100 %. Greyed out while the music is muted instead. | 25 % |
 | Resume playback when session starts | When the phone connects, the car switches to its sound and starts playing. | On |
 | Always resume playback when displaying the image | If the phone was playing when you went to iDrive, coming back switches the sound back to the phone and carries on. | Off |
 | Restore audio source when session ends | When the phone disconnects, the car goes back to the source you had before (radio, Bluetooth, …). | On |
-| Mute audio when announcing navigation | Off: the music gets quieter during a navigation prompt. On: the music is muted. | Off |
+| Playback method \* | Which of the car's sources plays the phone's sound: Automatic (F3, Online Entertainment) or Legacy (F6). Try Legacy only if CarPlay / Android Auto plays no music in your car (see [Troubleshooting](#troubleshooting)). | Automatic |
 
 **Interaction**
 
 | Option | What it does | Default |
 |---|---|---|
-| Hold BACK button to open BimmerConnect Lite | Holding <kbd>BACK</kbd> on any iDrive screen opens it. Off: <kbd>BACK</kbd> works only as in normal iDrive. | On |
-| Hold steering wheel voice button for Siri / Gemini | Off: it stays BMW voice control. | On |
+| Controller and steering wheel buttons | A list of ticks. <kbd>MEDIA</kbd>, <kbd>TEL</kbd>, <kbd>NAV</kbd>: the phone's music, phone or navigation app instead of iDrive's screen (during CarPlay, <kbd>TEL</kbd> stays with iDrive while a phone is connected to iDrive over Bluetooth). <kbd>MENU</kbd> and a long press of the controller: the phone's home screen. <kbd>BACK</kbd> long press: opens CarPlay / Android Auto from iDrive. Voice button long press: Siri / Gemini. | The last two ticked |
 | Use controller touchpad in CarPlay / Android Auto | For a controller with a touch surface on top: swipe up or down to turn, left or right to tilt, double tap to push. | Off |
-| Forward controller buttons when a session is running | <kbd>MEDIA</kbd>, <kbd>TEL</kbd>, <kbd>NAV</kbd> and a long press of the controller open the phone's music, phone, navigation app or home screen instead of iDrive's. During CarPlay, <kbd>TEL</kbd> stays with iDrive while a phone is connected to iDrive over Bluetooth. | None |
 | BMW app should | What the car icon in CarPlay / Android Auto does: Send BACK, Send MENU, Shortcut 8 or Do nothing. | Send BACK |
 
 **Navigation**
@@ -158,7 +159,6 @@ reboot (**System** > **Reboot**).
 | Option | What it does | Default |
 |---|---|---|
 | Show directions in cluster / HUD | Turn arrows, distance and street from the phone's navigation in the instrument cluster and the head-up display ([docs/CLUSTER-GUIDANCE.md](docs/CLUSTER-GUIDANCE.md)). | On |
-| Mute audio when announcing navigation | The same option as in Sound. | Off |
 | Offer CarPlay / Android Auto data from vehicle's GPS \* | The phone's maps take the car's position instead of the phone's GPS. CarPlay also gets the car's speed and, where the car gives wheel and yaw data, a position in tunnels ([details](docs/CARPLAY.md#the-cars-gps)). | Off |
 | Dead reckoning | CarPlay only: what was learned of your car's wheels and turns for tunnels, where there is no GPS. **Reset dead reckoning learning** starts again. Greyed out without the option above. | |
 
@@ -170,8 +170,6 @@ reboot (**System** > **Reboot**).
 | Developer Options > Logging > Turn off all logs \* | No logs at all, in RAM or on flash, except the two the service reads to tell an Android phone and the start log the installer reads the version from. Wins over persistent logging, which is greyed out while it is ticked. | Off |
 | Developer Options > Decode picture in software \* | Decodes the picture with the NBT's processor instead of its video chip. | Off |
 | Developer Options > Limit display rate to 30 FPS \* | Asks the phone for 30 frames per second instead of up to 60. | Off |
-| Developer Options > Android Auto DPI | Size of Android Auto's text and icons, 100 to 200. Changing it reconnects the phone. | 150 |
-| Developer Options > Phone button shows Favourites first | The steering wheel's <kbd>PHONE</kbd> button shows the iPhone's favourites first in the instrument cluster. Greyed out with Keep phone connected: Always. | Off |
 | Reset | Puts every option back to its default (asks first). Phones have to be ticked again. | |
 | Reboot | Restarts the NBT (asks first). | |
 | About | The version in each slot, and a button to reboot into the other one. | |
@@ -184,8 +182,8 @@ reboot (**System** > **Reboot**).
 - **No BimmerConnect Lite in Multimedia, and holding <kbd>BACK</kbd> does nothing.** Check that REMOTE_HMI and
   TERMINAL_UI are coded, that you restarted the head unit after installing, and that the 2-minute check wasn't cut
   short. If it still doesn't show, run **Install / Update** again.
-- **It's in Multimedia, but holding <kbd>BACK</kbd> does nothing.** Tick **Hold BACK button to open BimmerConnect
-  Lite** in Settings > Interaction.
+- **It's in Multimedia, but holding <kbd>BACK</kbd> does nothing.** Tick **BACK long press** in Settings >
+  Interaction > Controller and steering wheel buttons.
 - **The phone is plugged in, but nothing starts.** Tick it in Settings > Connections > Wired (uses USB).
 - **CarPlay keeps connecting and disconnecting, or the Trust prompt disappears.** Almost always the cable, a dirty port
   or not enough power. Use a good data cable straight into the NBT's port, without adapters.

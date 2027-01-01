@@ -875,3 +875,6 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Settings > Navigation: how loud the music stays during a navigation prompt, 0-100 % (default 25 %) (e64d7d84).
 - MENU can open the phone's home screen (Settings > Interaction > Forward controller buttons, off by default)
   (09dba462).
+- Settings cleanup: every option once. All button options are in one list (Interaction > Controller and steering wheel
+  buttons), the prompt settings are under Sound, the overlay is one push less, its side and Android Auto DPI are under
+  Display; "Phone button shows Favourites first" is gone (1a51add1).

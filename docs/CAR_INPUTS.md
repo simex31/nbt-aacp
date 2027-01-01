@@ -51,7 +51,7 @@ wider than it looks so that nothing covers it). `decoder.cpbar` in the package o
 
 **In the car** (CarPlay on screen, parked):
 
-1. iDrive: Settings > Display > Overlay: pick the trip box and put it on the dock's side: tick "Show overlay on the left
+1. iDrive: Settings > Display > Overlay: pick the trip box; put it on the dock's side in Settings > Display: tick "Show overlay on the left
    side" in a left-hand-drive car, leave it unticked in a right-hand-drive car (the dock runs down the driver's side, and
    the box goes next to it only on that side, `nbt_decoder.c` panel_geometry). The trip box now sits next to the dock,
    overlapping it by 33 px on purpose (`ALT_TRIP_INTO_BAR`), so its edge is 107 px from the driver's side.
@@ -78,7 +78,7 @@ or a photo of the screen with the box at a known width.
 
 **In the car** (Android Auto on screen, parked):
 
-1. iDrive: Settings > Display > Overlay: pick the trip box and put it on the rail's side, as in step 1 above: "Show
+1. iDrive: Settings > Display > Overlay: pick the trip box; put it on the rail's side in Settings > Display, as in step 1 above: "Show
    overlay on the left side" ticked in a left-hand-drive car, unticked in a right-hand-drive car.
 2. Try a width, e.g. 90:
 ```

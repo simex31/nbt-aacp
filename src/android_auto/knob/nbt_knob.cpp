@@ -3310,7 +3310,7 @@ void onKnob(const nbt::car::CcsEvent& ev, void*) {
     char line[48];
     int n;
     // the steering wheel's voice button held (CcsInput sends SEARCH 84, "PTT"): Siri / the Google Assistant, unless
-    // "Hold voice button for Siri / Google Assistant" is unticked (Advanced, voice-off; user 2026-12-06): then the long
+    // "Voice button long press" is unticked (voice-off; user 2026-12-06): then the long
     // press stays with iDrive's voice control, which sees the button anyway
     if (ev.keycode == nbt::AAK_SEARCH && !strcmp(ev.what, "PTT") &&
         access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/voice-off", F_OK) == 0) {
@@ -3345,7 +3345,7 @@ void onKnob(const nbt::car::CcsEvent& ev, void*) {
             return;
         }
         const bool hidden = access("/fs/ram3/bcl-hidden", F_OK) == 0;
-        // "Hold BACK button to open CarPlay / Android Auto" (user 2026-12-06): with or without a session (without one the
+        // "BACK long press" (user 2026-12-06): with or without a session (without one the
         // page shows its status); the plugin has no menu entry any more, so this is the driver's way in
         const bool mayShow = ev.down && !ev.cancel && hidden &&
                              access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/hold-back-off", F_OK) != 0;
@@ -3409,7 +3409,7 @@ void onKnob(const nbt::car::CcsEvent& ev, void*) {
     // a hard key that stays with iDrive (MENU, OPTION, COM, MEDIA, NAV, MAP: keycode 0) while Android Auto is on
     // screen: tell the HMI page (aa_entry_plugin) that the driver wants iDrive, so it does not pull the page back
     if (!ev.keycode && ev.kind == 1 && ev.down && !ev.cancel && access("/fs/ram3/bcl-hidden", F_OK) != 0) {
-        // MENU as the phone's home key ("Forward controller buttons", owner 2026-12-30): the full screen page keeps it
+        // MENU as the phone's home key ("MENU button", owner 2026-12-30): the full screen page keeps it
         // from iDrive, so it only is not sent again. Over iDrive's call screen nothing keeps it: iDrive's, as before
         if (!strcmp(ev.what, "MENU") && sessionRunning() && access("/fs/ram3/bcl-page", F_OK) == 0 &&
             access("/var/opt/hmi/data/rw/BimmerConnectLiteRT/menu-home", F_OK) == 0) {
@@ -3549,8 +3549,7 @@ int probe() {
 // 2026-12-03: a test list from our device looked exactly like the HMI's). Main thread only (kl::step, every loop
 // round); the MOST callbacks only queue the steering wheel's events (kl::event) and note the HMI's lists (onKombi).
 //   Phone (the CarPlay-only call mode, "Maintain Bluetooth" unticked, with CarPlay; nbt_carplay's RAM files, cp_iap2.c):
-//     PHONE without a call: the iPhone's recent calls (names where known), or its favourites first with "Favourites
-//     before Recent calls" (Advanced, favourites-first in the package); the roller moves, its push or PHONE again
+//     PHONE without a call: the iPhone's recent calls (names where known); the roller moves, its push or PHONE again
 //     dials the one in focus (nbt_carplay: InitiateCall); a long push switches between the two lists. Shown on the
 //     key's release, again 250 ms later and, until the HMI's notifications come, 3.4 s later (car 2026-12-03: on the
 //     press it came before the HMI's "Connect telephone", which the HMI sends on the release, and lost).
@@ -3577,7 +3576,6 @@ int probe() {
 // ours: ours goes again 250 ms after every key then (its own comes about 100 ms after one).
 namespace {
 namespace kl {
-const char* const kFavFirst = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/favourites-first";
 const char* const kRt = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/";
 enum Kind { kNone, kRecents, kFavs, kRing, kDial, kCall, kEnded, kMedia, kMenu, kSongs, kSource };
 const char* const kKindName[] = { "none", "recent calls", "favourites", "incoming call", "dialling", "call",
@@ -4232,7 +4230,7 @@ void onPhone(nbt::most::Client& most) {
         act(most, g_cur.act[g_cur.focus - 1]);
         return;
     }
-    phoneList(access(kFavFirst, F_OK) == 0);
+    phoneList(false);
     show(most, "PHONE");
     g_cur.againAt = nowMs() + kAgainMs;   // after the HMI's "Connect telephone" in any case
     if (!g_hmiHeard) g_cur.lateAt = nowMs() + kLateMs;   // and after its close, unless its notifications come
