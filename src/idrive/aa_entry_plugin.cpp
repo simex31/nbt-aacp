@@ -3114,8 +3114,9 @@ static void oeApplyRowLabelLocked(int kind){
     sigaction(SIGSEGV,&old,NULL);
 }
 
-// The page on the left of ours (its parent) is the Multimedia list, where our row is. iDrive had put it under the main menu
-// that only car-sharing cars have (our applicationType): an empty page in every other car (owner's F10, 2026-12-28).
+// The page on the left of ours (its parent) is iDrive's main menu, as for the Multimedia list, which is asked for it. iDrive had
+// put ours under the main menu that only car-sharing cars have (our applicationType): an empty page in every other car (owner's
+// F10, 2026-12-28). Not the list itself: OPTION shows the entries of every page on the left too (PR 464, discussion 444).
 static void oeSetParentLocked(){
     // the state manager's page of a StateId: the same code in the HmiMain3D of 2013 and 2014, at another slot (54, 56)
     static const unsigned char kPageOf[17]={0x55,0x89,0xe5,0x56,0x53,0x8b,0x5d,0x0c,0x8b,0x45,0x08,0x8b,0x88,0xb4,0x01,0,0};
@@ -3127,16 +3128,19 @@ static void oeSetParentLocked(){
         const unsigned int* const smVt=(const unsigned int*)*(unsigned int*)sm;
         int slot=54;
         while(slot<=56&&memcmp((const void*)smVt[slot],kPageOf,sizeof kPageOf)!=0)++slot;
-        const unsigned long page=slot<=56?((unsigned long(*)(unsigned long,unsigned long))smVt[slot])(sm,g_oeHoldHmiId):0;
+        unsigned long (*const pageOf)(unsigned long,unsigned long)=(unsigned long(*)(unsigned long,unsigned long))(slot<=56?smVt[slot]:0);
+        const unsigned long page=pageOf?pageOf(sm,g_oeHoldHmiId):0, list=pageOf?pageOf(sm,g_oeSelStateId):0;
         const unsigned int* const vt=page?(const unsigned int*)*(unsigned int*)page:NULL;
-        const bool ours=vt&&strcmp((const char*)*(unsigned int*)(vt[-1]+4),"13CRhmiActivity")==0;
+        // vt[12]: a page's parent, below 0 without one
+        const int menu=list?((int(*)(unsigned long,unsigned long))(*(const unsigned int**)list)[12])(list,g_oeSelStateId):0;
+        const bool ours=menu>0&&vt&&strcmp((const char*)*(unsigned int*)(vt[-1]+4),"13CRhmiActivity")==0;
         if(ours){
             // vt[45]: its list of {next, -, StateId, parent}; vt[46]: the parent when none of a longer list is open
             for(unsigned int* p=*((unsigned int**(*)(unsigned long))vt[45])(page);p;p=(unsigned int*)p[0])
-                if(p[2]==g_oeHoldHmiId)p[3]=(unsigned int)g_oeSelStateId;
-            ((void(*)(unsigned long,unsigned long,int))vt[46])(page,g_oeHoldHmiId,g_oeSelStateId);
+                if(p[2]==g_oeHoldHmiId)p[3]=(unsigned int)menu;
+            ((void(*)(unsigned long,unsigned long,int))vt[46])(page,g_oeHoldHmiId,menu);
         }
-        plog(ours?"oe register: on the left of our page the Multimedia list [StateId]":"oe register: our page not found",g_oeSelStateId);
+        plog(ours?"oe register: on the left of our page the main menu [StateId]":"oe register: our page or the main menu not found",menu);
     } else {
         plog("oe register: fault while setting the page on the left of ours",0);
     }
