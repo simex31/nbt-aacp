@@ -10,6 +10,7 @@
 // back. Tones keep their level with the rest at the 16-bit floor; 16 kHz guidance is converted as cleanly; the phone's
 // bytes are reported played exactly (flow control). After +21 dB the limiter's state ends as a fresh one's, never
 // subnormal, and a mix that takes 5 ms does not slow the writer down (a model input freeing a buffer every 21.3 ms).
+// The short ways of 2026-12-29 (music copied instead of mixed, packets queued at once) leave the same samples and state.
 #include "aa_media_out.cpp"
 #include "../carplay/hq_resample.h"   // (aa_media_out.cpp has it since 2026-12-13; here for the ideal output)
 
@@ -204,6 +205,23 @@ static void paced(unsigned fillUs, unsigned* written, unsigned* slots, bool mult
     *slots = 3 + devPlayed();
 }
 
+// `n` frames of music from `in` on the way to the car: queued, playing (past the reserve and the fade-in), nothing else
+static void playing(const std::vector<int16_t>& in, unsigned n) {
+    static int16_t o[2 * 256];
+    fresh();
+    onAudio(9, (const uint8_t*)&in[0], n * 4);
+    mixMain(o, 256);
+}
+// the mix until the music's queue is empty (at most 2 s)
+static void playOut(int16_t* o) {
+    for (unsigned i = 0; i < 100 && g_s[S_MEDIA].count; ++i) mixMain(o, g_s[S_MEDIA].count < 1024 ? g_s[S_MEDIA].count : 1024);
+}
+static bool sameLimiter(const GainLimiter& a, const GainLimiter& b) {
+    return a.ll1 == b.ll1 && a.ll2 == b.ll2 && a.lh1 == b.lh1 && a.lh2 == b.lh2 && a.rl1 == b.rl1 && a.rl2 == b.rl2 &&
+           a.rh1 == b.rh1 && a.rh2 == b.rh2 && a.envL == b.envL && a.envH == b.envH && a.gainSmooth == b.gainSmooth &&
+           a.warm == b.warm;
+}
+
 int main() {
     const unsigned frames = 48000 * 3;
     std::vector<int16_t> in(2 * frames), out;
@@ -367,6 +385,100 @@ int main() {
         paced(0, &written, &slots, q != 0);
         check(g_devFlags[0] == (q ? 0xb0100800u : 0) && !g_devFlags[1] && !g_devFlags[2],
               q ? "AA f3's input: the first package says stereo, 44.1 kHz" : "AA stereo input: no layout");
+    }
+
+    // 9. while only music plays at 0 dB the mix copies it (2026-12-29); anything else goes through the loop, and what the
+    // copy leaves behind is what the loop would have left
+    g_seed = 909;
+    for (unsigned i = 0; i < 2 * frames; ++i) in[i] = (int16_t)noise();
+    {
+        static int16_t o[2 * 1024];
+        const uint8_t prompt[2 * 3000] = {0};   // more than the reserve of 2400 frames
+        playing(in, 20000);
+        bool ok = mixCopy(o, 1024, 4096) == 1024 && !memcmp(o, &in[2 * 256], sizeof(o)) &&
+                  g_s[S_MEDIA].out == 256 + 1024 && g_s[S_MEDIA].count == 20000 - 256 - 1024;
+        check(ok, "only music at 0 dB: copied, the queue 1024 frames on");
+        bool only = !mixCopy(o, 64, 5786);
+        g_s[S_MEDIA].waiting = true; only = only && !mixCopy(o, 64, 4096); g_s[S_MEDIA].waiting = false;
+        g_s[S_MEDIA].cutFlag = true; only = only && !mixCopy(o, 64, 4096); g_s[S_MEDIA].cutFlag = false;
+        g_mFade = 0.5; only = only && !mixCopy(o, 64, 4096); g_mFade = 1.0;
+        g_duck = 0.5; only = only && !mixCopy(o, 64, 4096); g_duck = 1.0;
+        g_mainLim.envH = 1.0; only = only && !mixCopy(o, 64, 4096); g_mainLim.envH = 0.0;
+        g_mainLim.warm = 1; only = only && !mixCopy(o, 64, 4096); g_mainLim.warm = 0;
+        g_mainLim.gainSmooth = 0.99; only = only && !mixCopy(o, 64, 4096); g_mainLim.gainSmooth = 1.0;
+        g_elsewhere = g_voiceMedia = true; only = only && !mixCopy(o, 64, 4096); g_elsewhere = g_voiceMedia = false;
+        g_s[S_SYSTEM].waiting = false; only = only && !mixCopy(o, 64, 4096); g_s[S_SYSTEM].waiting = true;
+        onAudio(8, prompt, 2 * 1000); only = only && mixCopy(o, 64, 4096) == 64;    // its reserve is still being collected
+        onAudio(8, prompt, sizeof(prompt)); only = only && !mixCopy(o, 64, 4096);
+        g_elsewhere = true; only = only && mixCopy(o, 64, 4096) == 64;              // it goes to the prompt output
+        check(only, "a level, the reserve, a cut, a fade, the duck, the limiter's rest, a prompt: mixed");
+    }
+
+    // 10. the queue runs dry right after a copy: the sound dies away from the last sample copied
+    {
+        static int16_t o[2 * 1024];
+        in[2 * 9999] = 30000; in[2 * 9999 + 1] = -20000;
+        playing(in, 10000);
+        playOut(o);
+        const bool last = g_mLastL == 30000.0 && g_mLastR == -20000.0;
+        mixMain(o, 2);
+        snprintf(what, sizeof(what), "dry after a copy: %d %d, %d %d after 30000 -20000", o[0], o[1], o[2], o[3]);
+        check(last && o[0] == 29550 && o[1] == -19700 && o[2] == 29106 && o[3] == -19404, what);
+    }
+
+    // 11. the level to +21 dB and back while music plays: every sample and the limiter's state as frame by frame, up to and
+    // into the copy (its envelopes take about 2.3 s to rest)
+    {
+        static int16_t o[2 * 1024];
+        unsigned at = 256, fed = 20480, off = 0, copied = 0;
+        GainLimiter ref;
+        playing(in, fed);
+        ref.reset(1.0);
+        bool state = true;
+        for (unsigned pkg = 0; at + 1024 <= fed; ++pkg) {
+            const int q = pkg >= 2 && pkg < 5 ? 45958 : 4096;
+            g_gainQ12 = q;
+            if (fed + 1024 <= frames) { onAudio(9, (const uint8_t*)&in[2 * fed], 1024 * 4); fed += 1024; }
+            copied += ref.through(q);
+            mixMain(o, 1024);
+            for (unsigned i = 0; i < 1024; ++i, ++at) {
+                int l = in[2 * at], r = in[2 * at + 1];
+                ref.process(l, r, q);
+                clamp(l); clamp(r);
+                off += o[2 * i] != l || o[2 * i + 1] != r;
+            }
+            state = state && sameLimiter(ref, g_mainLim);
+        }
+        snprintf(what, sizeof(what), "level +21 dB and back: as frame by frame (%u samples off, the limiter's state %s), %u "
+                 "packages copied", off, state ? "the same" : "NOT the same", copied);
+        check(!off && state && copied > 8 && atRest(g_mainLim), what);
+    }
+
+    // 12. a packet of 48 kHz stereo goes into the queue at once: the same ring as frame by frame, also round its end, when it
+    // overflows (the oldest go) and for a packet longer than the ring
+    {
+        Stream a, b;
+        a.init("a", 48000, 2, 1, 1, 1); b.init("b", 48000, 2, 1, 1, 1);
+        std::vector<int16_t> big(2 * 200000 + 1);
+        for (unsigned i = 0; i < big.size(); ++i) big[i] = (int16_t)noise();
+        bool same = true;
+        unsigned rounds = 0;
+        for (unsigned k = 0; k < 400; ++k) {
+            const unsigned n = k % 40 == 39 ? 90000 + (unsigned)(noise() + 32768) : (unsigned)(noise() + 32768) % 5000;
+            const uint8_t* pcm = (const uint8_t*)&big[0] + k % 2;   // also from an odd address
+            a.putAll(pcm, n);
+            for (unsigned i = 0; i < n; ++i) { int16_t f[2]; memcpy(f, pcm + 4 * i, 4); b.put(f[0], f[1]); }
+            same = same && a.rd == b.rd && a.count == b.count && a.cut == b.cut && !memcmp(a.buf, b.buf, a.cap * 4);
+            int al = 0, ar = 0, bl = 0, br = 0;
+            for (unsigned t = (unsigned)(noise() + 32768) % 6000; t--;) {
+                rounds += a.rd + 1 == a.cap;
+                same = same && a.take(al, ar) == b.take(bl, br) && al == bl && ar == br && a.rd == b.rd && a.count == b.count;
+            }
+        }
+        snprintf(what, sizeof(what), "packets into the queue at once: the same as frame by frame (%llu frames overflowed, "
+                 "%u times round)", a.cut, rounds);
+        check(same && a.cut > 100000 && rounds > 5, what);
+        free(a.buf); free(b.buf);
     }
 
     printf("%d checks, %d failed\n", g_checks, g_failed);

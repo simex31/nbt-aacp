@@ -799,3 +799,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - BMW's own map sleeps while our page covers the screen, less CPU (7fad8fce).
 - Our page hangs under the main menu, not the Multimedia list; OPTION shows only our Settings (a678d338).
 - 6WB cluster: line colours sent as a start too, roundabouts have their right colours (019f784c).
+- Android Auto: music alone is copied instead of mixed, less CPU (0ee5a95c).
