@@ -94,6 +94,13 @@ int main() {
     check("3002 E0/02 error", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x3002, 0x02, 0x000, 0xF)), "00");
     check("3002 E0/00", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x3002, 0x00, 0x000, 0xC)), "00");
     check("HMI", std::vector<uint8_t>(1, (uint8_t)answerFrom(0x2021, 0x02, 0x000, 0xC)), "00");
+    // after next / previous: back to the title with the new one, or kBackMs after the push
+    check("no skip, new title", std::vector<uint8_t>(1, backToTitle(0, 9000, true)), "00");
+    check("no skip, time", std::vector<uint8_t>(1, backToTitle(0, 9000, false)), "00");
+    check("skip, new title", std::vector<uint8_t>(1, backToTitle(5000, 5300, true)), "01");
+    check("skip, waiting", std::vector<uint8_t>(1, backToTitle(5000, 6999, false)), "00");
+    check("skip, same title", std::vector<uint8_t>(1, backToTitle(5000, 7000, false)), "01");
+    check("skip, loop time before the push", std::vector<uint8_t>(1, backToTitle(5000, 4999, false)), "00");
     printf("%d/%d passed\n", g_n - g_fail, g_n);
     return g_fail ? 1 : 0;
 }

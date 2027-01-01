@@ -866,3 +866,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Basic cluster: a cluster answering at 0102 is a normal 6WA/6WB, not a basic one (a5a1555b).
 - Basic cluster: the line gets an icon by the list's kind (dfcd9180).
 - Basic cluster: the line holds at most 25 characters (95ad0fa9).
+- Basic cluster: after next / previous the line goes back to the title (1664ddea).

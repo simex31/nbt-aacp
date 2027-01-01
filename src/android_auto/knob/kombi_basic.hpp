@@ -21,7 +21,7 @@
 
 namespace kbasic {
 
-enum { kMaxChars = 25, kListId = 0x02, kDecideMs = 3000 };
+enum { kMaxChars = 25, kListId = 0x02, kDecideMs = 3000, kBackMs = 2000 };
 // the line's icon per list (the list id)
 enum Icon { kIconRadio = 0x02, kIconMedia = 0x04, kIconPhone = 0x08, kIconRing = 0x0A, kIconCall = 0x0B };
 enum Fkt { kLine = 0xC04 };
@@ -82,6 +82,12 @@ inline std::vector<uint8_t> listLine(const std::vector<kombi::Row>& rows, unsign
     const unsigned f = focus < 1 ? 1 : focus > n ? n : focus;
     const bool selectable = f - 1 < act.size() && !act[f - 1].empty();
     return rowLine(icon, flags(n, f, selectable), rows[f - 1]);
+}
+
+// after a push on next / previous (skipMs its time, 0 none) the line goes back to the title: with the new one, or
+// kBackMs after the last push when it stays the same (previous starts the song again). Until then a push skips again.
+inline bool backToTitle(long long skipMs, long long now, bool newTitle) {
+    return skipMs != 0 && (newTitle || now - skipMs >= kBackMs);
 }
 
 // a FBlock E0 message as an answer: kFromSix any from 0101 (an error too, and the trip poll's answers: a cluster is
