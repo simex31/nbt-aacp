@@ -860,3 +860,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - The track list no longer shows the old song's title right after a skip (54fb6e73).
 - The closed track list gets each new title, so it opens with the song playing (91b81463).
 - The closed track list's title is not sent during a call on the car's telephone (6b4becf8).
+- Basic (low) cluster: the line format for the roller's lists (50f53ece).
