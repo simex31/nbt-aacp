@@ -38,6 +38,7 @@ int airplay_event_backlog(void) { return 0; }   /* the iPhone answers at once he
 void audio_call_state(int on) { (void)on; }
 static char g_played[16];
 void audio_set_playing(int playing) { strcat(g_played, playing ? "1" : "0"); }
+void input_media_key(unsigned code) { (void)code; }
 unsigned location_due(const char* link, struct loc_link* k, char out[LOC_MAX][LOC_SENTENCE]) { (void)link; (void)k; (void)out; return 0; }
 int location_enabled(void) { return 0; }
 int location_offers(void) { return 0; }

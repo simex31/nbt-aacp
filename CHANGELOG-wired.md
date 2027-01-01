@@ -854,3 +854,4 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - While CarPlay plays, iDrive draws no list of its own over ours in the cluster (163f14e6).
 - Song list: up to 500 songs of the queue, 200 before (39448296).
 - Song list: two quick pushes on the song playing start it over (060a1467).
+- Song list: it is there from the first song of a new playlist on (e68c52f6).

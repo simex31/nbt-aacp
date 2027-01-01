@@ -190,7 +190,7 @@ extern volatile int audio_playing;   /* the iPhone's playback state (iAP2 NowPla
 extern volatile long long audio_key_ms;   /* the last media key from nbt_knob (cp_input.c): play after a call stops */
 void audio_set_playing(int playing); /* cp_iap2.c, from NowPlaying */
 void audio_call_state(int on);        /* cp_iap2.c: the iPhone has a call (1) / none (0) */
-void input_media_key(unsigned code);  /* cp_input.c: the media HID now (1 play, 2 pause) */
+void input_media_key(unsigned code);  /* cp_input.c: the media HID now (1 play, 2 pause, 7 repeat) */
 void mic_start(const struct net_addr* to, const unsigned char key[32], int codec, int rate, int channels,
                int payload_type, int frames_per_packet, int call);   /* call: audioType telephony */
 void mic_stop(void);
