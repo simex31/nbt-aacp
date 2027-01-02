@@ -301,8 +301,8 @@ def _is_german():
 GERMAN = _is_german()
 T = {
     'host': ('IP-Adresse des NBT', 'NBT IP address'),
-    'port': ('Port', 'Port'),
-    'user': ('Benutzer', 'User'),
+    'port': ('Port (leer: automatisch)', 'Port (empty: automatic)'),
+    'user': ('Benutzer (leer: automatisch)', 'User (empty: automatic)'),
     'password': ('Passwort', 'Password'),
     'install': ('Installieren / Aktualisieren', 'Install / Update'),
     'uninstall': ('Deinstallieren', 'Uninstall'),
@@ -1081,6 +1081,23 @@ def port_open(host, port, timeout=3.0):
         return False
 
 
+SSH_PORTS = 22, 31, 8000      # 31: unlocked with HU Tool, 8000: Settings > System > Developer Options
+
+
+def find_port(host):
+    """The SSH port that answers."""
+    for port in SSH_PORTS:
+        if port_open(host, port):
+            return port
+    return 22
+
+
+def ssh_target(host, port=None, user=None):
+    """(port, user): what was not given is found: the port that answers; admin on a found port 8000, else root."""
+    found = port or find_port(host)
+    return found, user or ('admin' if not port and found == 8000 else 'root')
+
+
 def hutool_prepare(nbt, log, root=''):
     """(plan, question) for removing HU Tool's unlock, or None when there is nothing of it (reads only)."""
     nbt.root = root
@@ -1485,7 +1502,7 @@ def save_logs(nbt, log, target_zip, root=''):
         if nbt.run("test -d '%s'" % directory, check=False)[0] == 0:
             sources += [directory + '/' + name for name in listing(nbt, directory)]
     sources += ['/fs/ram3/bcl-plugin.log', '/fs/ram3/bcl-boot.log', '/fs/ram3/bcl-state', '/fs/ram3/nbt-cluster.log',
-                NATIVE_DIR + '/native.log', '/fs/ram3/nbt-keygen.log', SLOT_INFO, root + SRM_CFG, root + SLOT_FILE, root + RT_DIR + '/slot-a/version',
+                NATIVE_DIR + '/native.log', NATIVE_DIR + '/switch.log', '/fs/ram3/nbt-keygen.log', SLOT_INFO, root + SRM_CFG, root + SLOT_FILE, root + RT_DIR + '/slot-a/version',
                 root + RT_DIR + '/slot-b/version', root + UPDATE_DIR + '/request', root + UPDATE_DIR + '/slot/version', root + RT_DIR + '/vid.dpi', '/fs/ram3/nbt-reboot.log',
                 root + RT_DIR + '/boot.guard', root + RT_DIR + '/boot.guard.log']   # boot.sh's restart guard
     # this boot's session logs as they are now, from RAM (2026-12-13): logs/ has only the copy boot.sh makes when the
@@ -1751,6 +1768,7 @@ def run_cli(args):
         return
     if paramiko is None:
         sys.exit(tr('no_paramiko'))
+    args.port, args.user = ssh_target(args.host, args.port, args.user)
     password = None if args.key else getpass.getpass('%s %s@%s: ' % (tr('password'), args.user, args.host))
     if args.cli == 'reboot' and not password and not args.key:
         reboot(None, print, host=args.host)
@@ -1798,8 +1816,8 @@ def run_gui(args):
                                 state='readonly', width=32)
     method_combo.grid(row=1, column=1, sticky='w', pady=2)
     ssh_entries = []
-    for row, (key, default, show) in enumerate([('host', args.host, ''), ('port', str(args.port), ''),
-                                                 ('user', args.user, ''), ('password', '', '*')], start=2):
+    for row, (key, default, show) in enumerate([('host', args.host, ''), ('port', str(args.port or ''), ''),
+                                                 ('user', args.user or '', ''), ('password', '', '*')], start=2):
         ttk.Label(frame, text=tr(key)).grid(row=row, column=0, sticky='w', pady=2)
         var = tk.StringVar(value=default)
         entry = ttk.Entry(frame, textvariable=var, show=show, width=34)
@@ -1931,7 +1949,7 @@ def run_gui(args):
             messagebox.showerror(tr('error'), tr('no_paramiko'))
             return
         try:
-            port = int(fields['port'].get())
+            port = int(fields['port'].get().strip() or 0) or None
         except ValueError:
             messagebox.showerror(tr('error'), 'Port?')
             return
@@ -1944,7 +1962,7 @@ def run_gui(args):
         def work():
             nbt = None
             try:
-                nbt = Nbt(host, port, user, password=password or None, key_file=args.key, log=log)
+                nbt = Nbt(host, *ssh_target(host, port, user), password=password or None, key_file=args.key, log=log)
                 if action == 'logs':
                     save_logs(nbt, log, extra, args.root)
                 elif action == 'install':
@@ -1996,7 +2014,7 @@ def run_gui(args):
         if not messagebox.askyesno(APP_NAME, tr('confirm_reboot')):
             return
         try:
-            port = int(fields['port'].get())
+            port = int(fields['port'].get().strip() or 0) or None
         except ValueError:
             messagebox.showerror(tr('error'), 'Port?')
             return
@@ -2010,7 +2028,7 @@ def run_gui(args):
             nbt = None
             try:
                 if use_ssh:
-                    nbt = Nbt(host, port, user, password=password or None, key_file=args.key, log=log)
+                    nbt = Nbt(host, *ssh_target(host, port, user), password=password or None, key_file=args.key, log=log)
                 reboot(nbt, log, host=host)
             except InstallError as exc:
                 log('%s: %s' % (tr('error'), exc))
@@ -2062,8 +2080,8 @@ def main():
                              'hutool-remove: take it off, after a yes; srm-check / srm-remove: the same for an SRM '
                              'install of a plugin, BimmerConnect Lite\'s old one or valinet\'s)')
     parser.add_argument('--host', default=DEFAULT_HOST)
-    parser.add_argument('--port', type=int, default=22)
-    parser.add_argument('--user', default='root')
+    parser.add_argument('--port', type=int, help='SSH port (default: the first of 22, 31 and 8000 that answers)')
+    parser.add_argument('--user', help='SSH user (default: admin on a found port 8000, otherwise root)')
     parser.add_argument('--output', help='logs: target zip file')
     parser.add_argument('--force', action='store_true', help='install: write every file, also the unchanged ones')
     parser.add_argument('--dry-run', action='store_true',

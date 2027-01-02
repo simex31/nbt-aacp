@@ -890,3 +890,9 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   favourites while one of them is up. nbt_knob still learns the cluster's address from its FBlock E0/00 status.
   "Reset values" removes the old setting files. Host test of the volume popup updated (164 checks pass on Windows, without sanitizers);
   test_overlay_menu_source_host.cpp is now test_list_source_host.cpp. Not tried in a car.
+- Installer (valinet 4c56f296 and its port detection): an empty port or user is found, the first of ports 22, 31 and
+  8000 that answers, `admin` on a found port 8000, otherwise `root`. New host test
+  `installer/test_installer_ssh_user.py`.
+- Installer: "Save diagnostic logs" takes native_service's switch.log (valinet e9e3727c).
+- Installer for Windows: a folder with the .exe and its files, in a ZIP, instead of one .exe, which virus scanners may
+  take for malware (valinet f623ed30, e49ccb40).

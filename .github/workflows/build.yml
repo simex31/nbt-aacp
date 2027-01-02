@@ -122,23 +122,23 @@ jobs:
           cp -r installer/payload "release/$name/payload"
           (cd release && python -m zipfile -c "$name.zip" "$name" && rm -rf "$name")
 
-      # the one-file Windows installer (installer/build_windows.ps1: PyInstaller, the payload inside the .exe), of every
-      # build; the release's has the release's version in its name
+      # the Windows installer (installer/build_windows.ps1: PyInstaller, a folder with the .exe, its files and the
+      # payload), of every build; the release's has the release's version in its name
       - name: Windows installer
         shell: pwsh
         env:
-          NAME: BimmerConnectLite-Installer-${{ steps.version.outputs.version || format('{0}-{1}', github.run_number, steps.short.outputs.sha) }}.exe
+          NAME: BimmerConnectLite-Installer-${{ steps.version.outputs.version || format('{0}-{1}', github.run_number, steps.short.outputs.sha) }}
         run: |
           python -m pip install --quiet pyinstaller "paramiko>=3.4,<4"
           ./installer/build_windows.ps1 -Python (Get-Command python).Source
           New-Item -ItemType Directory -Force windows-installer | Out-Null
-          Move-Item installer/dist/BimmerConnectLite-Installer.exe "windows-installer/$env:NAME"
+          Move-Item installer/dist/BimmerConnectLite-Installer "windows-installer/$env:NAME"
 
       - name: Upload the Windows installer
         uses: actions/upload-artifact@v6
         with:
           name: BimmerConnectLite-Installer-${{ github.run_number }}-${{ steps.short.outputs.sha }}
-          path: windows-installer/*.exe
+          path: windows-installer/
           if-no-files-found: error
 
       - name: Release
@@ -148,7 +148,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           tag="v$VERSION"
-          cp windows-installer/*.exe release/
+          (cd windows-installer && for d in *; do python -m zipfile -c "../release/$d.zip" "$d"; done)
           (cd release && sha256sum * > SHA256SUMS.txt)
           # description: every commit since the previous release of this workflow (its tag), else since the push before
           previous=$(gh release list --limit 50 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]+(-[0-9a-f]{8})?$' | head -n 1 || true)
@@ -162,7 +162,7 @@ jobs:
           {
             echo "Built from ${GITHUB_SHA::8} by run [#${GITHUB_RUN_NUMBER}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
             echo
-            echo "Install on Windows: run \`BimmerConnectLite-Installer-$VERSION.exe\`. Elsewhere: unpack \`BimmerConnectLite-Installer-$VERSION-python.zip\`, then \`pip3 install \"paramiko>=3.4,<4\"\` and \`python3 bimmerconnectlite_installer.py\` (see its README)."
+            echo "Install on Windows: unpack \`BimmerConnectLite-Installer-$VERSION.zip\` and run \`BimmerConnectLite-Installer.exe\` in its folder. Elsewhere: unpack \`BimmerConnectLite-Installer-$VERSION-python.zip\`, then \`pip3 install \"paramiko>=3.4,<4\"\` and \`python3 bimmerconnectlite_installer.py\` (see its README)."
             echo
             echo "Changes${previous:+ since $previous}:"
             echo

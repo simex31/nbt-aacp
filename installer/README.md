@@ -21,10 +21,11 @@ Unlocking SSH changes the head unit's configuration. Like everything here, you d
 
 1. Connect the laptop to the car with the ENET cable, ignition on. The NBT usually answers at `169.254.199.99`.
 2. Start the installer:
-   - Windows: `BimmerConnectLite-Installer.exe`
+   - Windows: unpack the ZIP and run `BimmerConnectLite-Installer.exe` in its folder (keep its files beside it)
    - macOS: `BimmerConnectLite-Installer.app`; the first time open it with right-click → Open (the app is not signed).
 3. Choose **Method** **SSH (head unit)** or **USB stick**.
-   - SSH: enter the IP address and password, optionally choose a slot, click **Install / Update**.
+   - SSH: enter the IP address and password (port and user may stay empty: the installer takes the first of ports 22,
+     31 and 8000 that answers, and `admin` on a found port 8000, otherwise `root`), optionally choose a slot, click **Install / Update**.
    - USB: choose the slot (the one not in use by default, or A/B), select the USB drive or folder (or browse to it), optionally tick
      **Format the drive as FAT32 first**, click **Write USB update** (writes `UPD12345.BIN`), then plug the stick into the car and
      start **Settings > Software update** in iDrive. **Uninstall** in USB mode writes an uninstall-only `UPD12345.BIN` to the same target.
@@ -129,6 +130,6 @@ the third installs from the terminal (`--slot a` / `--slot b` the slot);
   `2026.12.07-b345a1ff` from a build here; then `+CLEAN` when the working tree had no change and the commit is on
   GitHub, else `+DIRTY` (modified or new files, or commits not pushed yet). `make_payload.py` without a version
   makes it so; `build_all.py` makes it before it builds.
-- `installer/build_windows.ps1` builds the Windows .exe, `installer/build_mac.sh` the app on a Mac.
+- `installer/build_windows.ps1` builds the Windows folder with its .exe, `installer/build_mac.sh` the app on a Mac.
 - For tests in a QNX VM there are hidden options `--key <ssh-key>` and `--root <test folder>`, which install below a
   test folder instead of the system.
