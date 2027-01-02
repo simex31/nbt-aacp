@@ -23,9 +23,10 @@ The slot's "unproven"/"proven" 2-minute proof then works as before. Every SSH fi
 back and compared, and renamed; USB updates are written atomically with SHA-256 read-back.
 
 GUI:  python3 bimmerconnectlite_installer.py
-CLI:  python3 bimmerconnectlite_installer.py --cli install|uninstall|logs|reboot|hutool-check|hutool-remove|srm-check|srm-remove [--method ssh|usb] [--host 169.254.199.99]
-          [--slot a|b] [--drive E:|folder] [--format] [--dry-run]
+CLI:  python3 bimmerconnectlite_installer.py --cli install|uninstall|logs|reboot|hutool-check|hutool-remove|srm-check|srm-remove
+          [--method ssh|usb] [--host 169.254.199.99] [--slot a|b] [--drive E:|folder] [--format] [--dry-run]
 Needs: Python 3.8+ with tkinter (GUI) and paramiko (pip install paramiko) for SSH mode. The release builds bundle both.
+The window and the command line both go through perform().
 """
 import argparse
 import ctypes
@@ -39,7 +40,6 @@ import posixpath
 import queue
 import re
 import shlex
-import shutil
 import socket
 import struct
 import subprocess
@@ -300,18 +300,39 @@ def _is_german():
 
 GERMAN = _is_german()
 T = {
+    'intro_usb': ('USB-Stick einstecken und "USB-Update schreiben" klicken. SSH ist dafuer nicht noetig.',
+                  'Plug in a USB stick and click "Write USB update". This way needs no SSH.'),
+    'intro_ssh': ('Laptop per Ethernet (ENET) mit dem Auto verbinden, Zuendung an, root-Passwort eingeben.',
+                  'Connect the laptop to the car via Ethernet (ENET), ignition on, and enter the root password.'),
+    'method_usb': ('USB-Stick', 'USB stick'),
+    'method_ssh': ('Netzwerkkabel (SSH)', 'Network cable (SSH)'),
+    'drive': ('USB-Stick oder Ordner', 'USB drive or folder'),
+    'browse': ('Durchsuchen ...', 'Browse ...'),
     'host': ('IP-Adresse des NBT', 'NBT IP address'),
-    'port': ('Port (leer: automatisch)', 'Port (empty: automatic)'),
-    'user': ('Benutzer (leer: automatisch)', 'User (empty: automatic)'),
+    'port': ('Port', 'Port'),
+    'port_auto': ('automatisch', 'automatic'),
+    'user': ('Benutzer', 'User'),
+    'slot': ('Slot', 'Slot'),
+    'slot_auto': ('der nicht laufende (Standard)', 'the one not running (default)'),
+    'more': ('Erweitert', 'Advanced'),
     'password': ('Passwort', 'Password'),
+    'usb_write': ('USB-Update schreiben', 'Write USB update'),
     'install': ('Installieren / Aktualisieren', 'Install / Update'),
     'uninstall': ('Deinstallieren', 'Uninstall'),
     'logs': ('Diagnose-Logs speichern', 'Save diagnostic logs'),
     'reboot': ('Head Unit neu starten', 'Reboot head unit'),
-    'intro': ('Laptop per Ethernet (ENET) mit dem Auto verbinden, Zuendung an, IP und root-Passwort eingeben.',
-              'Connect the laptop to the car via Ethernet (ENET), ignition on, enter IP and root password.'),
+    'car': ('Auto', 'Car'),
+    'checking': ('wird geprueft ...', 'checking ...'),
+    'car_found': ('verbunden', 'connected'),
+    'car_none': ('nicht gefunden. ENET-Kabel eingesteckt, Zuendung an?', 'not found. ENET cable plugged in, ignition on?'),
+    'car_log': ('Auto verbunden: Gateway %s', 'Car connected: gateway %s'),
+    'car_log_ssh': ('Auto verbunden (SSH auf %s:%d)', 'Car connected (SSH on %s:%d)'),
+    'details': ('Protokoll zeigen', 'Show log'),
+    'ask_reboot': ('Fertig. Head Unit jetzt neu starten?', 'Done. Restart the head unit now?'),
+    'need_password': ('Zuerst das root-Passwort der Head Unit eingeben.', "Enter the head unit's root password first."),
     'confirm_uninstall': ('BimmerConnect Lite wirklich vom NBT entfernen?', 'Really remove BimmerConnect Lite from the NBT?'),
-    'confirm_reboot': ('Head Unit wirklich neu starten?', 'Really reboot the head unit?'),
+    'confirm_reboot': ('Head Unit wirklich neu starten? Das ENET-Kabel muss stecken und die Zuendung an sein.',
+                       'Really reboot the head unit? It needs the ENET cable and the ignition on.'),
     'done_install': ('Fertig. Jetzt das iDrive neu starten (Knopf "Head Unit neu starten" oder Ein/Aus-Knopf ca. 30 s '
                      'halten). Der Neustart wechselt auf den Slot mit der neuen Version. Danach: BACK gedrueckt halten '
                      'oeffnet BimmerConnect Lite.',
@@ -339,8 +360,6 @@ T = {
              'starten. Eine nur teilweise installierte Version wird nicht gestartet.',
              'The head unit no longer answers (%s). Check the cable and the ignition, then start the same action again. '
              'A version that is only partly installed is not started.'),
-    'slot': ('Slot', 'Slot'),
-    'slot_auto': ('der nicht laufende (Standard)', 'the one not running (default)'),
     'slot_target': ('Installiere in Slot %s (laeuft gerade: %s)', 'Installing into slot %s (running now: %s)'),
     'slot_none': ('keiner', 'none'),
     'slot_done': ('Slot %s ist komplett und wird ab dem naechsten Start verwendet.',
@@ -378,6 +397,7 @@ T = {
     'hutool_leftover': ('HU-Tool-USB-SSH-Freischaltung: startet nicht mehr (srm.cfg nennt sie nicht), Reste: %s',
                         "HU Tool's USB SSH unlock: no longer starts (srm.cfg does not name it), left over: %s"),
     'hutool': ('HU Tool pruefen', 'Check HU Tool unlock'),
+    'hutool_check': ('HU Tool pruefen', 'Check HU Tool unlock'),
     'hutool_remove': ('HU Tool entfernen', 'Remove HU Tool unlock'),
     'hutool_ask': ('HU-Tools USB-SSH-Freischaltung entfernen? Geloescht wird: %s\n\nSSH auf Port 31 ist nach dem '
                    'naechsten Start der Head Unit weg.%s',
@@ -431,21 +451,15 @@ T = {
                        'neu starten").',
                        "HU Tool's unlock removed. SSH on port 31 ends with the next start (the \"Reboot head unit\" "
                        'button).'),
-    'method': ('Methode', 'Method'),
-    'method_ssh': ('SSH (Head Unit)', 'SSH (head unit)'),
-    'method_usb': ('USB-Stick', 'USB stick'),
-    'usb_target': ('USB-Laufwerk oder Ordner', 'USB drive or folder'),
-    'browse': ('Durchsuchen ...', 'Browse ...'),
-    'refresh': ('Aktualisieren', 'Refresh'),
-    'usb_format': ('Laufwerk zuerst als FAT32 formatieren (loescht alles darauf)',
-                   'Format the drive as FAT32 first (erases everything on it)'),
-    'usb_write': ('USB-Update schreiben', 'Write USB update'),
     'usb_need_target': ('Bitte USB-Laufwerk oder Ordner waehlen.', 'Choose a USB drive or folder.'),
-    'usb_need_slot': ('Bitte Slot A oder B waehlen.', 'Choose slot A or B.'),
-    'confirm_format': ('Laufwerk %s als FAT32 formatieren? ALLE Daten darauf werden geloescht.',
-                       'Format drive %s as FAT32? ALL DATA on it will be erased.'),
-    'usb_done': ('Fertig. Stick ins Auto stecken und iDrive: Einstellungen > Software-Update starten, danach die Head Unit neu starten.',
-                 'Done. Plug the drive into the car USB port and start iDrive: Settings > Software update, then reboot the head unit.'),
+    'confirm_format': ('%s\n\nDer Stick ist nicht FAT32, das braucht die Head Unit. Jetzt formatieren? ALLE Daten darauf '
+                       'werden geloescht.',
+                       '%s\n\nThis stick is not FAT32, which the head unit needs. Format it now? ALL DATA on it will be '
+                       'erased.'),
+    'usb_done': ('Fertig. Im Auto: Stick einstecken, MENU > Einstellungen > Software-Update (die Fehlermeldung danach ist '
+                 'normal), Stick abziehen und die Head Unit neu starten.',
+                 'Done. In the car: plug in the stick, MENU > Settings > Software update (the error message after it is '
+                 'normal), take the stick out and restart the head unit.'),
 }
 
 
@@ -616,21 +630,6 @@ def load_manifest():
 
 # --------------------------------------------------------------------------------------------------------------------
 # USB SWIP updates: build the tar from the same payload and write it to a USB drive or folder
-def _swip_regular(name, mode, data):
-    info = tarfile.TarInfo(name)
-    info.type = tarfile.REGTYPE
-    info.mode = mode
-    info.uid = info.gid = 0
-    info.uname = info.gname = 'root'
-    info.mtime = SWIP_MTIME
-    info.size = len(data)
-    return info
-
-
-def _entry_target(entry):
-    return entry['target']
-
-
 def staged_entries(manifest, slot):
     """[(path under UPDATE_DIR, mode string, bytes)] for the boot service (slot/plugin/rt)."""
     if slot not in ('a', 'b', 'auto'):
@@ -662,239 +661,127 @@ def bootstrap_entries(manifest):
 
 def build_swip_update(manifest, slot=None, action='install'):
     """The SWIP tar: staged files under BimmerConnectLiteUpdate, bootstrap files, request last."""
-    root_under_var = UPDATE_DIR[len('/var/'):]
-    entries = []
-    if action == 'uninstall':
-        entries.append((root_under_var + '/request', 0o644, b'uninstall\n'))
-    else:
-        if slot is None:
-            slot = 'auto'
-        if slot not in ('a', 'b', 'auto'):
-            raise InstallError('Install needs slot A, B or auto.')
-        for rel, mode, data in staged_entries(manifest, slot):
-            entries.append((root_under_var + '/' + rel, int(mode, 8), data))
-        for target, mode, data in bootstrap_entries(manifest):
-            if not target.startswith('/var/'):
-                raise InstallError('bootstrap target outside /var: ' + target)
-            entries.append((target[len('/var/'):], int(mode, 8), data))
-        entries.append((root_under_var + '/request', 0o644, ('install %s\n' % slot).encode('ascii')))
+    slot, files, request = slot or 'auto', [], 'uninstall\n'
+    if action == 'install':
+        files = [(UPDATE_DIR + '/' + rel, mode, data) for rel, mode, data in staged_entries(manifest, slot)]
+        files += bootstrap_entries(manifest)
+        request = 'install %s\n' % slot
+    files.append((UPDATE_DIR + '/request', '644', request.encode('ascii')))
     out = io.BytesIO()
     with tarfile.open(fileobj=out, mode='w', format=tarfile.GNU_FORMAT) as tar:
-        link = tarfile.TarInfo('%s/%s' % (SWIP_PREFIX, SWIP_IDENT))
-        link.type = tarfile.SYMTYPE
-        link.linkname = SWIP_LINK_TARGET
-        link.mode = 0o777
-        link.uid = link.gid = 0
-        link.uname = link.gname = 'root'
-        link.mtime = SWIP_MTIME
-        tar.addfile(link)
-        tar.addfile(_swip_regular(SWIP_PREFIX, 0o644, b''))
-        for name, mode, data in entries:
-            tar.addfile(_swip_regular('%s/%s/%s' % (SWIP_PREFIX, SWIP_IDENT, name), mode, data),
-                        io.BytesIO(data))
+        def add(name, mode, data=b'', link=''):
+            info = tarfile.TarInfo(name)
+            info.type, info.linkname = tarfile.SYMTYPE if link else tarfile.REGTYPE, link
+            info.mode, info.size, info.mtime = mode, len(data), SWIP_MTIME
+            info.uname = info.gname = 'root'
+            tar.addfile(info, io.BytesIO(data))
+
+        var = '%s/%s' % (SWIP_PREFIX, SWIP_IDENT)     # the link to /var, through which the head unit writes
+        add(var, 0o777, link=SWIP_LINK_TARGET)
+        add(SWIP_PREFIX, 0o644)
+        for target, mode, data in files:
+            add(var + target[len('/var'):], int(mode, 8), data)
     return out.getvalue()
 
-def _win_kernel32():
-    k32 = ctypes.WinDLL('kernel32', use_last_error=True)
-    k32.GetLogicalDrives.restype = ctypes.c_uint32
-    k32.GetDriveTypeW.argtypes = [ctypes.c_wchar_p]
-    k32.GetDriveTypeW.restype = ctypes.c_uint32
-    k32.GetVolumeInformationW.argtypes = [
-        ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32,
-        ctypes.POINTER(ctypes.c_uint32), ctypes.POINTER(ctypes.c_uint32), ctypes.POINTER(ctypes.c_uint32),
-        ctypes.c_wchar_p, ctypes.c_uint32]
-    k32.GetVolumeInformationW.restype = ctypes.c_int
-    k32.GetDiskFreeSpaceExW.argtypes = [ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_ulonglong),
-                                        ctypes.POINTER(ctypes.c_ulonglong), ctypes.POINTER(ctypes.c_ulonglong)]
-    k32.GetDiskFreeSpaceExW.restype = ctypes.c_int
-    return k32
+
+def drive_root(target):
+    """'E:\\' for a Windows drive however it is written (e:, E:/), None for a folder."""
+    found = re.fullmatch(r'([A-Za-z]):[\\/]*', str(target)) if os.name == 'nt' else None
+    return found and found.group(1).upper() + ':\\'
 
 
-def volume_info(root):
-    """(label, filesystem, serial, total, free) for a Windows drive root like 'E:\\'; None on failure/elsewhere."""
-    if os.name != 'nt':
+def usb_drive(root):
+    """{root, label, fs, total} of a removable Windows drive, fs 'RAW' without a file system Windows knows; else None."""
+    k32 = ctypes.windll.kernel32
+    label, fs, total = ctypes.create_unicode_buffer(261), ctypes.create_unicode_buffer(261), ctypes.c_ulonglong()
+    if k32.GetDriveTypeW(root) != DRIVE_REMOVABLE:
         return None
-    k32 = _win_kernel32()
-    label = ctypes.create_unicode_buffer(261)
-    fs = ctypes.create_unicode_buffer(261)
-    serial = ctypes.c_uint32(0)
-    ok = k32.GetVolumeInformationW(root, label, 261, ctypes.byref(serial), None, None, fs, 261)
-    if not ok:
-        return None
-    total = ctypes.c_ulonglong(0)
-    free = ctypes.c_ulonglong(0)
-    k32.GetDiskFreeSpaceExW(root, ctypes.byref(free), ctypes.byref(total), None)
-    return {'root': root, 'label': label.value, 'fs': fs.value, 'serial': serial.value,
-            'total': total.value, 'free': free.value, 'removable': k32.GetDriveTypeW(root) == DRIVE_REMOVABLE}
+    if not k32.GetVolumeInformationW(root, label, 261, None, None, None, fs, 261):
+        if ctypes.GetLastError() != 1005:             # ERROR_UNRECOGNIZED_VOLUME; else a card reader without a card
+            return None
+        fs.value = 'RAW'
+    k32.GetDiskFreeSpaceExW(root, None, ctypes.byref(total), None)
+    return {'root': root, 'label': label.value, 'fs': fs.value.upper(), 'total': total.value}
 
 
-def list_drives(removable_only=True):
-    """[{root, label, fs, serial, total, free, removable}] of Windows drives."""
+def usb_drives():
+    """The USB sticks in this Windows PC, as usb_drive gives them."""
     if os.name != 'nt':
         return []
-    k32 = _win_kernel32()
-    mask = k32.GetLogicalDrives()
-    out = []
-    for i in range(26):
-        if not mask & (1 << i):
-            continue
-        root = '%s:\\' % chr(ord('A') + i)
-        dtype = k32.GetDriveTypeW(root)
-        if removable_only and dtype != DRIVE_REMOVABLE:
-            continue
-        info = volume_info(root)
-        if info:
-            info['removable'] = dtype == DRIVE_REMOVABLE
-            out.append(info)
-    return out
+    ctypes.windll.kernel32.SetErrorMode(1)            # an empty card reader: no "insert a disk" window from Windows
+    mask = ctypes.windll.kernel32.GetLogicalDrives()
+    return [d for d in (usb_drive('%s:\\' % chr(65 + i)) for i in range(26) if mask >> i & 1) if d]
 
 
-def _windows_drive_root(root):
-    if os.name != 'nt':
-        return None
-    stripped = str(root).rstrip('\\/')
-    if len(stripped) == 2 and stripped[0].isalpha() and stripped[1] == ':':
-        return stripped.upper() + '\\'
-    return None
-
-
-def check_drive(root, allow_fixed=False, allow_unformatted=False):
-    """Validate a Windows removable drive root or an existing folder; returns (root with separator, info)."""
-    root = str(root)
-    drive_root = _windows_drive_root(root)
-    if drive_root:
-        k32 = _win_kernel32()
-        mask = k32.GetLogicalDrives()
-        bit = 1 << (ord(drive_root[0].upper()) - ord('A'))
-        if not (mask & bit):
-            raise InstallError('drive %s is not available' % drive_root)
-        dtype = k32.GetDriveTypeW(drive_root)
-        if dtype != DRIVE_REMOVABLE and not allow_fixed:
-            raise InstallError('%s is not a removable drive (type %d); refusing to touch a fixed disk'
-                               % (drive_root, dtype))
-        info = volume_info(drive_root)
-        if not info:
-            if allow_unformatted:
-                return drive_root, {'root': drive_root, 'label': '', 'fs': 'RAW', 'serial': 0,
-                                    'total': 0, 'free': 0, 'removable': dtype == DRIVE_REMOVABLE}
-            raise InstallError('cannot read the volume information of %s' % drive_root)
-        return drive_root, info
-    if os.name == 'nt' and len(root.rstrip('\\/')) == 2 and root[1] == ':':
-        raise InstallError('%s is not an available drive' % root)
-    path = Path(root)
-    if not path.is_dir():
-        raise InstallError('folder %s does not exist' % path)
-    return str(path) + os.sep, {'root': str(path), 'label': '', 'fs': '?', 'serial': 0,
-                                'total': 0, 'free': shutil.disk_usage(path).free, 'removable': True}
-
-
-def format_fat32(root, log=print):
-    """Format a Windows drive root as FAT32 (PowerShell Format-Volume first, format.com fallback)."""
-    if os.name != 'nt':
-        raise InstallError('FAT32 formatting is only implemented on Windows; format the stick yourself')
-    drive_root = _windows_drive_root(root)
-    if not drive_root:
-        raise InstallError('Formatting needs a drive root like E:, not a folder.')
-    letter = drive_root[0].upper()
-    if letter == 'C':
-        raise InstallError('refusing to format C:')
-    info0 = volume_info(drive_root)
-    total = info0.get('total', 0) if info0 else 0
-    if total > 2 * 1024 ** 4:
-        raise InstallError('%s is larger than 2 TB (the FAT32 maximum)' % drive_root)
-    over_32g = total > 32 * 1024 ** 3
-    win_build = getattr(sys.getwindowsversion(), 'build', 0) if hasattr(sys, 'getwindowsversion') else 0
-    if over_32g and win_build < 26100:
-        raise InstallError('%s is larger than 32 GB; Windows built-in tools before Windows 11 24H2 only format '
-                           'FAT32 up to 32 GB (use a smaller stick or a third-party FAT32 formatter)' % drive_root)
-    log('formatting %s as FAT32 (all data on it will be erased)...' % drive_root)
+def format_fat32(target, log=print):
+    """Format a removable Windows drive as FAT32 (PowerShell's Format-Volume, else format.com)."""
+    root = drive_root(target)
+    if not root or root == 'C:\\' or ctypes.windll.kernel32.GetDriveTypeW(root) != DRIVE_REMOVABLE:
+        raise InstallError('refusing to format %s: only a removable Windows drive like E:' % target)
+    over_32g = (usb_drive(root) or {'total': 0})['total'] > 32 * 1024 ** 3
+    if over_32g and sys.getwindowsversion().build < 26100:
+        raise InstallError('%s is larger than 32 GB; Windows before 11 24H2 only formats FAT32 up to 32 GB (use a smaller '
+                           'stick or a third-party FAT32 formatter)' % root)
+    log('formatting %s as FAT32 (all data on it will be erased)...' % root)
+    commands = [['format.com', root[:2], '/FS:FAT32', '/Q', '/Y', '/V:BCL']]
+    if not over_32g:                                  # Format-Volume makes no larger FAT32
+        commands.insert(0, ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
+                            "$ErrorActionPreference='Stop'; Format-Volume -DriveLetter '%s' -FileSystem FAT32 "
+                            "-NewFileSystemLabel 'BCL' -Confirm:$false -Force | Out-Null" % root[0]])
     errors = []
-    formatted = False
-    if not over_32g:
-        ps = ("$ErrorActionPreference='Stop'; "
-              "Format-Volume -DriveLetter '%s' -FileSystem FAT32 -NewFileSystemLabel 'BCL' "
-              "-Confirm:$false -Force | Out-Null" % letter)
+    for command in commands:
         try:
-            r = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', ps],
-                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+            r = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
             if r.returncode == 0:
-                formatted = True
-            else:
-                errors.append('Format-Volume: ' + r.stdout.decode('utf-8', 'replace').strip()[:300])
+                break
+            errors.append('%s: %s' % (command[0], r.stdout.decode('utf-8', 'replace').strip()[:300]))
         except (OSError, subprocess.SubprocessError) as exc:
-            errors.append('powershell: %s' % exc)
-    if not formatted:
-        try:
-            r = subprocess.run(['format.com', letter + ':', '/FS:FAT32', '/Q', '/Y', '/V:BCL'],
-                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
-            if r.returncode == 0:
-                formatted = True
-            else:
-                errors.append('format.com: ' + r.stdout.decode('utf-8', 'replace').strip()[:300])
-        except (OSError, subprocess.SubprocessError) as exc:
-            errors.append('format.com: %s' % exc)
-    if not formatted:
-        if over_32g:
-            raise InstallError('could not format %s (>32 GB) as FAT32 (try running as administrator, or use a '
-                               'smaller stick / third-party FAT32 formatter): %s'
-                               % (drive_root, '; '.join(errors) or 'format command failed'))
-        raise InstallError('could not format %s as FAT32 (run as administrator?): %s'
-                           % (drive_root, '; '.join(errors) or 'format command failed'))
-    info = None
+            errors.append('%s: %s' % (command[0], exc))
+    else:
+        raise InstallError('could not format %s as FAT32 (run as administrator?): %s' % (root, '; '.join(errors)))
     for _ in range(20):
-        info = volume_info(drive_root)
-        if info and info['fs'].upper() == FAT32:
-            break
+        if (usb_drive(root) or {'fs': ''})['fs'] == FAT32:
+            log('formatted %s as FAT32' % root)
+            return
         time.sleep(0.5)
-    if not info or info['fs'].upper() != FAT32:
-        raise InstallError('could not verify FAT32 on %s after formatting (filesystem is %s)'
-                           % (drive_root, (info or {}).get('fs')))
-    log('formatted %s as FAT32 (label %s)' % (drive_root, info.get('label', '')))
-    return info
+    raise InstallError('could not verify FAT32 on %s after formatting' % root)
 
 
-def write_usb_update(target, manifest, slot=None, action='install', log=print,
-                     format_first=False, allow_fixed=False):
-    """Build the selected SWIP update and write it atomically as UPD12345.BIN to a folder or formatted USB drive."""
-    name = USB_BIN
-    if action == 'uninstall':
-        data = build_swip_update(manifest, action='uninstall')
-    else:
-        if slot is None:
-            slot = 'auto'
-        data = build_swip_update(manifest, slot)
-    root, info = check_drive(target, allow_fixed=allow_fixed, allow_unformatted=format_first)
-    if format_first:
-        info = format_fat32(root, log)
-    elif info['fs'].upper() != FAT32:
-        log('warning: %s is %s, not FAT32; the head unit may not read the update file' % (root, info['fs']))
+def write_usb_update(target, manifest, slot=None, action='install', log=print, format_first=False, dry_run=False):
+    """Write the SWIP update as UPD12345.BIN to a USB drive or folder, read it back and compare."""
+    data = build_swip_update(manifest, slot, action)
     digest = hashlib.sha256(data).hexdigest()
-    if action == 'uninstall':
-        detail = 'uninstall'
-    elif slot == 'auto':
-        detail = 'slot auto (not in use)'
-    else:
-        detail = 'slot %s' % slot.upper()
-    log('update file: %s (%d bytes, SHA-256 %s, version %s, %s)'
-        % (name, len(data), digest[:16], manifest.get('version', '?'), detail))
-    destination = Path(root) / name
-    tmp = Path(root) / (name + '.tmp')
+    log('update file: %s (%d bytes, SHA-256 %s, version %s, %s)' % (
+        USB_BIN, len(data), digest[:16], manifest.get('version', '?'),
+        action if action == 'uninstall' else 'slot %s' % (slot or 'auto')))
+    if dry_run:
+        log('  dry run, not written to %s' % target)
+        return None
+    if format_first:
+        format_fat32(target, log)
+    root = drive_root(target)
+    folder = Path(root or target)
+    if not folder.is_dir():
+        raise InstallError('%s does not exist or cannot be read' % folder)
+    drive = root and usb_drive(root)
+    if drive and drive['fs'] != FAT32:
+        log('warning: %s is %s, not FAT32; the head unit may not read the update file' % (root, drive['fs']))
+    destination, tmp = folder / USB_BIN, folder / (USB_BIN + '.tmp')
     with open(tmp, 'wb') as f:
         f.write(data)
         f.flush()
         os.fsync(f.fileno())
     os.replace(tmp, destination)
-    back = hashlib.sha256(destination.read_bytes()).hexdigest()
-    if back != digest:
+    if hashlib.sha256(destination.read_bytes()).hexdigest() != digest:
         raise InstallError('read-back of %s does not match what was written' % destination)
-    log('verified %s (SHA-256 %s)' % (destination, back[:16]))
-    for old_name in USB_BIN_LEGACY:
-        old = Path(root) / old_name
-        if old.is_file():
-            log('removing other update file %s' % old)
-            old.unlink()
+    log('verified %s' % destination)
+    for old in USB_BIN_LEGACY:
+        old_path = folder / old
+        if old_path.is_file():
+            old_path.unlink()
     log(tr('usb_done'))
     return destination
+
 
 def preflight(nbt, log, root):
     code, out, _ = nbt.run('uname -s; uname -m; uname -r', check=False)
@@ -1735,66 +1622,88 @@ def reboot(nbt, log, host=DEFAULT_HOST):
 
 
 # --------------------------------------------------------------------------------------------------------------------
-def run_cli(args):
-    if args.method == 'usb':
-        if args.cli not in ('install', 'uninstall'):
-            raise InstallError('--method usb is only for --cli install or --cli uninstall')
+def car_status(args, known=None):
+    """Whether the car answers on the ENET cable, changing nothing: {'gateway': IP or None, 'host': the head unit's
+    IP, 'found': bool, 'why': what was read, or why not}. known, the answer before, stands while the same gateway
+    answers: then only one UDP broadcast is sent. No nbt_ssh_unlock module here: whether SSH is open or closed is not
+    read, only whether the car is there at all (by its gateway, or by an SSH port answering when the gateway stays
+    silent, as a wireless ENET adapter's sometimes does)."""
+    status = {'gateway': None, 'host': args.host, 'found': False, 'why': ''}
+    try:
+        gateway = status['gateway'] = args.gateway if getattr(args, 'gateway', None) else \
+            _discover_gateway(_enet_source(args.host))
+        if gateway:
+            if known and known['found'] and known['gateway'] == gateway and known['host'] == args.host:
+                return known
+            status.update(found=True, why=tr('car_log') % gateway)
+            return status
+        # the gateway can stay silent while the head unit still answers SSH directly (discussion 501)
+        port = args.port or next((p for p in SSH_PORTS if port_open(args.host, p, timeout=1.0)), None)
+        if port and port_open(args.host, port, timeout=1.0):
+            status.update(found=True, why=tr('car_log_ssh') % (args.host, port))
+    except OSError as exc:
+        status['why'] = str(exc)
+    return status
+
+
+def perform(args, log):
+    """The action named in args.cli, for the window and the command line alike."""
+    if args.method == 'usb' and args.cli in ('install', 'uninstall'):
         if not args.drive:
-            raise InstallError('USB method needs --drive <drive root or folder>')
-        manifest = load_manifest()
-        action = args.cli
-        usb_slot = args.slot or 'auto'
-        if action == 'install' and usb_slot not in ('a', 'b', 'auto'):
-            raise InstallError('USB install needs --slot a, --slot b or --slot auto')
-        if args.dry_run:
-            if action == 'uninstall':
-                data = build_swip_update(manifest, action='uninstall')
-                label = 'uninstall'
-            else:
-                data = build_swip_update(manifest, usb_slot)
-                label = 'slot %s' % usb_slot.upper()
-            print('DRY RUN: would write %s (%d bytes, SHA-256 %s, %s) to %s' % (
-                USB_BIN,
-                len(data), hashlib.sha256(data).hexdigest()[:16], label, args.drive))
-            return
-        write_usb_update(args.drive, manifest, usb_slot, action=action,
-                         format_first=args.format)
+            raise InstallError(tr('usb_need_target'))
+        return {'path': write_usb_update(args.drive, load_manifest(), args.slot, args.cli, log, args.format,
+                                         args.dry_run)}
+    if args.method == 'usb' and args.cli != 'reboot':
+        raise InstallError(tr('need_password'))
+    if args.cli == 'reboot' and args.dry_run:
+        log('  dry run, no reboot')
         return
-    if args.dry_run and args.cli == 'reboot':
-        print('  dry run, no reboot')
-        return
-    if args.cli == 'reboot' and paramiko is None:
-        reboot(None, print, host=args.host)
+    if args.cli == 'reboot' and (args.method == 'usb' or paramiko is None or not (args.password or args.key)):
+        reboot(None, log, args.host)                  # over the ENET cable, without SSH
         return
     if paramiko is None:
-        sys.exit(tr('no_paramiko'))
-    args.port, args.user = ssh_target(args.host, args.port, args.user)
-    password = None if args.key else getpass.getpass('%s %s@%s: ' % (tr('password'), args.user, args.host))
-    if args.cli == 'reboot' and not password and not args.key:
-        reboot(None, print, host=args.host)
-        return
-    nbt = Nbt(args.host, args.port, args.user, password=password, key_file=args.key, dry_run=args.dry_run)
+        raise InstallError(tr('no_paramiko'))
+    port, user = ssh_target(args.host, args.port, args.user)
+    nbt = Nbt(args.host, port, user, args.password or None, args.key, log, args.dry_run)
     try:
         if args.dry_run:
-            print('DRY RUN: only commands that read are sent; everything else is printed')
+            log('DRY RUN: only commands that read are sent; everything else is printed')
         if args.cli == 'logs':
-            save_logs(nbt, print, args.output or 'BimmerConnectLite-logs-%s.zip' % time.strftime('%Y%m%d-%H%M%S'),
-                      args.root)
-        elif args.cli == 'install':
-            install(nbt, print, args.root, force=args.force, slot=args.slot)
-        elif args.cli == 'reboot':
-            reboot(nbt, print, host=args.host)
-        elif args.cli == 'hutool-check':
-            hutool_check(nbt, print, args.root)
-        elif args.cli in ('hutool-remove', 'srm-remove'):
+            return save_logs(nbt, log, args.output or 'BimmerConnectLite-logs-%s.zip' % time.strftime('%Y%m%d-%H%M%S'),
+                             args.root)
+        if args.cli == 'install':
+            return install(nbt, log, args.root, args.force, args.slot)
+        if args.cli == 'uninstall':
+            return uninstall(nbt, log, args.root)
+        if args.cli == 'hutool-check':
+            return hutool_check(nbt, log, args.root)
+        if args.cli == 'hutool-remove':
             def confirm(question):
                 print('\n' + question + '\n')
                 return input('yes / no: ').strip().lower() in ('yes', 'ja')
-            (hutool_remove if args.cli == 'hutool-remove' else srm_plugin_remove)(nbt, print, args.root, confirm)
-        elif args.cli == 'srm-check':
-            srm_plugin_check(nbt, print, args.root)
-        else:
-            uninstall(nbt, print, args.root)
+            return hutool_remove(nbt, log, args.root, confirm)
+        if args.cli == 'hutool-ask':                  # the window: read-only, (plan, question) or None
+            return hutool_prepare(nbt, log, args.root)
+        if args.cli == 'hutool-apply':                # the window, after the user said yes to hutool-ask's question
+            prepared = hutool_prepare(nbt, log, args.root)
+            if not prepared or prepared[1] != args.question:
+                return log(tr('hutool_changed'))
+            return hutool_apply(nbt, log, args.root, prepared[0])
+        if args.cli == 'srm-check':
+            return srm_plugin_check(nbt, log, args.root)
+        if args.cli == 'srm-remove':
+            def confirm(question):
+                print('\n' + question + '\n')
+                return input('yes / no: ').strip().lower() in ('yes', 'ja')
+            return srm_plugin_remove(nbt, log, args.root, confirm)
+        if args.cli == 'srm-ask':
+            return srm_plugin_prepare(nbt, log, args.root)
+        if args.cli == 'srm-apply':
+            prepared = srm_plugin_prepare(nbt, log, args.root)
+            if not prepared or prepared[1] != args.question:
+                return log(tr('hutool_changed'))
+            return srm_apply(nbt, log, args.root, prepared[0], tr('srm_removed'))
+        return reboot(nbt, log, args.host)
     finally:
         nbt.close()
 
@@ -1802,275 +1711,294 @@ def run_gui(args):
     import tkinter as tk
     from tkinter import filedialog, messagebox, scrolledtext, ttk
 
-    root = tk.Tk()
-    root.title(APP_NAME)
-    root.minsize(660, 500)
-    frame = ttk.Frame(root, padding=12)
-    frame.pack(fill='both', expand=True)
-    ttk.Label(frame, text=tr('intro'), wraplength=600).grid(row=0, column=0, columnspan=4, sticky='w', pady=(0, 10))
-    fields = {}
-    method_ssh, method_usb = tr('method_ssh'), tr('method_usb')
-    fields['method'] = tk.StringVar(value=method_usb if args.method == 'usb' else method_ssh)
-    ttk.Label(frame, text=tr('method')).grid(row=1, column=0, sticky='w', pady=2)
-    method_combo = ttk.Combobox(frame, textvariable=fields['method'], values=[method_ssh, method_usb],
-                                state='readonly', width=32)
-    method_combo.grid(row=1, column=1, sticky='w', pady=2)
-    ssh_entries = []
-    for row, (key, default, show) in enumerate([('host', args.host, ''), ('port', str(args.port or ''), ''),
-                                                 ('user', args.user or '', ''), ('password', '', '*')], start=2):
-        ttk.Label(frame, text=tr(key)).grid(row=row, column=0, sticky='w', pady=2)
-        var = tk.StringVar(value=default)
-        entry = ttk.Entry(frame, textvariable=var, show=show, width=34)
-        entry.grid(row=row, column=1, sticky='w', pady=2)
-        fields[key] = var
-        ssh_entries.append(entry)
-    # slot: both SSH and USB default to the one not in use ('auto'), or explicit A / B
-    ttk.Label(frame, text=tr('slot')).grid(row=6, column=0, sticky='w', pady=2)
-    default_slot = {'a': 'A', 'b': 'B'}.get(args.slot or '', tr('slot_auto'))
-    fields['slot'] = tk.StringVar(value=default_slot)
-    slot_combo = ttk.Combobox(frame, textvariable=fields['slot'], values=[tr('slot_auto'), 'A', 'B'],
-                              state='readonly', width=32)
-    slot_combo.grid(row=6, column=1, sticky='w', pady=2)
-    ttk.Label(frame, text=tr('usb_target')).grid(row=7, column=0, sticky='w', pady=2)
-    fields['usb_target'] = tk.StringVar()
-    usb_combo = ttk.Combobox(frame, textvariable=fields['usb_target'], values=[], state='normal', width=27)
-    usb_combo.grid(row=7, column=1, sticky='w', pady=2)
-    browse_btn = ttk.Button(frame, text=tr('browse'), command=lambda: browse_usb())
-    browse_btn.grid(row=7, column=2, sticky='w', padx=(4, 0), pady=2)
-    refresh_btn = ttk.Button(frame, text=tr('refresh'), command=lambda: refresh_usb_drives())
-    refresh_btn.grid(row=7, column=3, sticky='w', padx=(4, 0), pady=2)
-    fields['format'] = tk.BooleanVar(value=bool(getattr(args, 'format', False)))
-    chk_format = ttk.Checkbutton(frame, text=tr('usb_format'), variable=fields['format'])
-    chk_format.grid(row=8, column=0, columnspan=4, sticky='w', pady=2)
-    buttons = ttk.Frame(frame)
-    buttons.grid(row=10, column=0, columnspan=4, sticky='w', pady=10)
-    output = scrolledtext.ScrolledText(frame, height=16, state='disabled', font=('Courier', 9))
-    output.grid(row=11, column=0, columnspan=4, sticky='nsew')
-    frame.rowconfigure(11, weight=1)
-    frame.columnconfigure(3, weight=1)
-    messages = queue.Queue()
-    working = False
+    WHITE, TEXT, GREY, GREEN, RED = '#ffffff', '#1d1d1b', '#6b6b66', '#1e7b34', '#b3261e'
+    if os.name == 'nt':
+        try:                        # else Windows stretches the window at 125 or 150 %: blurred, and too tall for a laptop
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except (AttributeError, OSError):
+            pass
+    window = tk.Tk()
+    window.title(APP_NAME)
+    window.resizable(False, False)
+    style = ttk.Style(window)                         # the system's own look
+    if style.theme_use() == 'default':                # Linux has none
+        style.theme_use('clam')
+    style.configure('.', background=WHITE, font=('Segoe UI', 10))
+    style.configure('Main.TButton', padding='6p 5p', font=('Segoe UI', 11, 'bold'))
+    body = ttk.Frame(window, padding='16p 12p')
+    body.pack()
+    body.columnconfigure(0, minsize='96p')
+    body.columnconfigure(1, weight=1)
+    ttk.Frame(body, width='400p').grid(row=99, columnspan=3)      # the width stays, whatever the texts say
 
-    def log(text):
-        messages.put(str(text))
+    slots, first_host = {tr('slot_auto'): 'auto', 'A': 'a', 'B': 'b'}, args.host
+    fields = {key: tk.StringVar(value=value) for key, value in (
+        ('method', args.method), ('drive', args.drive or ''), ('host', args.host), ('password', ''),
+        ('slot', {v: k for k, v in slots.items()}[args.slot or 'auto']), ('port', args.port or tr('port_auto')),
+        ('user', args.user or ''))}
+    details = tk.BooleanVar()
+    drives, car, car_logged, working, check_number, quiet_until = {}, None, None, False, 0, 0
+    messages = queue.Queue()                          # from the threads: a line for the log, or a function to call
+    cable = threading.Lock()                          # one at a time talks to the car
+    rows, buttons = [], {}
 
-    def current_method():
-        return 'usb' if fields['method'].get() == method_usb else 'ssh'
+    def usb():
+        return fields['method'].get() == 'usb'
 
-    def refresh_usb_drives():
-        roots = [d['root'] for d in list_drives(removable_only=True)
-                 if not d.get('total') or d['total'] >= SIZE_MIN]
-        usb_combo.configure(values=roots)
-        if roots and not fields['usb_target'].get().strip():
-            fields['usb_target'].set(roots[0])
+    def row(when, *cells):
+        """The next row, there while when() is true; its last cell takes the columns that are left of 3."""
+        for column, cell in enumerate(cells):
+            cell.grid(row=len(rows), column=column, columnspan=4 - len(cells) if cell is cells[-1] else 1, sticky='ew',
+                      pady='3p', padx=('8p' if column else 0, 0))
+        rows.append((when, cells))
 
-    def browse_usb():
-        initial = fields['usb_target'].get().strip()
-        start_dir = initial if initial and os.path.isdir(initial) else (os.path.expanduser('~') or '/')
-        chosen = filedialog.askdirectory(initialdir=start_dir)
-        if chosen:
-            fields['usb_target'].set(chosen)
+    def field(key, when, *button):
+        if key in ('drive', 'slot'):
+            cell = ttk.Combobox(body, textvariable=fields[key], values=list(slots) if key == 'slot' else [], state='readonly')
+        else:
+            cell = ttk.Entry(body, textvariable=fields[key], show='*' if key == 'password' else '')
+        row(when, ttk.Label(body, text=tr(key)), cell, *button)
+        return cell
 
-    def apply_method():
-        usb = current_method() == 'usb'
-        choices = [tr('slot_auto'), 'A', 'B']
-        if fields['slot'].get() not in choices:
-            fields['slot'].set(choices[0])
-        slot_combo.configure(values=choices)
-        for widget in ssh_entries:
-            widget.configure(state='disabled' if usb or working else 'normal')
-        for widget, normal in ((method_combo, 'readonly'), (slot_combo, 'readonly')):
-            widget.configure(state='disabled' if working else normal)
-        for widget in (usb_combo, browse_btn, refresh_btn, chk_format):
-            widget.configure(state='disabled' if working or not usb else 'normal')
-        btn_install.configure(text=tr('usb_write') if usb else tr('install'))
-        btn_install.configure(state='disabled' if working else 'normal')
-        btn_uninstall.configure(state='disabled' if working else 'normal')
-        for button in (btn_logs, btn_reboot, btn_hutool, btn_hutool_remove, btn_srm, btn_srm_remove):
-            button.configure(state='disabled' if working or usb else 'normal')
+    def side_by_side(*names):
+        frame = ttk.Frame(body)
+        for name in names:
+            buttons[name] = ttk.Button(frame, text=tr(name.replace('-', '_')), command=lambda name=name: click(name))
+            buttons[name].pack(side='left', expand=True, fill='x', padx=(0 if name == names[0] else '6p', 0))
+        return frame
+
+    def show():
+        """Only the rows of use now, and nothing to click while something runs."""
+        for when, cells in rows:
+            for cell in cells:
+                cell.grid() if when() else cell.grid_remove()
+        for name, button in buttons.items():
+            off = working or name == 'logs' and usb() or name in ('hutool-check', 'hutool-remove', 'srm-check',
+                                                                   'srm-remove') and usb()
+            button.state(['disabled' if off else '!disabled'])
+        buttons['install'].configure(text=tr('usb_write' if usb() else 'install'))
+
+    def say(text, colour=GREY):
+        result.configure(text=text, foreground=colour)
+
+    def write(text, *tag):
+        output.configure(state='normal')
+        output.insert('end', text + '\n', *tag)
+        output.see('end')
+        output.configure(state='disabled')
 
     def pump():
-        nonlocal working
+        window.after(50, pump)
         while not messages.empty():
             item = messages.get()
-            if isinstance(item, tuple) and item[0] == '\0ask':   # a removal's question, from its first (reading) run
-                question, then = item[1], item[2]
-                if messagebox.askyesno(APP_NAME, question, icon='warning', default='no'):
-                    root.after(200, lambda q=question, a=then: start(a, q))
-                else:
-                    log(tr('hutool_cancelled'))
-                continue
-            if item == '\0done':
-                working = False
-                apply_method()
-                continue
-            output.configure(state='normal')
-            output.insert('end', item + '\n')
-            output.see('end')
-            output.configure(state='disabled')
-        root.after(100, pump)
+            item() if callable(item) else write(item)
 
-    def start(action, extra=None):
+    def background(task, then):
+        """then(task()), with task beside the window: the window never waits for the car or a stick."""
+        def run():
+            value = task()
+            messages.put(lambda: then(value))
+        threading.Thread(target=run, daemon=True).start()
+
+    def chosen():
+        say(tr('intro_' + fields['method'].get()))
+        check_car(fresh=True)
+
+    def look():
+        """Every 2 s: is the car still there; a stick plugged in now is chosen by itself, the chosen one stays."""
+        def update(sticks):
+            nonlocal drives
+            size = lambda d: '%.0f GB, ' % (d['total'] / 1e9) if d['total'] else ''      # none for a stick without a file system
+            found = {'%s  %s  (%s%s)' % (d['root'], d['label'], size(d), d['fs']): d for d in sticks}
+            chosen = fields['drive'].get()
+            if found != drives:
+                drive_box.configure(values=list(found))
+                if chosen in drives or not chosen:
+                    root = drives.get(chosen, {}).get('root')
+                    fields['drive'].set(next((k for k, d in found.items() if d['root'] == root), next(iter(found), '')))
+                drives = found
+            window.after(2000, look)
+        check_car()
+        background(lambda: list(drives.values()) if working else usb_drives(), update)
+
+    def check_car(fresh=False):
+        """Is the car there. fresh: the head unit is read again; else, once known, only the gateway is asked."""
+        nonlocal check_number
+        check_number += 1
+        if fresh:
+            show_car(None)
+        if usb() or working or time.monotonic() < quiet_until or cable.locked() and not fresh:
+            return
+        number, job, known = check_number, job_args('car'), car
+
+        def read():
+            with cable:
+                return car_status(job, known)
+        background(read, lambda status: show_car(status) if number == check_number else None)
+
+    def show_car(status):
+        """status: from car_status, None while it is being read."""
+        nonlocal car, car_logged
+        if status and status == car:
+            return
+        car = status
+        if car and car != car_logged:
+            write('%s  %s' % (time.strftime('%H:%M:%S'), car['why'] if car['found'] else
+                              tr('car') + ' ' + (car['why'] or tr('car_none'))))
+            car_logged = car
+        if car and fields['host'].get() == args.host:    # not one typed in: the NBT sometimes takes another after a restart,
+            args.host = car['host'] if car['found'] else first_host   # and has another behind a wireless adapter than on the cable
+            fields['host'].set(args.host)
+        if not car:
+            text, colour = tr('checking'), GREY
+        elif car['found']:
+            text, colour = tr('car_found'), GREEN
+        else:
+            text, colour = car['why'] or tr('car_none'), RED
+        car_text.configure(text='\u25cf ' + text[0].upper() + text[1:], foreground=colour)
+        show()
+
+    def job_args(action, **extra):
+        values = {key: var.get().strip() if key != 'password' else var.get() for key, var in fields.items()}
+        values.update(cli=action, slot=slots[values['slot']], format=False,
+                      port=int(values['port']) if values['port'].isdecimal() else None)
+        return argparse.Namespace(**{**vars(args), **values, **extra})
+
+    def title_of(action):
+        """The button text an action started from, even when it is really 'x-ask' or 'x-apply'."""
+        base = action
+        for suffix in ('-ask', '-apply'):
+            if base.endswith(suffix):
+                base = base[:-len(suffix)] + '-remove'
+        return buttons[base].cget('text') if base in buttons else action
+
+    def click(action):
+        extra = {}
+        if not usb() and action != 'reboot' and not (fields['password'].get() or args.key):
+            password.focus_set()
+            return say(tr('need_password'), RED)
+        question = 'confirm_' + action.replace('-', '_')
+        if question in T and not messagebox.askyesno(APP_NAME, tr(question)):
+            return
+        if action == 'logs':
+            extra['output'] = filedialog.asksaveasfilename(
+                defaultextension='.zip', initialfile='BimmerConnectLite-logs-%s.zip' % time.strftime('%Y%m%d-%H%M%S'))
+            if not extra['output']:
+                return
+        if action == 'reboot' and not (fields['password'].get() or args.key):
+            extra['password'] = None                  # over the ENET cable, which needs no SSH
+        if action in ('hutool-remove', 'srm-remove'):
+            start(action[:-len('remove')] + 'ask')
+            return
+        start(action, **extra)
+
+    def start(action, **extra):
         nonlocal working
-        method = current_method()
-        if action in ('install', 'uninstall') and method == 'usb':
-            slot = None
-            if action == 'install':
-                slot = {'A': 'a', 'B': 'b'}.get(fields['slot'].get(), 'auto')
-            target = fields['usb_target'].get().strip()
-            if not target:
-                messagebox.showerror(tr('error'), tr('usb_need_target'))
-                return
-            do_format = bool(fields['format'].get())
-            if do_format and not messagebox.askyesno(APP_NAME, tr('confirm_format') % target,
-                                                     icon='warning', default='no'):
-                return
-            working = True
-            apply_method()
-            log('--- ' + time.strftime('%H:%M:%S') + ' ' + tr('busy'))
-
-            def work_usb():
-                try:
-                    manifest = load_manifest()
-                    write_usb_update(target, manifest, slot, action=action, log=log,
-                                     format_first=do_format)
-                except InstallError as exc:
-                    log('%s: %s' % (tr('error'), exc))
-                except Exception as exc:
-                    log('%s: %s: %s' % (tr('error'), type(exc).__name__, exc))
-                finally:
-                    messages.put('\0done')
-
-            threading.Thread(target=work_usb, daemon=True).start()
-            return
-        if method != 'ssh':
-            return
-        if paramiko is None:
-            messagebox.showerror(tr('error'), tr('no_paramiko'))
-            return
-        try:
-            port = int(fields['port'].get().strip() or 0) or None
-        except ValueError:
-            messagebox.showerror(tr('error'), 'Port?')
-            return
-        host, user, password = fields['host'].get().strip(), fields['user'].get().strip(), fields['password'].get()
-        slot = {'A': 'a', 'B': 'b'}.get(fields['slot'].get())
+        job = job_args(action, **extra)
+        stick = next((k for k, d in drives.items() if job.drive == k or drive_root(job.drive) == d['root']), None)
+        if stick:                                     # from the list, or the same one with Browse
+            job.drive = drives[stick]['root']
+            if usb() and action in ('install', 'uninstall') and drives[stick]['fs'] != FAT32:
+                job.format = messagebox.askyesno(APP_NAME, tr('confirm_format') % stick, icon='warning', default='no')
+                if not job.format:
+                    return
+        title = title_of(action)
+        write('\n%s  %s' % (time.strftime('%H:%M:%S'), title), 'head')
+        say('%s: %s' % (title, tr('busy')), TEXT)
         working = True
-        apply_method()
-        log('--- ' + time.strftime('%H:%M:%S') + ' ' + tr('busy'))
+        show()
+        bar.start()
 
         def work():
-            nbt = None
+            lines = ['']
+
+            def line(text):
+                lines.append(text)
+                messages.put(text)
             try:
-                nbt = Nbt(host, *ssh_target(host, port, user), password=password or None, key_file=args.key, log=log)
-                if action == 'logs':
-                    save_logs(nbt, log, extra, args.root)
-                elif action == 'install':
-                    install(nbt, log, args.root, slot=slot)
-                elif action == 'hutool':
-                    hutool_check(nbt, log, args.root)
-                elif action == 'srm':
-                    srm_plugin_check(nbt, log, args.root)
-                elif action in ('hutool_ask', 'srm_ask'):   # the question first, from a run that only reads
-                    prepared = (hutool_prepare if action == 'hutool_ask' else srm_plugin_prepare)(nbt, log, args.root)
-                    if prepared:
-                        messages.put(('\0ask', prepared[1], action[:-4] + '_remove'))
-                elif action in ('hutool_remove', 'srm_remove'):
-                    prepared = (hutool_prepare if action == 'hutool_remove' else srm_plugin_prepare)(nbt, log, args.root)
-                    if not prepared or prepared[1] != extra:
-                        log(tr('hutool_changed'))
-                    else:
-                        srm_apply(nbt, log, args.root, prepared[0],
-                                  tr('hutool_removed' if action == 'hutool_remove' else 'srm_removed'))
-                else:
-                    uninstall(nbt, log, args.root)
+                with cable:
+                    return True, perform(job, line), lines    # the last line says what was done and what comes next
             except InstallError as exc:
-                log('%s: %s' % (tr('error'), exc))
-            except Exception as exc:  # unexpected: show it instead of dying silently
-                log('%s: %s: %s' % (tr('error'), type(exc).__name__, exc))
-            finally:
-                if nbt:
-                    nbt.close()
-                messages.put('\0done')
+                return False, None, [str(exc)]
+            except Exception as exc:                  # unexpected: show it instead of dying silently
+                return False, None, ['%s: %s' % (type(exc).__name__, exc)]
+        background(work, lambda outcome: finished(job, *outcome))
 
-        threading.Thread(target=work, daemon=True).start()
+    def finished(job, done, value, lines):
+        nonlocal working, quiet_until
+        working = False
+        bar.stop()
+        if job.cli in ('hutool-ask', 'srm-ask'):
+            if not done:
+                return say('%s: %s' % (tr('error'), lines[-1]), RED)
+            if value is None:
+                return say(lines[-1], GREEN)
+            return ask(value, 'hutool-apply' if job.cli == 'hutool-ask' else 'srm-apply')
+        if done and job.cli in ('hutool-apply', 'srm-apply') and value is None:
+            say(lines[-1], RED)                        # the state changed since the question was asked: nothing removed
+        elif done:
+            say(lines[-1], GREEN)
+        else:
+            say('%s: %s' % (tr('error'), lines[-1]), RED)
+            write('%s: %s' % (tr('error'), lines[-1]), 'bad')
+        if done and job.cli == 'reboot':
+            quiet_until = time.monotonic() + 30       # it answers for a moment longer, then not until it is up
+        check_car(fresh=True)
+        if done and job.method == 'ssh' and job.cli in ('install', 'uninstall') and \
+                messagebox.askyesno(APP_NAME, tr('ask_reboot')):
+            start('reboot')
 
-    def do_uninstall():
-        if messagebox.askyesno(APP_NAME, tr('confirm_uninstall')):
-            start('uninstall')
-
-    def do_logs():
-        if current_method() != 'ssh':
+    def ask(prepared, apply_action):
+        """prepared: (plan, question) from hutool-ask / srm-ask, or None when there was nothing to remove."""
+        if not prepared:
             return
-        target = filedialog.asksaveasfilename(defaultextension='.zip',
-                                              initialfile='BimmerConnectLite-logs-%s.zip' % time.strftime('%Y%m%d-%H%M%S'))
-        if target:
-            start('logs', target)
+        if messagebox.askyesno(APP_NAME, prepared[1], icon='warning', default='no'):
+            start(apply_action, question=prepared[1])
+        else:
+            write(tr('hutool_cancelled'))
+            say(tr('hutool_cancelled'), GREEN)
 
-    def do_reboot():
-        nonlocal working
-        if current_method() != 'ssh':
-            return
-        if not messagebox.askyesno(APP_NAME, tr('confirm_reboot')):
-            return
-        try:
-            port = int(fields['port'].get().strip() or 0) or None
-        except ValueError:
-            messagebox.showerror(tr('error'), 'Port?')
-            return
-        host, user, password = fields['host'].get().strip(), fields['user'].get().strip(), fields['password'].get()
-        use_ssh = paramiko is not None and bool(password or args.key)
-        working = True
-        apply_method()
-        log('--- ' + time.strftime('%H:%M:%S') + ' ' + tr('busy'))
+    ways = ttk.Frame(body)
+    for way in ('usb', 'ssh'):
+        ttk.Radiobutton(ways, text=tr('method_' + way), variable=fields['method'], value=way,
+                        command=chosen).pack(side='left', padx=(0, '16p'))
+    row(lambda: True, ways)
+    drive_box = field('drive', usb, ttk.Button(body, text=tr('browse'), command=lambda: fields['drive'].set(
+        filedialog.askdirectory() or fields['drive'].get())))
+    car_text = ttk.Label(body, wraplength='290p')
+    row(lambda: not usb(), ttk.Label(body, text=tr('car')), car_text)
+    password = field('password', lambda: not usb())
+    more = tk.BooleanVar()
+    row(lambda: True, ttk.Checkbutton(body, text=tr('more'), variable=more, command=show))
+    field('slot', more.get)
+    for key in ('host', 'port', 'user'):
+        field(key, lambda: more.get() and not usb())
+    buttons['install'] = ttk.Button(body, style='Main.TButton', default='active', command=lambda: click('install'))
+    row(lambda: True, buttons['install'])
+    row(lambda: True, side_by_side('uninstall', 'logs', 'reboot'))
+    row(lambda: not usb(), side_by_side('hutool-check', 'hutool-remove', 'srm-check', 'srm-remove'))
+    result, bar = ttk.Label(body, wraplength='400p'), ttk.Progressbar(body, mode='indeterminate')
+    row(lambda: True, result)
+    row(lambda: True, ttk.Checkbutton(body, text=tr('details'), variable=details, command=show), bar)
+    rows.append((lambda: working, [bar]))
+    output = scrolledtext.ScrolledText(body, state='disabled', wrap='word', font=('Consolas', 9), height=14, width=1,
+                                       relief='flat', bg='#f6f6f4', fg=GREY)
+    output.tag_configure('head', foreground=TEXT, font=('Consolas', 9, 'bold'))
+    output.tag_configure('bad', foreground=RED)
+    row(details.get, output)
 
-        def work():
-            nbt = None
-            try:
-                if use_ssh:
-                    nbt = Nbt(host, *ssh_target(host, port, user), password=password or None, key_file=args.key, log=log)
-                reboot(nbt, log, host=host)
-            except InstallError as exc:
-                log('%s: %s' % (tr('error'), exc))
-            except Exception as exc:
-                log('%s: %s: %s' % (tr('error'), type(exc).__name__, exc))
-            finally:
-                if nbt:
-                    nbt.close()
-                messages.put('\0done')
-
-        threading.Thread(target=work, daemon=True).start()
-
-    btn_install = ttk.Button(buttons, text=tr('install'), command=lambda: start('install'))
-    btn_uninstall = ttk.Button(buttons, text=tr('uninstall'), command=do_uninstall)
-    btn_logs = ttk.Button(buttons, text=tr('logs'), command=do_logs)
-    btn_reboot = ttk.Button(buttons, text=tr('reboot'), command=do_reboot)
-    btn_hutool = ttk.Button(buttons, text=tr('hutool'), command=lambda: start('hutool'))
-    btn_hutool_remove = ttk.Button(buttons, text=tr('hutool_remove'), command=lambda: start('hutool_ask'))
-    btn_srm = ttk.Button(buttons, text=tr('srm_check'), command=lambda: start('srm'))
-    btn_srm_remove = ttk.Button(buttons, text=tr('srm_remove'), command=lambda: start('srm_ask'))
-    for column, button in enumerate((btn_install, btn_uninstall, btn_logs, btn_reboot)):
-        button.grid(row=0, column=column, padx=(0, 8), sticky='ew')
-    # second row: what other tools left on the head unit (SSH only)
-    for column, button in enumerate((btn_hutool, btn_hutool_remove, btn_srm, btn_srm_remove)):
-        button.grid(row=1, column=column, padx=(0, 8), pady=(6, 0), sticky='ew')
-    def on_method():
-        apply_method()
-        if current_method() == 'usb':
-            refresh_usb_drives()
-
-    method_combo.bind('<<ComboboxSelected>>', lambda event: on_method())
-    apply_method()
-    refresh_usb_drives()
+    chosen()
     try:
-        manifest = json.loads((payload_dir() / 'manifest.json').read_text(encoding='utf-8'))
-        log('Package: %s (%d files)' % (manifest.get('version', '?'), len(manifest['files'])))
+        window.title('%s  %s' % (window.title(), json.loads(
+            (payload_dir() / 'manifest.json').read_text(encoding='utf-8')).get('version', '?')))
     except Exception as exc:
-        log('%s: payload: %s' % (tr('error'), exc))
+        say('%s: %s' % (tr('error'), exc), RED)
     if paramiko is None:
-        log(tr('no_paramiko'))
+        write(tr('no_paramiko'))
+    look()
     pump()
-    root.mainloop()
+    window.mainloop()
+
 
 def main():
     parser = argparse.ArgumentParser(description=APP_NAME)
@@ -2086,8 +2014,8 @@ def main():
     parser.add_argument('--force', action='store_true', help='install: write every file, also the unchanged ones')
     parser.add_argument('--dry-run', action='store_true',
                         help='send only the commands that read; print the ones that would change something')
-    parser.add_argument('--method', choices=['ssh', 'usb'], default='ssh',
-                        help='install method: ssh (head unit, default) or usb (write a SWIP update to --drive)')
+    parser.add_argument('--method', choices=['ssh', 'usb'],
+                        help='ssh (head unit, default with --cli) or usb (write a SWIP update to --drive; reboot without SSH)')
     parser.add_argument('--slot', type=str.lower, choices=['a', 'b', 'auto'],
                         help='install: slot A, B or auto (the one not in use/default)')
     parser.add_argument('--drive',
@@ -2098,13 +2026,20 @@ def main():
     parser.add_argument('--key', help=argparse.SUPPRESS)
     parser.add_argument('--root', default='', help=argparse.SUPPRESS)
     args = parser.parse_args()
-    if args.cli:
-        try:
-            run_cli(args)
-        except InstallError as exc:
-            sys.exit('%s: %s' % (tr('error'), exc))
-    else:
+    args.password = None
+    if not args.cli:
+        args.method = args.method or 'usb'
         run_gui(args)
+        return
+    if args.cli == 'logs' or not args.method:
+        args.method = 'ssh'
+    try:
+        if args.method == 'ssh' and paramiko and not args.key and not (args.cli == 'reboot' and args.dry_run):
+            args.port, args.user = ssh_target(args.host, args.port, args.user)
+            args.password = getpass.getpass('%s %s@%s: ' % (tr('password'), args.user, args.host))
+        perform(args, print)
+    except InstallError as exc:
+        sys.exit('%s: %s' % (tr('error'), exc))
 
 
 if __name__ == '__main__':

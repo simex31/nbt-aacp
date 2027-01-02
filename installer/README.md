@@ -19,22 +19,27 @@ Unlocking SSH changes the head unit's configuration. Like everything here, you d
 
 ## Use
 
-1. Connect the laptop to the car with the ENET cable, ignition on. The NBT usually answers at `169.254.199.99`.
-2. Start the installer:
+1. Start the installer:
    - Windows: unpack the ZIP and run `BimmerConnectLite-Installer.exe` in its folder (keep its files beside it)
    - macOS: `BimmerConnectLite-Installer.app`; the first time open it with right-click → Open (the app is not signed).
-3. Choose **Method** **SSH (head unit)** or **USB stick**.
-   - SSH: enter the IP address and password (port and user may stay empty: the installer takes the first of ports 22,
-     31 and 8000 that answers, and `admin` on a found port 8000, otherwise `root`), optionally choose a slot, click **Install / Update**.
-   - USB: choose the slot (the one not in use by default, or A/B), select the USB drive or folder (or browse to it), optionally tick
-     **Format the drive as FAT32 first**, click **Write USB update** (writes `UPD12345.BIN`), then plug the stick into the car and
-     start **Settings > Software update** in iDrive. **Uninstall** in USB mode writes an uninstall-only `UPD12345.BIN` to the same target.
+2. Choose **USB stick** or **Network cable (SSH)**. **Advanced** shows the slot (the one not in use by default, or A/B) and, for
+   SSH, the host address, the port and the user, if you ever need them.
+   - USB: plug the stick in, it's found by itself (or browse to a folder), and click **Write USB update** (writes `UPD12345.BIN`).
+     A stick that isn't FAT32 is formatted, after a question that names it. Then plug the stick into the car and
+     start **Settings > Software update** in iDrive. The error it reports is expected: the file isn't signed by BMW, and iDrive only
+     checks that after unpacking it. **Uninstall** in USB mode writes an uninstall-only `UPD12345.BIN` to the same target.
+   - SSH: connect the laptop to the car with the ENET cable, ignition on. **Car** shows by itself whether the car is there (the NBT
+     usually answers at `169.254.199.99`, found by itself). Enter the root **Password** and click **Install / Update**; the port
+     (22, 31 or 8000) and the user are found by themselves.
    - In iDrive, **Settings > System > Uninstall** asks for confirmation and queues the same uninstall request before
      rebooting the head unit (removed on the next start).
    The head unit needs `REMOTE_HMI` and `TERMINAL_UI` coded: BimmerConnect Lite has no SRM install that works around
    them (valinet's nbt-aacp has one).
-4. Restart iDrive — click **Reboot head unit** or hold the power button for about 30 s.
-5. Plug in the phone: it comes up by itself at the first connection after the car starts; later hold BACK.
+3. Restart the head unit: click **Reboot head unit** (ENET cable and ignition on, no SSH needed; after an SSH install the
+   installer asks by itself) or hold the power button for about 30 s.
+4. Plug in the phone: it comes up by itself at the first connection after the car starts; later hold BACK.
+
+The line under the buttons says what was done and what comes next; **Show log** has every step.
 
 **Update:** run the installer of the new release the same way; settings are kept. The installer stages the update
 and the boot service applies it before the plugin loads on the next start. **Uninstall** (SSH or USB) queues the same
@@ -114,11 +119,14 @@ python3 bimmerconnectlite_installer.py
 python3 bimmerconnectlite_installer.py --cli install [--slot a|b]
 python3 bimmerconnectlite_installer.py --cli install --method usb --drive E:\ --slot a [--format]
 python3 bimmerconnectlite_installer.py --cli uninstall --method usb --drive E: [--format]
+python3 bimmerconnectlite_installer.py --cli reboot --method usb
 ```
 
 The first line installs paramiko (version 4 no longer supports the NBT's old `ssh-rsa`), the second opens the window,
 the third installs from the terminal (`--slot a` / `--slot b` the slot);
-`--cli reboot` reboots the head unit (over SSH via `nbt_reset`, clearing the running slot's `unproven` mark; if no password is given or `nbt_reset` is not installed yet, it falls back to a direct HSFZ UDS 11 01 reset over ENET). The `payload/` folder must be next to the script.
+`--cli reboot` reboots the head unit (over SSH via `nbt_reset`, clearing the running slot's `unproven` mark; with `--method usb`,
+without a password, or when `nbt_reset` is not installed yet, by a direct HSFZ UDS 11 01 reset over ENET). The `payload/` folder
+must be next to the script.
 
 ## For developers
 

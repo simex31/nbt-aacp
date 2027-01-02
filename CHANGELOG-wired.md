@@ -896,3 +896,26 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
 - Installer: "Save diagnostic logs" takes native_service's switch.log (valinet e9e3727c).
 - Installer for Windows: a folder with the .exe and its files, in a ZIP, instead of one .exe, which virus scanners may
   take for malware (valinet f623ed30, e49ccb40).
+- Installer redesign, ported from valinet's (3a3370f7, 544576fc's look superseded by 4d67a4be, 610a9c4a, 25e97286,
+  ad843045, 8cf6a181, 100907c3): USB stick comes first, found when plugged in, formatted only after a question when it
+  isn't FAT32 (a stick without a file system shows no "0 GB" any more, and Browse also asks before formatting). The
+  Method dropdown is gone: **USB stick** / **Network cable (SSH)** buttons switch the window, and a single **Advanced**
+  checkbox shows the slot, and for SSH the host address, the port and the user. The window shows whether the car
+  answers on the ENET cable, by itself; after an SSH install or uninstall it offers the restart. A status line says
+  what was done and what comes next, with every step under a **Show log** checkbox instead of an always-open box. `perform()`
+  now carries out the action for the window and the command line alike (`--cli reboot --method usb` also works from the
+  terminal). **Not ported:** valinet's SSH open/close over ENET (3ebfc81b, 610a9c4a's ssh module) — a separate feature,
+  left for later; without it, the window shows only whether the car is reachable (by its gateway, or by an SSH port
+  answering when the gateway itself stays silent), not whether SSH is open or closed, and the password is still typed
+  in by hand. HU Tool's unlock and SRM plugin check/remove (Lite-specific, not upstream) keep their own buttons, shown
+  for the network way, with the same two-step "ask, then remove after a yes" flow as before. Host test
+  `test_installer_ssh_user.py` and the hutool/SRM tests still pass; the window was smoke-tested on this PC (no real
+  car or USB stick), not in a car. Not tried: the gateway-silent SSH fallback and the reboot-after-install prompt
+  against a real head unit.
+- Installer redesign: a second-opinion review of that port found and fixed a few more things: the "Car" status polling
+  could, in a narrow window, show a stale SSH-reachable result after switching to USB mode or changing the NBT's IP
+  address by hand; choosing `--method usb` with an SSH-only action (`hutool-check`, `srm-check`, ...) now fails with a
+  clear "enter the password first" message instead of a confusing SSH-login error; the "Please wait" status no longer
+  gets stuck after HU Tool/SRM's ask-then-remove flow finds nothing to remove, after the user says no to the removal
+  question, or if the head unit's state changes between the question and the removal. Two new host tests cover the
+  `--method usb` rejection and the IP-address case. Not a functional change to any install/uninstall/reboot path.
