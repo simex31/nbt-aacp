@@ -421,6 +421,23 @@ int main() {
         check(only, "a level, the reserve, a cut, a fade, the duck, the limiter's rest, a prompt: mixed");
     }
 
+    // 9b. "Music in navigation": at 100 % the prompt is added to the music (not copied past), at 0 % only the prompt is left
+    {
+        static int16_t o[2 * 64];
+        bool ok = true;
+        for (int pct = 0; pct <= 100; pct += 100) {
+            fresh();
+            for (int i = 0; i < 64; ++i) { g_s[S_MEDIA].put(2000 + i, -i); g_s[S_GUIDE].put(1000, 1000); }
+            g_s[S_MEDIA].waiting = g_s[S_GUIDE].waiting = false;
+            g_mFade = 1.0; g_duckPercent = pct; g_duck = pct ? 1.0 : kDuckStep;   // 0 %: the ramp's last step
+            mixMain(o, 64);
+            for (int i = 0; i < 64; ++i)
+                ok = ok && o[2 * i] == 1000 + (pct ? 2000 + i : 0) && o[2 * i + 1] == 1000 - (pct ? i : 0);
+        }
+        g_duckPercent = 25;
+        check(ok, "music in navigation: 100 % music and prompt, 0 % only the prompt");
+    }
+
     // 10. the queue runs dry right after a copy: the sound dies away from the last sample copied
     {
         static int16_t o[2 * 1024];

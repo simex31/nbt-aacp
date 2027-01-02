@@ -186,6 +186,7 @@ for command in ['reboot', 'dd if=/dev/zero of=/dev/hd0', "rm -rf '%s/x';reboot;'
                 "(cd '%s');rm -rf /opt" % m.RT_DIR, 'true&&(rm -rf /opt)', 'echo x >| /etc/passwd',
                 'echo x &> /etc/passwd', 'echo x >&/etc/passwd', 'cat "$(rm -rf /opt)"', 'test -e "`reboot`"',
                 "rm -rf '%s/x' '&&' cat /opt" % S, 'slay natp native_service', 'slay -f -Q -s TERM natp native_service',
+                'aps modify -b 50 interaction', 'aps create -b 10 x', 'aps', 'aps show -v; aps modify -b 50 interaction',
                 "cd '%s' || rm -f 'x'" % m.RT_DIR, "(cd '%s') && rm -f 'x'" % m.RT_DIR, "cd '%s'; rm -f 'x'" % m.RT_DIR]:
     problem = m.refused(command)
     check(problem is not None, 'refused %-60s %s' % (command, problem))
@@ -193,7 +194,8 @@ for command in ["rm -rf '%s/old'" % S, "rm -f '%s/unproven'" % m.SLOT_LINK, "rm 
                 'slay -f -Q -s TERM native_service', "cd '%s' && rm -f 'boot.sh' 'VERSION'" % m.RT_DIR,
                 "test -f '%s/vid.dpi' || echo 100 > '%s/vid.dpi'" % (m.RT_DIR, m.RT_DIR),
                 "cksum '%s/boot.sh' 2>/dev/null" % S, "cd '%s' && rm -f 'a' && rm -f 'b'" % m.RT_DIR,
-                'uname -a; pidin 2>&1 | grep -e native_service', "cat '%s/logs/a$(b)`c`'" % m.RT_DIR,
+                'uname -a; pidin 2>&1 | grep -e native_service', 'pidin ttimes; aps show -v',
+                "cat '%s/logs/a$(b)`c`'" % m.RT_DIR,
                 "rm -f '%s'" % m.SRM_CFG, "rm -f '%s'" % m.HUTOOL_LIB, "cat > '%s.tmp'" % m.SRM_CFG,
                 "rm -f '/var/opt/sys/libbimmerconnectlite_guard.so'", "rm -f '/var/opt/sys/libnbt_aa_hook.so'",
                 "rm -r '%s'" % m.UPDATE_DIR, "mkdir -p '%s/slot'" % m.UPDATE_DIR,

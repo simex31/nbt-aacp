@@ -135,7 +135,7 @@ SIZE_MIN = 1024 * 1024
 # among the words before them; '>|' and '&>' write to a file), a slay naming any program not ours (only the last name
 # was looked at); a cd counts only for what follows it with && (cd x || rm y, (cd x); rm y run rm elsewhere).
 CHANGES = {'rm', 'rmdir', 'mv', 'cp', 'touch', 'mkdir', 'chmod', 'ln'}
-READS = {'uname', 'test', 'ls', 'cksum', 'cat', 'pidin', 'grep', 'sed', 'true', 'sloginfo', 'tail'}
+READS = {'uname', 'test', 'ls', 'cksum', 'cat', 'pidin', 'grep', 'sed', 'true', 'sloginfo', 'tail', 'aps'}
 OTHERS = {'cd', 'echo', 'slay'}                 # the only other programs the installer runs (checked below)
 OUR_PROGRAMS = {'native_service', 'nbt_cluster', 'nbt_remote'}   # nbt_remote: an older package's web server
 SEPARATORS = {'&&', '||', ';', '(', ')', '|', '&'}
@@ -238,6 +238,8 @@ def refused(command, root=''):
         verb, args = posixpath.basename(words[0]), [w for w in words[1:] if not w.startswith('-')]
         if verb not in CHANGES | READS | OTHERS:
             return 'a program the installer does not run: %s' % verb
+        if verb == 'aps' and words[1:] != ['show', '-v']:
+            return 'aps is only for showing: %s' % ' '.join(words)
         if verb == 'cd':
             problem = outside(args[0]) if args else 'cd without a folder'
             if problem:
@@ -1443,7 +1445,8 @@ def save_logs(nbt, log, target_zip, root=''):
             if staged_ver and 'version %s ' % staged_ver not in texts.get('/fs/ram3/bcl-boot.log', ''):
                 pending = staged_ver
         _, data, _ = nbt.run('uname -a; ls -l %s %s/slot-a %s/slot-b %s /var/dump /var/dump/save; pidin 2>&1 | '
-                             'grep -e native_service -e nbt_; pidin ttimes'   # CPU time per thread (valinet 95d6b0d)
+                             'grep -e native_service -e nbt_; pidin ttimes; '   # CPU time per thread (valinet 95d6b0d)
+                             'aps show -v'                                # and of BMW's CPU budgets (valinet aee325c9)
                              % (root + RT_DIR, root + RT_DIR, root + RT_DIR, root + PLUGIN_DIR),
                              check=False)
         if pending:

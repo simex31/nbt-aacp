@@ -919,3 +919,24 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   gets stuck after HU Tool/SRM's ask-then-remove flow finds nothing to remove, after the user says no to the removal
   question, or if the head unit's state changes between the question and the removal. Two new host tests cover the
   `--method usb` rejection and the IP-address case. Not a functional change to any install/uninstall/reboot path.
+- A batch of small fixes from the gap left since the fork, all picked from valinet's current main: the first picture
+  can be closed too without a crash (e845fcd2); with Resume playback off, CarPlay takes the phone's sound by itself
+  again on F3 instead of waiting for a fade-in (91992512); a NAV or PHONE screen with the ignition off gets its
+  picture back instead of staying blank, `KeyWatch`/`Checker`'s leave-key check factored into `leaveKey()` and
+  `stillInFront()` (b0e9e7a5); a call ending now hands AAW back only to what was already playing before the call,
+  not to whatever source table entry is free, `nbt_knob.cpp`'s `onSource()` (ba7d80a2, its wireless/Bluetooth part out
+  of scope here); two boundary tests for the navigation-prompt duck at 0% and 100%, AA and CarPlay sides (5e6aa287);
+  `aps show -v` (BMW's own CPU budgets) added next to `pidin ttimes` in the saved diagnostic logs' overview.txt
+  (aee325c9). Evaluated and **not ported**, with reasons: two Bluetooth log-persistence commits (308acd47, 94fa753f)
+  touch `nbt_btlink`/`aa_bt.c`, which don't exist in this wired-only branch; the CarPlay Annex B in-place-convert
+  optimization (4ac256cd) is already done here, independently, as 083ef1b1 and cd740c12; the cluster colour-HUD
+  sign/alert badge fix (6fff4b96) is speed-sign-reader code, already removed whole by 6bbc7c53; an OPTION-page revert
+  (9d1e2d4d) is superseded by the later upstream rewrite already ported as 6f554903; a "play queue in the cluster"
+  commit (3e3d2b7f) duplicates a feature already ported as 9c821e24/7b2288cd; switching the installer off PyInstaller
+  (128e240f) was itself reverted by valinet a day later (e49ccb40); the remote web login fix (f5c25ef0) has no remote
+  feature here to fix; and the BMW media-table diagnostic added to the saved logs (d1a7fe1a) is left out, same as
+  d656bf7a's media.txt redaction earlier on this branch — this branch's zip still has no media.txt. Host tests:
+  `test_list_source_host.cpp` adapted for the call-end fix, `test_aa_audio_host.cpp` and `test_audio_rate_host.c` gain
+  the duck boundary checks, `installer/test_installer_guard.py` gains `aps`'s guard cases; all pass, along with the
+  rest of the installer and `src/` host test suite, and `scripts/build_all.py`'s QNX build shows no new warnings.
+  Nothing here is tried against a real head unit.
