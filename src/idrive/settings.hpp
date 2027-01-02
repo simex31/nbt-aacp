@@ -65,16 +65,15 @@ static inline void slotVersion(char slot,char* out,size_t size) {
     out[n>0?n:0]=0;
     for(char* c=out;*c;++c)if(*c=='\n'||*c=='\r'){*c=0;break;}
 }
-enum Flag { kFlagSplit,kFlagBackOff,kFlagPanelAuto,kFlagLarge,kFlagSw,kFlag30,
-            kFlagRestoreSource,kFlagAltOverlay,kFlagBtOn,kFlagTelCp,kFlagNavPhone,
+enum Flag { kFlagSplit,kFlagBackOff,kFlagSw,kFlag30,
+            kFlagRestoreSource,kFlagBtOn,kFlagTelCp,kFlagNavPhone,
             kFlagResumeOff,kFlagVoiceOff,kFlagMediaPhone,kFlagSessionLogs,kFlagResumeBack,kFlagPromptsMute,
-            kFlagNavOff,kFlagMini,kFlagCarGps,kFlagPushHome,kFlagPanelPage2,kFlagTouchpad,kFlagLogsOff,kFlagMenuHome,kFlags };
-const char* const kFlagFile[kFlags]={"split800","hold-back-off","panel-at-start","decoder.panelsize",
-                                     "decoder.sw","decoder.30fps","restore-source-off",
-                                     "decoder.altoverlay","maintain-bt-on","tel-to-carplay",
+            kFlagNavOff,kFlagMini,kFlagCarGps,kFlagPushHome,kFlagTouchpad,kFlagLogsOff,kFlagMenuHome,kFlags };
+const char* const kFlagFile[kFlags]={"split800","hold-back-off","decoder.sw","decoder.30fps","restore-source-off",
+                                     "maintain-bt-on","tel-to-carplay",
                                      "nav-to-phone","resume-off","voice-off","media-to-phone",
                                      "session-logs","resume-back","prompts-mute","cluster-nav-off","mini-screen",
-                                     "car-gps-on","push-long-home","decoder.panelpage2","touchpad","logs-off","menu-home"};
+                                     "car-gps-on","push-long-home","touchpad","logs-off","menu-home"};
 // the files "Reset values" removes besides kFlagFile: settings of older versions that nothing reads any more. Since
 // 2026-12-21 (owner: devices are chosen one by one, the cluster's options are automatic) also gate-on ("Connect
 // automatically"), wifi.off, wifi-onboard.on, bmw-to-fav8 (now bmw-app), hud-lanes, hud.on, hud-modern-3d,
@@ -83,30 +82,27 @@ const char* const kFlagFile[kFlags]={"split800","hold-back-off","panel-at-start"
 // settings removed on this branch: decoder.showfps, decoder.debuginteraction, decoder.speedlimit, carplay.500ma,
 // web-server and ssh-server; carplay.rounded (CarPlay always has square corners: owner 2026-12-25); since 2026-12-27
 // speedlock-exempt (speedLockHook does it without being asked); since 2026-12-29 decoder.novolume and decoder.volpill
-// (one volume popup, no choice); since 2027-01-01 favourites-first (used by nobody).
+// (one volume popup, no choice); since 2027-01-01 favourites-first (used by nobody); since 2027-01-02 panel-at-start,
+// decoder.panelsize, decoder.altoverlay and decoder.panelpage2 (the trip / vehicle box is gone).
 const char* const kOldFlags[]={"anamorph","center800","classic","decoder.hw","start-at-boot.off","nav-off","maintain-bt-off",
                                "call-to-carplay","carplay.480","audio-resample","wifi-onboard.off",
                                "gate-on","wifi.off","wifi-onboard.on","bmw-to-fav8","hud-lanes","hud.on","hud-modern-3d",
                                "hud-top-mode","nav-street-name","decoder.screennav","wifi-aa","resume-back-off",
                                "decoder.showfps","decoder.debuginteraction","decoder.speedlimit","carplay.500ma",
                                "web-server","ssh-server","carplay.rounded","speedlock-exempt",
-                               "decoder.novolume","decoder.volpill","favourites-first"};
+                               "decoder.novolume","decoder.volpill","favourites-first",
+                               "panel-at-start","decoder.panelsize","decoder.altoverlay","decoder.panelpage2"};
 static inline void pkgPath(const char* name,char* out,size_t size) { snprintf(out,size,"%s%s%s",g_top,kPkgDir,name); }
-// a flag is its file; one says it in the file: decoder.panelsize "full" (the large overlay)
+// a flag is its file
 static inline bool flagSet(Flag f) {
     char path[128];pkgPath(kFlagFile[f],path,sizeof(path));
-    if(f!=kFlagLarge)return access(path,F_OK)==0;
-    char b[16]={0};const int fd=open(path,O_RDONLY);
-    if(fd<0)return false;
-    const int n=read(fd,b,sizeof(b)-1);close(fd);
-    return n>=4&&!strncmp(b,"full",4);
+    return access(path,F_OK)==0;
 }
 static inline void flagWrite(Flag f,bool on) {
     char path[128];pkgPath(kFlagFile[f],path,sizeof(path));
     if(!on){unlink(path);return;}
     const int fd=open(path,O_WRONLY|O_CREAT|O_TRUNC,0644);
     if(fd<0)return;
-    if(f==kFlagLarge&&write(fd,"full\n",5)!=5){}
     close(fd);
     if(f==kFlagSplit){char a[128];pkgPath("anamorph",a,sizeof(a));unlink(a);}
 }
@@ -118,7 +114,7 @@ const Box kBoxes[]={{721,796,kFlagSw,true},{722,797,kFlag30,true},
                     {1092,1093,kFlagSessionLogs,true},{1108,1109,kFlagResumeBack,true},
                     {1115,1116,kFlagPromptsMute,true},{1131,1132,kFlagNavOff,false},
                     {3001,3002,kFlagCarGps,true},
-                    {4407,4408,kFlagAltOverlay,true},{3801,3802,kFlagLogsOff,true}};
+                    {3801,3802,kFlagLogsOff,true}};
 const int kBoxCount=sizeof(kBoxes)/sizeof(kBoxes[0]);
 // "Controller and steering wheel buttons" (page 50): a list, each row a tick of its own (as a checkbox's), its name and what it
 // does; the plugin's keysEvent takes the first three by their place
@@ -175,12 +171,6 @@ const char* const kLayoutAbout[]={"1280x480, session's image covers entire displ
 const char* const kBtValues[]={"auto","always"};                   // boot.sh (maintain-bt-on)
 const char* const kBtShown[]={"Automatic","Always"};
 const char* const kBtAbout[]={"Maintains connection only for Android Auto","Maintains connection for CarPlay and Android Auto"};
-const char* const kOverlayValues[]={"trip","vehicle","all","none"}; // nbt_decoder's box, as nbt_knob's overlaySet()
-const char* const kOverlayShown[]={"Trip","Vehicle","All","None"};
-const char* const kOverlayTitles[]={"Trip computer","Vehicle information","All of the above","None"};
-const char* const kOverlayAbout[]={"Shows start time, duration, distance, average consumption and average speed",
-                                   "Shows range, fuel level, consumption, temperatures and battery voltage",
-                                   "Shows all data above in a larger box","Do not overlay any information over the stream"};
 const char* const kBmwValues[]={"back","menu","fav8","none"};      // nbt_knob: the car's icon in CarPlay / Android Auto
 const char* const kBmwShown[]={"Send BACK","Send MENU","Shortcut 8","Do nothing"};
 const char* const kBmwTitles[]={"Send BACK","Send MENU","Trigger shortcut 8","Do nothing"};
@@ -193,7 +183,6 @@ const Choice kChoices[]={{"open-on-connect","Bring session to front",3,1,4000,46
                          {"audio-source","Playback method",2,0,4060,57,false,kAudioSourceValues,kAudioSourceShown,kAudioSourceShown,kAudioSourceAbout},
                          {"mini-screen","Layout",3,0,4100,69,false,kLayoutValues,kLayoutShown,kLayoutShown,kLayoutAbout},
                          {"maintain-bt-on","Keep phone connected",2,0,4120,72,false,kBtValues,kBtShown,kBtShown,kBtAbout},
-                         {"panel-at-start","Overlay",4,3,4140,74,false,kOverlayValues,kOverlayShown,kOverlayTitles,kOverlayAbout},
                          {"bmw-app","BMW app should",4,0,4160,76,false,kBmwValues,kBmwShown,kBmwTitles,kBmwAbout}};
 const int kChoiceCount=sizeof(kChoices)/sizeof(kChoices[0]);
 static inline unsigned choiceList(const Choice& c) { return c.base+7; }
@@ -210,11 +199,7 @@ static inline unsigned choiceListAction(const Choice& c) { return c.base+9; }
 //     layout_session).
 //   "Keep telephone connected over Bluetooth" (kBtChoice): Always is maintain-bt-on, Automatic none (the CarPlay-only
 //     call mode; an Android Auto session keeps the telephone anyway); boot.sh at the next boot.
-//   "Overlay" (kOverlayChoice): nbt_decoder's trip / vehicle box, with the files nbt_knob's overlaySet() keeps for the
-//     cluster's overlay menu: None = no panel-at-start; All = decoder.panelsize "full"; Vehicle = decoder.panelpage2
-//     (the small box on its second page); Trip = neither. The session that runs follows at once
-//     (/fs/ram3/bcl-panel-off, bcl-panel-page2).
-const int kAudioSourceChoice=3, kLayoutChoice=4, kBtChoice=5, kOverlayChoice=6;   // indexes in kChoices
+const int kAudioSourceChoice=3, kLayoutChoice=4, kBtChoice=5;   // indexes in kChoices
 // "Audio gain" (Sound, user 2026-12-08): a gauge (component 930).
 // Its raGaugeModel 933 holds the level in dB (-24 .. +24, increment 3, as the XML says); its changeAction 1111 fires
 // on every rotary step so the plugin writes kGainLive in RAM (polled every 50 ms by cp_audio / aa_media_out) and
@@ -269,7 +254,6 @@ static inline int choiceGet(const Choice& c) {
     char path[128];pkgPath(c.file,path,sizeof(path));
     if(&c==&kChoices[kLayoutChoice])return flagSet(kFlagMini)?2:flagSet(kFlagSplit)?1:0;
     if(&c==&kChoices[kBtChoice])return flagSet(kFlagBtOn)?1:0;
-    if(&c==&kChoices[kOverlayChoice])return !flagSet(kFlagPanelAuto)?3:flagSet(kFlagLarge)?2:flagSet(kFlagPanelPage2)?1:0;
     char b[16]={0};const int fd=open(path,O_RDONLY);
     if(fd<0)return c.def;
     if(read(fd,b,sizeof(b)-1)<0)b[0]=0;
@@ -285,18 +269,6 @@ static inline void choiceSet(const Choice& c,int i) {
         return;
     }
     if(&c==&kChoices[kBtChoice]){flagWrite(kFlagBtOn,i==1);return;}
-    if(&c==&kChoices[kOverlayChoice]){
-        if(i==3){ramFile("/fs/ram3/bcl-panel-off",true);flagWrite(kFlagPanelAuto,false);return;}
-        if(i==2)flagWrite(kFlagLarge,true);
-        else{
-            flagWrite(kFlagLarge,false);
-            ramFile("/fs/ram3/bcl-panel-page2",i==1);
-            flagWrite(kFlagPanelPage2,i==1);
-        }
-        flagWrite(kFlagPanelAuto,true);
-        ramFile("/fs/ram3/bcl-panel-off",false);
-        return;
-    }
     if(i==c.def){unlink(path);return;}
     const int fd=open(path,O_WRONLY|O_CREAT|O_TRUNC,0644);
     if(fd<0)return;

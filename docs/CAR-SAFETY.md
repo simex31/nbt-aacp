@@ -25,7 +25,7 @@ All of them name fixed files or folders in our places, except the four that work
 | restart.sh | the picture mode files in the package folder (after `cd` into it, the script stops if that fails); **snapshots beyond the newest 5 (from the glob `snapshots/restart-*.txt`)**; `service.lock` |
 | native_service | its runtime files and FIFOs (relative names, its folder is `/fs/ram3/bcl-native`), `/fs/ram3/bcl-*` state files; **logs over their limit (`log_limit`: once half of `/fs/ram3` is used, 6 MB in its folder and 2 MB each for `/fs/ram3/nbt-*.log` and `/fs/ram3/bcl-*.log`; 10 MB in the persistent `logs`): the biggest is shortened; only files with `.log` in the name** |
 | plugin (in HmiMain3D) | settings files (fixed names) on a tick or "Reset values"; the slot file and a slot's mark; `/fs/ram3/bcl-*` request and state files |
-| nbt_knob, nbt_decoder, nbt_carplay, oneplus_native, nbt_reset | `/fs/ram3/bcl-*` and `/fs/ram3/nbt-*` files by name; nbt_knob also `panel-at-start`, `decoder.panelsize`, `decoder.panelpage2`, `decoder.altoverlay` in the package folder (the cluster's overlay menu); oneplus_native also `aa-chacha20-phones` there through `.tmp` + rename (16 lines at most, only when what it knows about a phone changes); nbt_reset the running slot's mark |
+| nbt_knob, nbt_decoder, nbt_carplay, oneplus_native, nbt_reset | `/fs/ram3/bcl-*` and `/fs/ram3/nbt-*` files by name; oneplus_native also `aa-chacha20-phones` there through `.tmp` + rename (16 lines at most, only when what it knows about a phone changes); nbt_reset the running slot's mark |
 | accessory_window `--selftest` | its own fixture folder in `/tmp` (only that test mode) |
 
 The installer itself refuses, before sending, any command that changes files outside our places, has `.` or `..`

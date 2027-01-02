@@ -21,13 +21,7 @@ Used whenever `nbt_decoder` is installed, at 60 fps; no file is needed. Optional
 | `decoder.stale` | Milliseconds without a new picture before the window is hidden (default 5000, `0` = never) |
 | `decoder.800` | Full screen: the old 800x480 picture stretched to 1280x480. Default (without it): sharp, the phone draws 1280x720 with its interface in the top 480 rows, shown 1:1 (`--rows 480`); 2.4x the pixels to decode on the CPU |
 | `decoder.sw` | Software decoding (FFmpeg on the CPU) instead of the car's own H.264 decoder (`--hw`, see below; the default since 2026-11-27). "Use software decoder *" in iDrive's Advanced settings; applies after a reboot. (`decoder.hw` is no longer read) |
-| `decoder.panelx`, `decoder.panely` | The box's position in Android Auto's window (default: right edge at 1259, y 96; see [Overlay placement](#overlay-placement)) |
-| `decoder.altoverlay` | "Show overlay on the left side" in Display: the trip computer box next to the phone's navigation bar, lower (the volume popup and the frame rate box stay) (read every second, see [Overlay placement](#overlay-placement)) |
 | `decoder.cpbar`, `decoder.aabar` | Pixels: the width of CarPlay's dock / Android Auto's rail, in place of the provisional 140 / 110 while they are measured ([CAR_INPUTS.md](CAR_INPUTS.md#cp-navbar-width)) |
-| `decoder.fuelscale` | Microlitres of fuel per count of CDS `engine.consumption`, x1000 (default 1000), for the box's instantaneous consumption |
-| `decoder.panelbg` | The box's background as hex RRGGBBAA (default 000000B4, translucent black; FF = opaque). Text and icons are white on a dark background and black on a light one; the 1 px outline is derived from it (lighter on dark, darker on light). Grey is exact; with a coloured one red and blue may come out swapped (not traced) |
-| `decoder.panelflip` | The box's bitmap: 1 rows reversed, 2 columns reversed, 3 both (default 0) |
-| `decoder.panelsize` | The box's size, set by "Widget size" in iDrive's Android Auto page: `full` = full width (384 px); none (the default) or `small` = 256 px (same right edge, x 1003) with two pages, page 2 with `/fs/ram3/bcl-panel-page2`; `trip` / `car` = 256 px with only that page. "Use large info overlay" in iDrive's Advanced settings writes `full` or removes it; read every second, the box changes size at once |
 | `decoder.args` | One line of extra arguments for `nbt_decoder` |
 | `decoder.bgvideo` | Keep decoding while the Android Auto / CarPlay page is not on screen. Default (since 2026-11-25): nothing is decoded then; Android Auto gets video focus NATIVE and pauses its video, `nbt_carplay` drops the iPhone's frames; back on the page both send a fresh key frame |
 | `decoder.delay` | Seconds after iDrive's `MARKER HMIReady` before the first session at boot (default 2) |
@@ -290,87 +284,33 @@ decoder. A decode time that jumps with 60 fps: the decoder is the limit.
 %CAR% "grep -e video: -e window: -e input: -e decoder: /fs/ram3/bcl-native/nbt_decoder-*.log"
 ```
 
-## Trip computer box
+## What is drawn over the picture
 
-A box at x 875, y 96, 384x167 with a "Trip computer" title line (20 px from the right edge, our own icons before the values) (rounded corners, radius 16, 12 / 8 px inner padding, DejaVu Sans 22 px, 31 px between lines) over the full-width picture, instead of iDrive's split screen:
+The volume popup and the stability notice are drawn with libnmsdk's subpicture (the trip computer box that shared it was
+removed 2027-01-02). Our own stream's video mixer blends it over every picture in `VideoRenderFrame`, in our process's
+GPU channel, with software and hardware decoding alike; the window server only gets the finished buffers. Methods 21
+`SubPictureConfigure` (an NVVA output surface the size of the stream's buffers, 1280x480), 22 `SubPicturePalette` (16
+entries Y, Cr, Cb), 23 `SubPictureFrame` (the whole surface, one byte per pixel: alpha in the high 4 bits, palette index
+in the low 4), 24 `SubPictureAbort` (hides it). If the stream's buffers are not the window's size (they would be
+scaled), or in split screen, there is no subpicture.
 
-```
-12:04        44 min        30 km      trip start, duration, distance
-7.4 L/100km           42.1 km/h      trip averages
-833 km        52 L        0.7 L/h       range, tank, instantaneous consumption: L/h stationary, L/100km from 5 km/h (counter unit a guess, `decoder.fuelscale`)
-11.5°C    E 80°    O 73°    B 85%   outside, coolant, oil, starter battery charge (CDS sensors.battery)
-```
+The stream's mixer as libnmsdk creates it takes no layer over the video (`NVVAVideoMixerCreate(..., 0)`; car
+2026-11-26: every picture failed with the subpicture on). Right after `VideoConfigure` the decoder creates the same mixer
+with 1 layer and puts it in the stream's place (`CVideo` + 0x60), the old one destroyed. If a `VideoRenderFrame` still
+fails with the subpicture in the picture, it is switched off for the rest of the program.
 
-- Data: `nbt_knob` reads iDrive's trip computer from the cluster over MOST (FBlock E0/00 at 0101: 509 averages,
-  510 trip start, 511 duration and distance; Get every 30 s, plus the cluster's updates to iDrive) into
-  `/fs/ram3/bcl-tripkombi`; the HMI plugin subscribes to CDS (`sensors.fuel`, `sensors.temperatureExterior`,
-  `engine.temperature`, `engine.consumption`, averages as fallback) into `/fs/ram3/bcl-trip`. Both RAM only.
-- Drawing: libnmsdk's subpicture (since 2026-11-26). Our own stream's video mixer blends it over every picture in
-  `VideoRenderFrame`, in our process's GPU channel, with software and hardware decoding alike; the window server only
-  gets the finished buffers. Methods 21 `SubPictureConfigure` (an NVVA output surface the size of the stream's
-  buffers, 1280x480), 22 `SubPicturePalette` (16 entries Y, Cr, Cb), 23 `SubPictureFrame` (the whole surface, one byte
-  per pixel: alpha in the high 4 bits, palette index in the low 4), 24 `SubPictureAbort` (hides it). The box is drawn
-  into that bitmap, the rest is transparent; uploaded (600 KB) only when the box's picture changed, at most once a
-  second. It shows and hides with Android Auto's window by itself. If the stream's buffers are not the window's size
-  (they would be scaled), there is no box.
-- The stream's mixer as libnmsdk creates it takes no layer over the video (`NVVAVideoMixerCreate(..., 0)`;
-  car 2026-11-26: every picture failed with the subpicture on). Right after `VideoConfigure` the decoder creates the
-  same mixer with 1 layer and puts it in the stream's place (`CVideo` + 0x60), the old one destroyed. If a
-  `VideoRenderFrame` still fails with the box in the picture, the box is switched off for the rest of the program.
-- Before (2026-11-23 to 11-26) the box was a WAL sprite in a process of its own (`nbt_decoder --panel`). It crashed the
-  head unit on 2026-11-26: `NVRM: PUSHER RESERVED CMD ERROR`, Fifo Parse Error on WalServer's GPU channel; in its
-  command ring (`NVshm_44`) a later command batch had been written into the middle of our sprite's pixel upload.
-  A video stream of its own for the box did not work either (car 2026-11-23): in the decoder's process it took over
-  Android Auto's window, in a process of its own its window never showed.
-- CDS notes (car 2026-11-23): `engine.consumption` is a 16-bit counter (CPxyVehicle InjectionVolume) that wraps at
-  65536; the box uses the difference per second, its unit (µl per count) is a guess (`decoder.fuelscale`).
-  `sensors.battery` is the IBS state of charge and often reads 255 (shown as `--%`), sometimes a real value.
-  The 12 V battery voltage is not available to iDrive: not in CDS, not in the MOST proxies, not in the Jacinto
-  system registers (GPIO only).
-- In split screen (window 800 wide): no box.
-- Short-term average speed: on / off from the cluster's overlay menu (a long roller push, `nbt_knob`, 2026-12-03;
-  until then the long push itself). On, it averages the current speed (CDS `driving.speedActual`) from that moment and
-  shows it at the end of the title line; `/fs/ram3/bcl-avgspeed-now` holds it for the menu.
-- At the start of each session the box is hidden unless "Show info overlay" is ticked in iDrive's Settings
-  (flag file `panel-at-start` in the package; default off; ticking or unticking it also shows / hides the box at
-  once). There is no other switch: in full width the box's process always runs; while
-  the box is hidden it only draws (the short-term average speed keeps counting) and sends nothing to the window
-  server.
-- `/fs/ram3/bcl-panel-off`: box hidden while it exists ("Show info overlay"; until 2026-11-28 long NAV toggled it).
-- Small box ("Widget size" in iDrive's Android Auto page, full width only, `decoder.panelsize`; user 2026-11-23):
-  Full width / Small / Trip only / Car only, each press takes the next; Small is the default. The full box is 384 px wide and its lines need it (up to 365 px
-  of text at 22 px), which brings it close to Waze's controls in full width. The paged one is 256 px wide with at most
-  two values per line: page "Trip" = start and duration, distance, average consumption, average speed; page "Vehicle" ("Car" until 2026-12-03) =
-  range and tank, instantaneous consumption, outside temperature and battery, coolant and oil. The short-term average
-  speed is at the end of the title on both pages while it runs; otherwise two dots there show the page, as Android
-  Auto shows pages (same size, the current one white, the other grey). As tall as the full box. Small: page 2 while
-  `/fs/ram3/bcl-panel-page2` exists (the cluster's overlay menu: Trip / Vehicle / Hidden / Large, see
-  [CLUSTER-LISTS.md](CLUSTER-LISTS.md); a double push until 2026-12-03, long NAV until 2026-11-28); each session starts
-  on page 1, on page 2 while `decoder.panelpage2` exists in the package (the menu's "Vehicle" keeps it); a page change
-  is drawn and uploaded at once (not waiting for the once-a-second update).
-  Trip only / Car only: one page, no dots.
+Do not draw from a process or stream of its own: a WAL sprite crashed the head unit (2026-11-26, Fifo Parse Error on
+WalServer's GPU channel), and a second video stream took over Android Auto's window or never showed (2026-11-23).
 
 ## Overlay placement
 
-Everything nbt_decoder draws over the picture (the trip computer box, the volume popup, the frame rate box) stays clear
-of the phone's navigation bar: CarPlay's dock and Android Auto's rail, which run down the driver's side
-(`/fs/ram3/bcl-drive-side`, written by native_service; see [CAR_INPUTS.md](CAR_INPUTS.md#drive-side-source)).
-2026-12-03, not car-tested.
-
-| | Default | "Alternative overlay position" (`decoder.altoverlay`, off by default) |
-|---|---|---|
-| Volume popup | at the top, in the columns beside the bar | as by default |
-| Trip computer box | the edge away from the bar (right edge as before; left edge, 21 px in, with the bar on the right) | next to the bar, 33 px into its assumed width (x 107 with CarPlay's 140 and a left bar), at y 224 |
-| Frame rate box | the top corner, past the bar's width when the bar is on that side (x 12 + the bar's width with a left bar) | as by default |
-
-"Next to the bar" is the left edge of the usable picture with the bar on the left (left-hand drive) and its right edge
-with the bar on the right. The bar's width differs: CarPlay 140 px, Android Auto 110 px, both provisional (a little
-wider than they look, so the overlays rather keep away too far; `CAR-INPUT(cp-navbar-width)` /
-`CAR-INPUT(aa-navbar-width)`), with `decoder.cpbar` / `decoder.aabar` as overrides while they are measured. The phone
-comes from `kind=` in `/fs/ram3/bcl-state` (CarPlay's width until one is known). The trip box's alternative place is
-the one the user chose in the car (2026-12-03, final: 128 px below its default height, 33 px into the bar).
-All of it is read once a second and applies at once: what is in the picture moves (log line `overlays:`).
-`decoder.panelx` / `decoder.panely` still place the box exactly.
+The volume popup stays clear of the phone's navigation bar: CarPlay's dock and Android Auto's rail, which run down the
+driver's side (`/fs/ram3/bcl-drive-side`, written by native_service; see
+[CAR_INPUTS.md](CAR_INPUTS.md#drive-side-source)). It sits at the top, centred in the columns beside the bar. The bar's
+width differs: CarPlay 140 px, Android Auto 110 px, both provisional (a little wider than they look;
+`CAR-INPUT(cp-navbar-width)` / `CAR-INPUT(aa-navbar-width)`), with `decoder.cpbar` / `decoder.aabar` as overrides while
+they are measured. The phone comes from `kind=` in `/fs/ram3/bcl-state` (CarPlay's width until one is known). All of it
+is read once a second and applies at once (log line `overlays:`).
 
 ## Volume popup
 

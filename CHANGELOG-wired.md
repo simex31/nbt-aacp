@@ -880,3 +880,13 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   Display; "Phone button shows Favourites first" is gone (1a51add1).
 - Basic cluster (KOMBI low): the track title line is not refreshed with the full cluster's list messages, and after a
   key the line is drawn again once, as upstream does (valinet ad47da27).
+
+## 2027-01-02
+
+- Removed the trip / vehicle overlay: the box nbt_decoder drew over the picture (with its short-term average speed),
+  Settings > Display "Overlay" and "Show overlay on the left side", the cluster's overlay menu on a long push of the
+  roller, nbt_knob's trip computer polling and the plugin's trip data file. It had nothing to do with CarPlay or Android
+  Auto. The volume popup and the stability notice stay, and a long push still switches between recent calls and
+  favourites while one of them is up. nbt_knob still learns the cluster's address from its FBlock E0/00 status.
+  "Reset values" removes the old setting files. Host test of the volume popup updated (compile-checked only);
+  test_overlay_menu_source_host.cpp is now test_list_source_host.cpp. Not tried in a car.

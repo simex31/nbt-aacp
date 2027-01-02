@@ -1,5 +1,5 @@
 /* Host regression test of nbt_decoder.c's volume popup: its two looks (nbt_volume_aa.h: Android Auto's, CarPlay's), day
- * and night, and the overlays under it whole again when it goes (vol_wipe / vol_restore / vol_blit).
+ * and night, and nothing left behind when it goes (vol_wipe / vol_blit), the stability notice kept on top.
  * SPDX-License-Identifier: GPL-3.0-only
  * BimmerConnect Lite: valinet's frame rate overlay cases left out (that overlay was removed here, 2026-12-24).
  *
@@ -153,7 +153,6 @@ static void reset_scene(int fw, int fh)
 {
     memset(&g_sub, 0, sizeof(g_sub));
     memset(&g_vol, 0, sizeof(g_vol));
-    memset(&g_panel, 0, sizeof(g_panel));
     memset(&g_notice, 0, sizeof(g_notice));
     memset(&g_lay, 0, sizeof(g_lay));
     memset(&g_win, 0, sizeof(g_win));
@@ -170,43 +169,11 @@ static void reset_scene(int fw, int fh)
     g_vol.read_at = 1000000000LL; /* drive vol_policy animations without touching /fs/ram3 */
 }
 
-static uint8_t box_pattern(int row, int col)
-{
-    return (uint8_t)(0xf0 | (1 + ((row * 7 + col) % 9)));
-}
-
-static void place_box(int x, int y, int w, int h)
-{
-    g_sub.x = x;
-    g_sub.y = y;
-    g_panel.w = w;
-    g_panel.h = h;
-    for (int row = 0; row < h; ++row)
-        for (int col = 0; col < w; ++col)
-            g_sub.last[row * w + col] = box_pattern(row, col);
-    g_sub.box_in = 1;
-    sub_put(x, y, w, h, g_sub.last);
-}
-
-static int box_intact(void)
-{
-    for (int row = 0; row < g_panel.h; ++row)
-        for (int col = 0; col < g_panel.w; ++col) {
-            const int fy = g_sub.y + row, fx = g_sub.x + col;
-            if (g_sub.frame[(size_t)fy * g_sub.fw + fx] != g_sub.last[row * g_panel.w + col])
-                return 0;
-        }
-    return 1;
-}
-
-static int frame_matches_layers(int with_box, int with_notice)
+static int frame_matches_layers(int with_notice)
 {
     for (int row = 0; row < g_sub.fh; ++row)
         for (int col = 0; col < g_sub.fw; ++col) {
             uint8_t expect = 0;
-            if (with_box && row >= g_sub.y && row < g_sub.y + g_panel.h &&
-                col >= g_sub.x && col < g_sub.x + g_panel.w)
-                expect = g_sub.last[(row - g_sub.y) * g_panel.w + (col - g_sub.x)];
             if (with_notice && row >= g_notice.y && row < g_notice.y + g_notice.h &&
                 col >= g_notice.x && col < g_notice.x + g_notice.w) {
                 const uint8_t np = g_notice.px[(row - g_notice.y) * g_notice.w + (col - g_notice.x)];
@@ -239,29 +206,26 @@ static int popup_x(void)
     return g.x;
 }
 
-static void test_pill_restores_trip_box(void)
+static void test_pill_slides_cleanly(void)
 {
     reset_scene(1280, 480);
     const int px = popup_x();
-    /* Place a trip box intersecting the top-left rounded corner and lower half of the pill. */
-    place_box(px - 4, VAA_TOP - 2, 24, VAA_H + 10);
+    /* The top-left rounded corner and the lower half of the pill. */
 
     const long long t0 = 1000;
     start_popup(t0, 62);
-    /* Slide-in starts at VOL_Y_START (-24), clipping negative rows while touching top of box. */
+    /* Slide-in starts at VOL_Y_START (-24), clipping negative rows. */
     vol_policy(t0);
     check("pill slide-in starts off-top and active", g_sub.vol_in && g_vol.drawn_y == VOL_Y_START);
 
     /* Reach hold position at VAA_TOP. */
     vol_policy(t0 + VOL_IN_MS);
     check("pill reaches hold target", g_sub.vol_in && g_vol.fade == 2 && g_vol.drawn_y == VAA_TOP);
-    /* Top-left corner of pill bounding box is transparent (0 in g_vol_px), so trip box shows through. */
+    /* Top-left corner of pill bounding box is transparent (0 in g_vol_px), so nothing is drawn there. */
     check("pill corner pixel is transparent", g_vol_px[0] == 0);
-    check("pill transparent corner preserves trip box underneath",
-          g_sub.frame[(size_t)VAA_TOP * g_sub.fw + px] ==
-              box_pattern(VAA_TOP - g_sub.y, px - g_sub.x));
-    /* Center of pill covers the trip box. */
-    check("pill opaque interior draws over trip box",
+    check("pill transparent corner draws nothing", g_sub.frame[(size_t)VAA_TOP * g_sub.fw + px] == 0);
+    /* Center of pill is drawn. */
+    check("pill opaque interior drawn",
           g_sub.frame[(size_t)(VAA_TOP + VAA_H / 2) * g_sub.fw + (px + 10)] ==
               g_vol_px[(VAA_H / 2) * VAA_W + 10]);
 
@@ -271,29 +235,26 @@ static void test_pill_restores_trip_box(void)
     vol_policy(leave + 140);
     check("pill sliding out moves up", g_sub.vol_in && g_vol.fade == 3 && g_vol.drawn_y < VAA_TOP);
     const int exposed_row = VAA_TOP + VAA_H - 1;
-    check("trip box row uncovered during slide-out is restored immediately",
-          g_sub.frame[(size_t)exposed_row * g_sub.fw + (px + 6)] ==
-              box_pattern(exposed_row - g_sub.y, (px + 6) - g_sub.x));
+    check("row left behind during slide-out is cleared at once", g_sub.frame[(size_t)exposed_row * g_sub.fw + (px + 6)] == 0);
 
     /* Finish dismissal. */
     vol_policy(leave + VOL_OUT_MS);
     check("pill dismissed cleanly", !g_sub.vol_in && g_vol.fade == 0);
-    check("trip box restored pixel-exact after pill dismissal", frame_matches_layers(1, 0));
+    check("nothing left after pill dismissal", frame_matches_layers(0));
 }
 
-static void test_both_layers_and_mid_animation_clear(void)
+static void test_mid_animation_clear(void)
 {
     reset_scene(800, 480);
-    place_box(popup_x() + VAA_W - 20, VAA_TOP + 10, 32, 40);
 
     const long long t0 = 3000;
     start_popup(t0, 80);
     vol_policy(t0 + VOL_IN_MS);
-    check("pill active over both layers", g_sub.vol_in);
+    check("pill active", g_sub.vol_in);
     /* layout_poll calls vol_clear() mid-hold. */
     vol_clear();
-    check("mid-animation vol_clear restores the box",
-          !g_sub.vol_in && box_intact() && frame_matches_layers(1, 0));
+    check("mid-animation vol_clear leaves nothing behind",
+          !g_sub.vol_in && frame_matches_layers(0));
 
     /* Calling vol_clear() again while inactive must not force an unnecessary upload. */
     g_sub.upload = 0;
@@ -305,7 +266,6 @@ static void test_notice_stays_on_top_across_vol_clear(void)
 {
     reset_scene(1280, 480);
     const int px = popup_x();
-    place_box(px + 20, VAA_TOP + 4, 40, 40);
 
     static uint8_t notice_buf[24 * 16];
     g_notice.x = px + 30;
@@ -326,15 +286,15 @@ static void test_notice_stays_on_top_across_vol_clear(void)
     check("notice pixel stays on top of pill",
           g_sub.frame[(size_t)(g_notice.y + 4) * g_sub.fw + (g_notice.x + 4)] == 0xf0);
 
-    /* Direct vol_clear() (as from layout_poll) restores box and keeps notice on top. */
+    /* Direct vol_clear() (as from layout_poll) keeps the notice on top. */
     vol_clear();
-    check("vol_clear restores box under notice and keeps notice on top", frame_matches_layers(1, 1));
+    check("vol_clear keeps the notice on top", frame_matches_layers(1));
 
     /* vol_put_rect with alpha15 <= 0 also wipes cleanly and keeps notice on top. */
     vol_put_rect(px, VAA_TOP, VAA_W, VAA_H, g_vol_px, 15);
     notice_on_top();
     vol_put_rect(px, VAA_TOP, VAA_W, VAA_H, g_vol_px, 0);
-    check("vol_put_rect alpha=0 restores box and keeps notice on top", !g_sub.vol_in && frame_matches_layers(1, 1));
+    check("vol_put_rect alpha=0 keeps the notice on top", !g_sub.vol_in && frame_matches_layers(1));
 }
 
 /* ---- Android Auto's look ---- */
@@ -421,30 +381,27 @@ static void test_aa_drawn_where_expected(void)
               g_vol.disp_fill >> 4 == vaa_handle(&g, 30, 40) && aa_frame_diff(&g, vaa_handle(&g, 30, 40), 0, 1) == 0);
         run_to(1700, 1700 + VOL_SHOW_MS + VOL_OUT_MS + 40);
         check("Android Auto's look gone after the hold and the slide out", !g_sub.vol_in && g_vol.fade == 0 &&
-                                                                              frame_matches_layers(0, 0));
+                                                                              frame_matches_layers(0));
     }
 }
 
-/* the wider look over the trip box: everything under it whole again when it leaves */
-static void test_aa_restores_box(void)
+/* the wider look: nothing left behind as it leaves */
+static void test_aa_slide_out(void)
 {
     aa_scene(1280, 0);
     struct vaa_geom g;
     vaa_place(&g);
-    /* a box under its left end (taller than the pill: rows it does not cover too) */
-    place_box(g.x + 2, VAA_TOP + 20, 40, 60);
     put_file(VOL_FILE, "1 20 40 0 1\n");
     run_to(1000, 1000 + VOL_IN_MS);
     const int bx = g.x + 6, by = VAA_TOP + VAA_H / 2;
-    check("Android Auto's look covers the box", g_sub.frame[(size_t)by * 1280 + bx] != box_pattern(by - g_sub.y, bx - g_sub.x) &&
-                                                  g_sub.frame[(size_t)by * 1280 + bx] != 0);
+    check("Android Auto's look drawn", g_sub.frame[(size_t)by * 1280 + bx] != 0);
     const long long leave = 1000 + VOL_IN_MS + VOL_SHOW_MS;
     run_to(1000 + VOL_IN_MS, leave + 140);
     const int row = VAA_TOP + VAA_H - 1;
-    check("Android Auto's look sliding out: the box's uncovered rows back at once",
-          g_vol.fade == 3 && g_sub.frame[(size_t)row * 1280 + bx] == box_pattern(row - g_sub.y, bx - g_sub.x));
+    check("Android Auto's look sliding out: the rows left behind cleared at once",
+          g_vol.fade == 3 && g_sub.frame[(size_t)row * 1280 + bx] == 0);
     run_to(leave + 140, leave + VOL_OUT_MS + 20);
-    check("Android Auto's look gone: the box pixel-exact", !g_sub.vol_in && frame_matches_layers(1, 0));
+    check("Android Auto's look gone: nothing left", !g_sub.vol_in && frame_matches_layers(0));
 }
 
 /* a step while it leaves brings it back down (the pill's reversal), then it holds again */
@@ -632,7 +589,7 @@ static void test_aa_light(void)
     sub_palette_make(hidden);
     put_file(NBT_DAY_NIGHT_SCHEME, "day\n");
     long long now = aa_appearance(1000, 1, 1, hidden, "Color scheme day");
-    check("day: nothing left in the picture after it", frame_matches_layers(0, 0));
+    check("day: nothing left in the picture after it", frame_matches_layers(0));
     /* day -> night -> day: the colours of each appearance from the car as it comes in */
     put_file(NBT_DAY_NIGHT_SCHEME, "night\n");
     now = aa_appearance(now + 500, 2, 0, hidden, "Color scheme night");
@@ -722,7 +679,7 @@ static void test_aa_light_shape(void)
                                                              count_index(a, n, VAA_WHITE) > 100);
 }
 
-/* the phone changes while the popup is up: it goes (no stale picture of the other look), the boxes whole */
+/* the phone changes while the popup is up: it goes (no stale picture of the other look) */
 static void test_aa_kind_flip_while_up(void)
 {
     /* the same bar width for both phones: layout_poll has nothing to move, the look still changes */
@@ -730,7 +687,6 @@ static void test_aa_kind_flip_while_up(void)
     put_file(RT_DIR "/decoder.cpbar", "110\n");
     struct vaa_geom g;
     vaa_place(&g);
-    place_box(g.x + 2, VAA_TOP + 20, 30, 60);
     put_file(VOL_FILE, "1 25 40 0 1\n");
     run_to(1000, 1000 + VOL_IN_MS);
     check("before: Android Auto's look up", g_sub.vol_in && g_vol.drawn_w == VAA_W);
@@ -738,8 +694,8 @@ static void test_aa_kind_flip_while_up(void)
     log_begin();
     layout_poll();
     const char* log = log_end();
-    check("CarPlay now: the popup out, the box whole, the overlays not moved",
-          !g_sub.vol_in && g_carplay && frame_matches_layers(1, 0) && g_lay.bar == 110 && !strstr(log, "overlays:"));
+    check("CarPlay now: the popup out, the overlays not moved",
+          !g_sub.vol_in && g_carplay && frame_matches_layers(0) && g_lay.bar == 110 && !strstr(log, "overlays:"));
     put_file(VOL_FILE, "2 26 40 0 1\n");
     run_to(1300, 1300 + VOL_IN_MS);
     vaa_place(&g);
@@ -753,14 +709,14 @@ static void test_aa_kind_flip_while_up(void)
     put_file(STATE_FILE, "state=running\nkind=carplay\n");
     layout_poll();
     check("CarPlay with its wider bar: the popup out, nothing left behind",
-          !g_sub.vol_in && g_lay.bar == CP_NAVBAR_W && frame_matches_layers(0, 0));
+          !g_sub.vol_in && g_lay.bar == CP_NAVBAR_W && frame_matches_layers(0));
     /* and back to Android Auto while it holds */
     put_file(VOL_FILE, "2 26 40 0 1\n");
     run_to(1300, 1300 + VOL_IN_MS);
     put_file(STATE_FILE, "state=running\nkind=android\n");
     layout_poll();
     check("Android Auto again: the popup out, nothing left behind", !g_sub.vol_in && !g_carplay &&
-                                                                             frame_matches_layers(0, 0));
+                                                                             frame_matches_layers(0));
     put_file(VOL_FILE, "3 27 40 0 1\n");
     run_to(1600, 1600 + VOL_IN_MS);
     vaa_place(&g);
@@ -784,7 +740,7 @@ static void test_aa_moves_with_the_bar(void)
                                                                          g.x == 413 + VAA_SHIFT &&
                                                                          aa_frame_diff(&g, vaa_handle(&g, 25, 40), 0, 1) == 0);
     run_to(1300, 1300 + VOL_SHOW_MS + VOL_OUT_MS + 40);
-    check("and gone after its life, nothing left behind", !g_sub.vol_in && frame_matches_layers(0, 0));
+    check("and gone after its life, nothing left behind", !g_sub.vol_in && frame_matches_layers(0));
     g_carplay = 1;
 }
 
@@ -854,7 +810,7 @@ static void test_carplay(void)
                 number += g_vol_px[row * g.w + col] == (VAA_SOLID | (col < fill ? VAA_PANEL : VAA_WHITE));
         check("CarPlay's number: there, dark on the white, none when muted", c[i].muted ? !number : number > 60);
         now = run_to(now, now + VOL_SHOW_MS + VOL_OUT_MS + 40);
-        check("CarPlay's look gone, nothing left behind", !g_sub.vol_in && frame_matches_layers(0, 0));
+        check("CarPlay's look gone, nothing left behind", !g_sub.vol_in && frame_matches_layers(0));
     }
     /* the six icons: no wave, one, two, three, crossed out, the handset */
     static uint8_t px[6][VAA_W * VAA_H];
@@ -935,13 +891,13 @@ int main(void)
         printf("no temporary folder\n");
         return 1;
     }
-    test_pill_restores_trip_box();
-    test_both_layers_and_mid_animation_clear();
+    test_pill_slides_cleanly();
+    test_mid_animation_clear();
     test_notice_stays_on_top_across_vol_clear();
     test_palettes();
     test_places();
     test_aa_drawn_where_expected();
-    test_aa_restores_box();
+    test_aa_slide_out();
     test_aa_reversal();
     test_aa_mute_and_call();
     test_aa_light();

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Valentin Radu. GNU GPL version 3 with the additional permission in NOTICE.md (GPLv3 parts).
-// Host test of the cluster's overlay menu and the audio source (harryberlin, discussion 319: with the radio on, a long
-// push of the steering wheel's roller opened the menu, and every turn in it changed the station too, as iDrive gets the
-// roller itself). nbt_knob.cpp runs here as it is, against a stub MOST client and a clock the test moves: the long push
-// goes in as the wheel's own messages do.
-//   g++ -std=gnu++11 -Wall -Isrc/android_auto/knob -Isrc/android_auto/knob/ref src/android_auto/knob/test_overlay_menu_source_host.cpp -o /tmp/toms && /tmp/toms
+// Host test of the cluster's lists and the audio source: a long push of the steering wheel's roller opens nothing (the
+// overlay menu it opened was removed 2027-01-02), a list of ours moves with the roller (quick turns too) and closes when
+// another source takes over, and a call seen in the car's sound connections. nbt_knob.cpp runs here as it is, against a
+// stub MOST client and a clock the test moves: the keys go in as the wheel's own messages do.
+//   g++ -std=gnu++11 -Wall -Isrc/android_auto/knob -Isrc/android_auto/knob/ref src/android_auto/knob/test_list_source_host.cpp -o /tmp/tls && /tmp/tls
 // Another version of nbt_knob.cpp: -DKNOB_SRC='"/path/to/nbt_knob.cpp"'
 #include <dirent.h>
 #include <pthread.h>
@@ -91,7 +91,14 @@ static void check(bool ok, const char* what) {
 static nbt::most::Client g_most;
 static void loop(int ms) { host::g_ms += ms; wheelLongIfNeeded(); kl::step(g_most); }
 static void longPush() { wheelValue(0xC31, 1); loop(800); wheelValue(0xC31, 0); loop(100); }
-static bool menu() { return kl::g_cur.kind == kl::kMenu; }
+static bool up() { return kl::g_cur.kind != kl::kNone; }
+// the track list as a turn or a push leaves it, with rows enough to move over
+static void openList() {
+    kl::begin(kl::kMedia, kombi::stationListInfo(), kl::kMediaMs);
+    for (int i = 0; i < 5; ++i) kl::add(kombi::stationRow("row"), "next");
+    kl::g_cur.focus = 1;
+    kl::show(g_most, "test");
+}
 static void reset(int source, bool session) {
     host::g_session = session;
     g_lastSource = source;
@@ -116,54 +123,32 @@ int main() {
 
     reset(ours, true);
     longPush();
-    check(menu() && host::g_sent > 0, "our source: a long push opens the overlay menu");
-    const unsigned was = kl::g_cur.focus;
+    check(!up() && host::g_sent == 0, "a long push opens nothing, the cluster gets nothing of ours");
+
+    openList();
+    check(up() && host::g_sent > 0, "a list of ours is up");
     wheelValue(0xC30, 0x7e);
     loop(100);
-    check(menu() && kl::g_cur.focus == was + 1, "our source: a turn moves in it");
-    longPush();
-    check(!menu(), "our source: a second long push closes it");
-
-    reset(radio, true);
-    longPush();
-    check(!menu() && host::g_sent == 0, "the radio plays: a long push opens nothing, the cluster gets nothing of ours");
-
-    reset(ours, true);
-    longPush();
-    g_lastSource = radio;
-    loop(100);
-    check(!menu(), "the radio chosen while the menu is open: it closes");
-    host::g_sent = 0;
-    loop(100);
-    check(host::g_sent == 0, "... once, and nothing more is sent");
-
-    reset(-1, true);
-    longPush();
-    check(menu(), "the source not known yet: opens, as the roller's other keys work then");
-
-    g_wheelAuxOnly = false;
-    reset(radio, true);
-    longPush();
-    check(menu(), "NBT_WHEEL_AUX_ONLY=0: opens with any source, as before");
-    g_wheelAuxOnly = true;
-
-    reset(ours, false);
-    longPush();
-    check(!menu(), "no session: opens nothing");
+    check(up() && kl::g_cur.focus == 2, "a turn moves in it");
 
     // a quick turn comes as one message with its steps (samcastello-png's F11, discussion 480: 7d, 81..83 in knob.log)
-    reset(ours, true);
-    longPush();
-    const unsigned top = kl::g_cur.focus;
     wheelValue(0xC30, 0x7c);
     loop(100);
-    check(menu() && kl::g_cur.focus == top + 3, "7c: three steps down");
+    check(up() && kl::g_cur.focus == 5, "7c: three steps down");
     wheelValue(0xC30, 0x81);
     loop(100);
-    check(menu() && kl::g_cur.focus == top + 1, "81: two steps up");
+    check(up() && kl::g_cur.focus == 3, "81: two steps up");
     wheelValue(0xC30, 0xff);
     loop(100);
-    check(menu() && kl::g_cur.focus == top + 1, "ff (the status after start): no step");
+    check(up() && kl::g_cur.focus == 3, "ff (the status after start): no step");
+
+    reset(ours, true);
+    openList();
+    g_lastSource = radio;
+    kl::g_hmiMs = host::g_ms + 1000;   // iDrive's own list came after ours
+    loop(100);
+    check(!up(), "the radio chosen while a list of ours is up: left to iDrive");
+    kl::g_hmiMs = 0;
 
     // the same car's tables: 014, 08d, 013 and 120 are in it from the start and stay
     table("00 14 00 00 8d 01 00 13 00 01 20 01 00 f3 00");

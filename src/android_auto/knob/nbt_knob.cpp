@@ -92,9 +92,8 @@
 // everything above that says AUX then means f6 (now f3), and iDrive's
 // own AUX stays factory. Without it (file media-jack) the Android Auto source is AUX, as before.
 // NAV (user 2026-11-28): iDrive's alone, like MENU (it acts on the press, so a long press cannot be ours). The play /
-// pause on NAV in Android Auto (2026-11-18), NAV bringing Android Auto to the front (2026-11-17) and long NAV cycling
-// the info overlay (2026-11-23) are gone: a long BACK brings the picture up ("Hold BACK to show"), "Show info
-// overlay" (Settings, also from OPTION's panel) shows / hides the overlay.
+// pause on NAV in Android Auto (2026-11-18) and NAV bringing Android Auto to the front (2026-11-17) are gone: a long
+// BACK brings the picture up ("Hold BACK to show").
 //
 // usage: nbt_knob --probe                 only dlopen the DSI library and resolve its symbols (no connection)
 //        nbt_knob [--seconds N] [--fifo PATH]   observe and forward (default FIFO /fs/ram3/bcl-native/input.fifo)
@@ -487,8 +486,8 @@ void pushLongIfNeeded() {   // main thread, every loop
     pushLine(nbt::AAK_HOME, 0, "PUSH (long): home");
 }
 
-// --- long roller push (main thread): the cluster's lists take it (kl: the overlay menu, or recent calls / favourites).
-// The short-term average speed it toggled until 2026-12-03 is the overlay menu's first row now.
+// --- long roller push (main thread): the cluster's lists take it (kl: recent calls <-> favourites while
+// one of them is up; nothing else).
 void wheelLongIfNeeded() {
     pthread_mutex_lock(&g_backMx);
     const bool go = g_wheelPushDown && !g_wheelPushLong && nowMs() - g_wheelPushDownMs >= g_pushLongMs;
@@ -2735,41 +2734,16 @@ void restoreSourceIfNeeded(nbt::most::Client& most) {
     }
 }
 
-// --- trip computer from the cluster (user 2026-11-23: a box over Android Auto, drawn by nbt_decoder) ---
-// iDrive's own trip computer page gets it from the cluster over MOST: HmiMain3D's CPxyKombiInterface = FBlock E0/00 at
-// 0101 (nbt_key trip, car 2026-11-23, against iDrive's page: start 12:04, 44 min, 30 km, 7.4 l/100 km, 42.1 km/h).
-// Status payloads (big endian; the first u16 was 0 in every E0 status, not traced):
-//   509 BordcomputerAverage      00 00 01bd 01a5 0043 004a 01 01: u16, speed 1 / speed 2 / consumption 1 /
-//                                consumption 2 (x0.1; 2 = the trip computer's), speed unit, consumption unit
-//   510 BordcomputerTravelStart  00 00 07ea 17 0c 04 0b: u16, year, day, hour, minute, month (start 12:04)
-//   511 BordcomputerTravelData   00 00 0000 2c 001e 0000: u16, hours (assumed: 0 here), minutes, km, s16 (not traced)
-// The cluster also sends them to iDrive's notification registrations; the route sees those copies too. A Get from our
-// own device every 30 s keeps them fresh (the cluster answers us and iDrive's registrations alike, as on the car).
-// Latest values go to /fs/ram3/bcl-tripkombi (key=value lines) whenever one changes. NBT_TRIP=0 off.
-const char* const kTripKombi = "/fs/ram3/bcl-tripkombi";
-pthread_mutex_t g_tripMx = PTHREAD_MUTEX_INITIALIZER;
-// the cluster's address: 0102 in two F25s, where 0101 is another device (T3GGS, discussion 287). Only the cluster
-// sends E0/00 Status, from the first seconds on
-volatile uint16_t g_kombi = 0x0101;
-int g_tripStartH = -1, g_tripStartM = -1, g_tripHours = -1, g_tripMin = -1, g_tripKm = -1, g_tripCons = -1, g_tripSpeed = -1;
-bool g_tripDirty = false;
-bool g_trip = true;
-long long g_tripNextGet = 0;
+volatile uint16_t g_kombi = 0x0101;   // the cluster's MOST address
 unsigned be16(const uint8_t* p) { return (unsigned)p[0] << 8 | p[1]; }
-void setTrip(int& v, int x) { if (v != x) { v = x; g_tripDirty = true; } }
-// the cluster's "no value" as -1 ("--" on the box): JayJay3071/nbt-android-auto#146 showed 65533 km and 409.3 L/100km,
-// each 3 below its field's top (km 16 bit, hours and averages 12 bit: nbt_key.cpp); nbt_decoder only refused 4095
-int kombiVal(unsigned v, unsigned noValue) { return v >= noValue ? -1 : (int)v; }
-// Check control (car 2026-12-17: a parking notice at the first reverse after a start, its ID and time in no log): iDrive
-// gets the cluster's check-control messages on this FBlock too (HmiMain3D's CPxyKombiInterface: CNewCCMessage,
-// CActiveCCMessage, ...; their fkt not traced). Every E0/00 message other than the trip computer's goes to knob.log when
-// its op and bytes differ from the last of its fkt (the copies per receiver and the repeats do not), 20 lines a boot
-// for each fkt (car 2026-12-17: with 300 for all, the clock, fkt 515 every second, had used them up 219 s after the
-// start and the first reverse at 464 s was not in the log).
+// The cluster's FBlock E0/00, its check-control messages (HmiMain3D's CPxyKombiInterface: CNewCCMessage,
+// CActiveCCMessage, ...; their fkt not traced). Each goes to knob.log when its op and bytes differ from the last of its
+// fkt, 20 lines a boot for each fkt (car 2026-12-17: with 300 for all, the clock, fkt 515 every second, had used them
+// up before the first reverse). The trip computer's fkts (509..511) are left out. Whoever sends a status is where the
+// lists go.
 uint32_t g_kombiLast[0x1000];
 uint8_t g_kombiLines[0x1000];
-
-void onTripStatus(const nbt::most::View& m, void*) {
+void onKombiStatus(const nbt::most::View& m, void*) {
     if ((m.fkt < 0x509 || m.fkt > 0x511) && g_kombiLines[m.fkt & 0xFFF] < 20) {
         uint32_t h = 2166136261u ^ m.op;
         for (size_t i = 0; i < m.len; ++i) h = (h ^ m.data[i]) * 16777619u;
@@ -2783,21 +2757,7 @@ void onTripStatus(const nbt::most::View& m, void*) {
             printf("%s\n", line);
         }
     }
-    if (m.op != 0xC) return;
-    g_kombi = m.src;
-    pthread_mutex_lock(&g_tripMx);
-    if (m.fkt == 0x509 && m.len >= 10) {
-        setTrip(g_tripSpeed, kombiVal(be16(m.data + 4), 0xFFD));
-        setTrip(g_tripCons, kombiVal(be16(m.data + 8), 0xFFD));
-    } else if (m.fkt == 0x510 && m.len >= 8) {
-        setTrip(g_tripStartH, m.data[5] < 24 ? m.data[5] : -1);
-        setTrip(g_tripStartM, m.data[6] < 60 ? m.data[6] : -1);
-    } else if (m.fkt == 0x511 && m.len >= 7) {
-        setTrip(g_tripHours, kombiVal(be16(m.data + 2), 0xFFD));
-        setTrip(g_tripMin, m.data[4] < 60 ? m.data[4] : -1);
-        setTrip(g_tripKm, kombiVal(be16(m.data + 5), 0xFFFD));
-    }
-    pthread_mutex_unlock(&g_tripMx);
+    if (m.op == 0xC) g_kombi = m.src;
 }
 
 // Volume (car trace 2026-11-27, nbt_knob --trace: knob right / left, mute, steering wheel + / -). The audio master
@@ -2933,37 +2893,6 @@ void onVolume(const nbt::most::View& m, void*) {
     if (n <= 20 || (kind && n <= 200))
         printf("[Volume] %u of %u%s (%02x %02x: %s)\n", level, max, g_muted ? ", muted" : "", m.data[0], kind,
                type == 1 ? "entertainment" : type == 2 ? "telephone" : "other");
-}
-
-void tripIfNeeded(nbt::most::Client& most) {
-    if (!g_trip || most.state() != nbt::most::kUp) return;
-    const long long now = nowMs();
-    // Poll KOMBI only while CarPlay / Android Auto is on screen, the trip overlay is enabled, and the HMI
-    // plugin is up; unconditional MOST Get polling while idle / locked can keep KOMBI and the MOST ring awake.
-    if (now >= g_tripNextGet && aaActive() && access("/fs/ram3/bcl-panel-off", F_OK) != 0 &&
-        access("/fs/ram3/bcl-hmi-down", F_OK) != 0) {
-        g_tripNextGet = now + 30000;
-        static const uint16_t fkts[] = { 0x509, 0x510, 0x511 };
-        for (size_t i = 0; i < 3; ++i) {
-            nbt::most::Msg q;
-            q.txType = 0; q.varTag = 1; q.varVal = 0;
-            q.dst = g_kombi; q.src = (uint16_t)most.deviceId(); q.fblock = 0xE0; q.inst = 0x00; q.fkt = fkts[i]; q.opType = 0x1;
-            q.hdrTag = 0xFFFFu;
-            most.send(q);
-        }
-    }
-    pthread_mutex_lock(&g_tripMx);
-    if (!g_tripDirty) { pthread_mutex_unlock(&g_tripMx); return; }
-    g_tripDirty = false;
-    char buf[200];
-    const int n = snprintf(buf, sizeof(buf), "start=%d:%02d\nhours=%d\nminutes=%d\nkm=%d\ncons=%d\nspeed=%d\n", g_tripStartH,
-                           g_tripStartM < 0 ? 0 : g_tripStartM, g_tripHours, g_tripMin, g_tripKm, g_tripCons, g_tripSpeed);
-    pthread_mutex_unlock(&g_tripMx);
-    const int fd = open("/fs/ram3/bcl-tripkombi.new", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) return;
-    const bool ok = write(fd, buf, (size_t)n) == n;
-    close(fd);
-    if (ok) rename("/fs/ram3/bcl-tripkombi.new", kTripKombi);
 }
 
 // "Listen to audio" in the menu (HMI plugin, 2026-11-27): /fs/ram3/bcl-listen -> the source to Android Auto's /
@@ -3563,9 +3492,6 @@ int probe() {
 //     action), at the latest 10 s after it. With no list open a turn skips at once (up next, down previous). As the
 //     HMI's Bluetooth audio skip list. Android Auto: turn and push are the media keys, as before (no title from
 //     Android Auto here).
-//   Overlay menu (a long push, any session, the source ours): "Start avg speed" (or the running average, a push stops
-//     it), Trip / Vehicle / Hidden / Large (the overlay's mode, marked as the radio marks its station; a push switches
-//     and keeps it for the next session), "Alt. position" (decoder.altoverlay, as the Advanced setting).
 //   A list closes 5 s after the last action (the track list and call screens: see above).
 // The HMI keeps sending its own lists for the same keys (PHONE: "Connect telephone", the roller: its media list) and
 // closes them 3-4 s later; the cluster shows the last one it got. So nbt_knob subscribes to the HMI's FBlock CA
@@ -3576,10 +3502,9 @@ int probe() {
 // ours: ours goes again 250 ms after every key then (its own comes about 100 ms after one).
 namespace {
 namespace kl {
-const char* const kRt = "/var/opt/hmi/data/rw/BimmerConnectLiteRT/";
-enum Kind { kNone, kRecents, kFavs, kRing, kDial, kCall, kEnded, kMedia, kMenu, kSongs, kSource };
+enum Kind { kNone, kRecents, kFavs, kRing, kDial, kCall, kEnded, kMedia, kSongs, kSource };
 const char* const kKindName[] = { "none", "recent calls", "favourites", "incoming call", "dialling", "call",
-                                  "call ended", "track", "overlay menu", "songs", "source" };
+                                  "call ended", "track", "songs", "source" };
 enum { kTimeoutMs = 5000, kMediaMs = 10000, kEndedMs = 3000, kMaxRows = 30, kHmiAfterMs = 40, kAgainMs = 250,
        kLateMs = 3400, kSubscribeMs = 10000, kSourceMs = 3000, kSourceOwnMs = 1200 };
 
@@ -3625,7 +3550,7 @@ void cameBack() {
     g_backMs = nowMs();
     pthread_mutex_unlock(&g_mx);
 }
-// the cluster's answers (kbasic::answerFrom): any FBlock E0 message from 0101 or an E0/00 Status from 0102, so the trip poll's every 30 s too (a 6WA
+// the cluster's answers (kbasic::answerFrom): any FBlock E0 message from 0101 or an E0/00 Status from 0102 (a 6WA
 // slow to answer the FktIDs Get still goes back to CA lists); the FktIDs status from 3002 E0/02
 void onFktIds(const nbt::most::View& m, void*) {
     const int from = kbasic::answerFrom(m.src, m.inst, m.fkt, m.op);
@@ -3691,7 +3616,6 @@ std::vector<std::string> split(const std::string& s, char c) {
 void touchFile(const char* path, const char* text) {
     if (FILE* f = fopen(path, "w")) { if (text) fputs(text, f); fclose(f); }
 }
-std::string rt(const char* name) { return std::string(kRt) + name; }
 
 void send(nbt::most::Client& most, uint16_t fkt, const std::vector<uint8_t>& d, uint32_t tx) {
     nbt::most::Msg m;
@@ -3727,7 +3651,7 @@ uint8_t newId() {
     return id;
 }
 
-// the base cluster's icon for a list (kbasic::Icon): the overlay menu keeps BMW's radio one
+// the base cluster's icon for a list (kbasic::Icon): the others keep BMW's radio one
 uint8_t basicIcon(Kind k) {
     switch (k) {
     case kMedia: case kSongs: return kbasic::kIconMedia;
@@ -4068,60 +3992,6 @@ void sourceLine(nbt::most::Client& most, long long hmi, bool heard, bool hmiClos
     show(most, "back on our source");
 }
 
-// --- overlay menu ---
-// the overlay's mode now: 0 Trip (small, page 1), 1 Vehicle (small, page 2), 2 Hidden, 3 Large (nbt_decoder's files)
-int overlayMode() {
-    if (access("/fs/ram3/bcl-panel-off", F_OK) == 0) return 2;
-    std::string s;
-    if (readText(rt("decoder.panelsize").c_str(), s) && !s.compare(0, 4, "full")) return 3;
-    return access("/fs/ram3/bcl-panel-page2", F_OK) == 0 ? 1 : 0;
-}
-// switches the overlay and keeps it for the next session: panel-at-start ("Show info overlay"), decoder.panelsize
-// ("Use large info overlay"), decoder.panelpage2 (the small box starts on its second page, nbt_decoder)
-void overlaySet(int mode) {
-    static const char* const names[] = { "Trip", "Vehicle", "Hidden", "Large" };
-    if (mode == 2) {
-        touchFile("/fs/ram3/bcl-panel-off", 0);
-        unlink(rt("panel-at-start").c_str());
-    } else {
-        if (mode == 3) touchFile(rt("decoder.panelsize").c_str(), "full\n");
-        else {
-            unlink(rt("decoder.panelsize").c_str());
-            if (mode == 1) {
-                touchFile("/fs/ram3/bcl-panel-page2", 0);
-                touchFile(rt("decoder.panelpage2").c_str(), 0);
-            } else {
-                unlink("/fs/ram3/bcl-panel-page2");
-                unlink(rt("decoder.panelpage2").c_str());
-            }
-        }
-        touchFile(rt("panel-at-start").c_str(), 0);
-        unlink("/fs/ram3/bcl-panel-off");
-    }
-    printf("[Cluster] overlay: %s (kept for the next session)\n", names[mode]);
-}
-void menuList(unsigned focus) {
-    begin(kMenu, kombi::stationListInfo(), kTimeoutMs);
-    std::string avg = "Start average";   // the texts: user 2026-12-03
-    if (access("/fs/ram3/bcl-avgspeed", F_OK) == 0) {
-        std::string v;   // nbt_decoder: the average so far, once a second ("--" before the first second)
-        readText("/fs/ram3/bcl-avgspeed-now", v);
-        v = split(v, '\n')[0];
-        char b[16] = "--";
-        if (!v.empty() && v[0] != '-') snprintf(b, sizeof(b), "%.0f", atof(v.c_str()));
-        avg = std::string("Average ") + b + " km/h";
-    }
-    add(kombi::stationRow(avg), "avg");
-    add(kombi::stationRow("Trip"), "mode 0");
-    add(kombi::stationRow("Vehicle"), "mode 1");
-    add(kombi::stationRow("Hidden"), "mode 2");
-    add(kombi::stationRow("Large"), "mode 3");
-    const bool alt = access(rt("decoder.altoverlay").c_str(), F_OK) == 0;
-    add(kombi::stationRow(alt ? "Alt. position: on" : "Alt. position: off"), "alt");
-    g_cur.active = 2 + overlayMode();
-    g_cur.focus = focus ? focus : 1;
-}
-
 // --- the steering wheel ---
 bool callNow() { return g_call.st >= 1 && g_call.st <= 5; }
 bool moveFocus(int dir) {
@@ -4139,30 +4009,6 @@ void act(nbt::most::Client& most, const std::string& a) {
     else if (a == "prev" || a == "next") skipTrack(most, a == "next");
     else if (a == "playpause") mediaKey(g_wheelPush, "CLUSTER_PLAY_PAUSE");
     else if (a == "song") songPush();
-    else if (a == "avg") {
-        const char* const file = "/fs/ram3/bcl-avgspeed";
-        if (unlink(file) == 0) printf("[Cluster] average speed off\n");
-        else {
-            char b[32];
-            snprintf(b, sizeof(b), "%lld\n", nowMs());
-            touchFile(file, b);
-            printf("[Cluster] average speed on\n");
-        }
-        menuList(g_cur.focus);
-        show(most, "average speed");
-    } else if (!a.compare(0, 5, "mode ")) {
-        overlaySet(atoi(a.c_str() + 5));
-        g_cur.active = 0;   // a new mark: 0 first, then the row, as the HMI marks a new station
-        position(most);
-        g_cur.active = 2 + overlayMode();
-        position(most);
-    } else if (a == "alt") {
-        const std::string f = rt("decoder.altoverlay");
-        if (unlink(f.c_str()) != 0) touchFile(f.c_str(), 0);
-        printf("[Cluster] alternative overlay position %s\n", access(f.c_str(), F_OK) == 0 ? "on" : "off");
-        menuList(g_cur.focus);
-        show(most, "alternative position");
-    }
 }
 // in the iPhone's call, its list closed: a push or a turn brings it back. iDrive gets the roller too and answered a turn
 // with its own track list (dontpannic88, discussion 40): ours goes over it, as the track list does (onTurn).
@@ -4215,15 +4061,7 @@ void onPush(nbt::most::Client& most) {
     mediaKey(g_wheelPush, "WHEEL_PUSH");
 }
 void onLong(nbt::most::Client& most) {
-    if (g_cur.kind == kRecents || g_cur.kind == kFavs) { phoneList(g_cur.kind == kRecents); show(most, "long push"); return; }
-    if (g_cur.kind == kRing || g_cur.kind == kDial) return;
-    if (g_cur.kind == kMenu) { close(most, "long push"); return; }
-    if (!sessionRunning()) return;
-    // another source, the radio: iDrive gets the roller too, so every turn in the menu changed its station (harryberlin,
-    // discussion 319)
-    if (!wheelAllowed("WHEEL_LONG")) return;
-    menuList(1);
-    show(most, "long push");
+    if (g_cur.kind == kRecents || g_cur.kind == kFavs) { phoneList(g_cur.kind == kRecents); show(most, "long push"); }
 }
 void onPhone(nbt::most::Client& most) {
     if ((g_cur.kind == kRecents || g_cur.kind == kFavs) && g_cur.focus && !g_cur.act[g_cur.focus - 1].empty()) {
@@ -4363,7 +4201,7 @@ void step(nbt::most::Client& most) {
     if (g_cur.kind == kNone) return;
     // the sound went to another source under our list (MODE to the radio: samcastello-png's F11, discussion 480: the track
     // list went over the radio's and its end cleared it, the roller moved in a list nobody saw)
-    const bool otherSource = (g_cur.kind == kMenu || g_cur.kind == kMedia || g_cur.kind == kSongs) && !wheelAllowed(kKindName[g_cur.kind]);
+    const bool otherSource = (g_cur.kind == kMedia || g_cur.kind == kSongs) && !wheelAllowed(kKindName[g_cur.kind]);
     if (carCall || (otherSource && hmi > g_cur.sentMs)) {   // not closed: that would clear iDrive's
         printf("[Cluster] %s left to iDrive (%s)\n", kKindName[g_cur.kind], carCall ? "a call" : "another source");
         g_cur.kind = kNone;
@@ -4567,9 +4405,8 @@ int main(int argc, char** argv) {
     g_playAux = wheelKey("NBT_PLAY_AUX", 1) != 0 && !trace;
     g_auxOpensAa = wheelKey("NBT_AUX_OPENS_AA", 1) != 0 && !trace;
     g_pushLongMs = wheelKey("NBT_PUSH_LONG_MS", 700);
-    g_trip = wheelKey("NBT_TRIP", 1) != 0 && !trace;
-    if (g_trip && !most.addRoute(0xE0, 0x00, nbt::most::kAny, nbt::most::kAny, &onTripStatus, NULL))
-        printf("[Knob] no room for the trip computer route\n");
+    if (!trace && !most.addRoute(0xE0, 0x00, nbt::most::kAny, nbt::most::kAny, &onKombiStatus, NULL))
+        printf("[Knob] no room for the cluster address route\n");
     g_callPause = wheelKey("NBT_CALL_PAUSE", 1) != 0 && !trace;
     if (!most.addRoute(0xE5, 0x0F, 0xC06, 0xC, &onE5Periodic, NULL)) printf("[Knob] no room for the HMI address route\n");
     {
@@ -4734,7 +4571,7 @@ int main(int argc, char** argv) {
         if (!trace) resumeBackIfNeeded(most);
         if (!trace) oemIfNeeded(most);
         if (!trace) tuiKeysIfNeeded(most);
-        if (!trace) { wheelLongIfNeeded(); pushLongIfNeeded(); padIfNeeded(most); tripIfNeeded(most); kl::step(most); }
+        if (!trace) { wheelLongIfNeeded(); pushLongIfNeeded(); padIfNeeded(most); kl::step(most); }
         if (!trace) promptRouteIfNeeded(most);
         if (!trace) btAudioIfNeeded(most);
         if (!trace && g_btAudio) btListAskIfNeeded(most);

@@ -1,4 +1,4 @@
-# The instrument cluster's lists (CarPlay call list, track, overlay menu)
+# The instrument cluster's lists (CarPlay call list, track)
 
 Texts: emoji and symbols the cluster shows as "?" (hearts, stars, arrows, bullets; a contact "Iubi ♥" showed as
 "Iubi ?", car 2026-12-19) are left out of every row, the gaps they leave closed; then the cluster's 25 characters
@@ -45,22 +45,14 @@ The title follows the phone's now playing, with "|| " before it while paused (no
 writes it to `/fs/ram3/bcl-nowplaying`, patches/nbt-aad-aa_session-media-title.patch; 2026-12-04, not car-tested).
 With CarPlay and a queue (below) the song's place in it stands beside the title, "Title 5/25"; a title too long for the
 row is shortened with "…" so that the place is whole.
-An Android Auto phone that has sent no title yet keeps the old keys: a turn skips, a push plays / pauses. The overlay
-menu (a long push) works with both.
+An Android Auto phone that has sent no title yet keeps the old keys: a turn skips, a push plays / pauses.
 
 **Source.** With the MODE key back to CarPlay or Android Auto from another source, where iDrive sends no list of its own
 (JoelOnTheNet's F07, discussion 495; the head-up display stayed empty): one line, "CarPlay" or "Android Auto", for 3 s. Not
 on the basic cluster, not during a call, and not where iDrive does not answer the notification request. Not car-tested.
 
-**Overlay menu.** A long push (700 ms), any session, the audio source ours:
-
-- "Start average", or while it runs "Average 87 km/h" (a push stops it; nbt_decoder computes it, as before with
-  the long push);
-- Trip, Vehicle, Hidden, Large: the overlay's mode, marked like the radio's station; a push switches it and keeps it
-  for the next session (`panel-at-start`, `decoder.panelsize`, `decoder.panelpage2`);
-- "Alt. position: on / off": the Advanced setting `decoder.altoverlay`.
-
-A long push again closes it. The overlay's second page is called "Vehicle" now (was "Car").
+A long push (700 ms) switches between recent calls and favourites while one of them is up, and does nothing else (the
+overlay menu it opened was removed 2027-01-02).
 
 **Every list but the song list** closes 5 s after the last action (the track list and the call screens: see above);
 the song list stays 10 s (the play queue below).
@@ -146,9 +138,9 @@ answer the presses of repeat, and next and previous stayed. Not seen in a car: o
   subscribes to the HMI's FBlock CA for that). The HMI's list may flash for a moment. The track and phone lists are not
   sent again after the HMI's close: they close with it. The songs come back once (above). While the HMI has never
   answered the subscription, ours is sent again 250 ms after every key of the roller instead.
-- The roller still reaches the HMI too. With the radio as the source the roller and the overlay menu are iDrive's
-  (as the media keys always were); the phone lists and call screens work with any source. Our track list, songs or overlay
-  menu still open when the source changes ends then, and iDrive's own list for the new source stays (2026-12-31).
+- The roller still reaches the HMI too. With the radio as the source the roller is iDrive's
+  (as the media keys always were); the phone lists and call screens work with any source. Our track list or songs
+  still open when the source changes ends then, and iDrive's own list for the new source stays (2026-12-31).
 - The text is cut at 25 characters, as the HMI does.
 - The cluster's font (car 2026-12-04, one symbol per list): ASCII, very likely Latin-1, and of the symbols tried
   only › ★ ☆ • ·; arrows, media signs, notes, blocks, check marks and hearts show as `?`.
@@ -210,7 +202,7 @@ The list id is the icon left of the line. Car 2026-12-26, MINI F56 with the base
 
 | List id | Icon | nbt_knob uses it for |
 |---|---|---|
-| `01`, `02`, `05` | Radio, red-orange | `02`: the overlay menu (BMW's own) |
+| `01`, `02`, `05` | Radio, red-orange | - (BMW's own) |
 | `03`, `04`, `06`, `07` | Media player, red-orange | `04`: the track list |
 | `08`, `09` | Speech bubble and handset, blue | `08`: recent calls, favourites |
 | `0A` | Speaking person, blue, in a blue frame | an incoming call |
@@ -255,7 +247,6 @@ Limits:
 | `/fs/ram3/nbt-cp-queue-wait` | the list above may not be the queue's: nbt_knob keeps it and chooses nothing |
 | `/fs/ram3/nbt-cp-song` | from nbt_knob: `index list number`, the song chosen (SetNowPlayingInformation); a number that is no longer the list's is left |
 | `/fs/ram3/nbt-cp-cmd` | from nbt_knob: `dial <number>` (InitiateCall), `end` (EndCall) |
-| `/fs/ram3/bcl-avgspeed-now` | from nbt_decoder: the running short-term average speed |
 
 What to look for in the logs: in knob.log, `[Cluster]` lines (each list shown, closed, re-sent over the HMI's, every
 push); in the CarPlay log, `identification REJECTED` / `identification again without`, `recent calls:` /

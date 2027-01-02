@@ -83,10 +83,6 @@
       <raAction id="4042"/>
       <raAction id="4049"/>
       <combinedAction id="4044"><actions><raAction id="4045"/><hmiAction id="4046" target="49"/></actions></combinedAction>
-      <raAction id="4142"/>
-      <raAction id="4149"/>
-      <combinedAction id="4144"><actions><raAction id="4145"/><hmiAction id="4146" target="74"/></actions></combinedAction>
-      <raAction id="4407"/>
       <raAction id="703"/>
       <raAction id="931"/>
       <raAction id="1111"/>
@@ -217,13 +213,9 @@
       <raListModel id="4028" modelType="Choice"/>
       <raListModel id="4041" modelType="Language"/>
       <raListModel id="4048" modelType="Choice"/>
-      <raListModel id="4141" modelType="Language"/>
-      <raListModel id="4148" modelType="Choice"/>
       <textIdModel id="6033" textId="263" preinst="false"/>
       <textIdModel id="6038" textId="268" preinst="false"/>
       <textIdModel id="6039" textId="269" preinst="false"/>
-      <raBoolModel id="4408"/>
-      <textIdModel id="6047" textId="277" preinst="false"/>
       <raBoolModel id="791"/>
       <raListModel id="4061" modelType="Language"/>
       <raListModel id="4068" modelType="Choice"/>
@@ -258,7 +250,6 @@
       <actionEvent id="4103" action="4104"/>
       <actionEvent id="4023" action="4024"/>
       <actionEvent id="4043" action="4044"/>
-      <actionEvent id="4143" action="4144"/>
       <actionEvent id="4063" action="4064"/>
       <actionEvent id="4163" action="4164"/>
     </events>
@@ -346,10 +337,6 @@
           <list id="4020" model="4021" action="4022"/>
           <!-- color-scheme: day / night (none: by the car's lights) -->
           <list id="4040" model="4041" action="4042"/>
-          <!-- nbt_decoder's trip / vehicle box: panel-at-start, decoder.panelsize, decoder.panelpage2 (as nbt_knob's overlaySet) -->
-          <list id="4140" model="4141" action="4142"/>
-          <!-- decoder.altoverlay: the box on the left, clear of the phone's navigation bar -->
-          <checkbox id="4406" action="4407" model="4408" text="Show overlay on the left side"/>
           <!-- Android Auto's DPI, 100 .. 200 in steps of 10, text by the value; a change connects the phone again -->
           <gauge action="1105" id="1104" model="1107" textModel="1106"/>
         </components>
@@ -367,11 +354,6 @@
       <hmiState id="49" parentId="66" textModel="6039" text="Suggested Appearance">
         <components>
           <list id="4047" model="4048" action="4049"/>
-        </components>
-      </hmiState>
-      <hmiState id="74" parentId="66" textModel="6047" text="Overlay">
-        <components>
-          <list id="4147" model="4148" action="4149"/>
         </components>
       </hmiState>
       <!-- Sound -->

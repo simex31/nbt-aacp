@@ -195,7 +195,7 @@ const char* const kStepFile="/fs/ram3/bcl-step";
 //     Connections (65): USB (70: the learned USB devices, a tick each = use it over USB; Manage USB devices, 73: the
 //       marked ones are forgotten with OK; this build is wired only, so there is no Wireless page), Bring session to front (46, open-on-connect), Keep phone connected (72,
 //       maintain-bt-on, from the next boot)
-//     Display (66): Layout (69), Driver side (48), Suggested Appearance (49), Overlay (74: what nbt_decoder's box shows) and
+//     Display (66): Layout (69), Driver side (48), Suggested Appearance (49), and
 //       its side, rounded corners, Android Auto DPI (a gauge, kDpi)
 //     Sound (67): Listen to CarPlay / Android Auto (828 / 791, its text by the phone: ticked while the main source is
 //       ours, nbt_knob's bcl-source vs bcl-auxsource; a push asks nbt_knob, bcl-listen, for that source and
@@ -863,23 +863,8 @@ bool onCallInfo(void*,const bmw::BasicString<unsigned short>&){
     }
     return true;
 }
-// Trip computer box (user 2026-11-23: a box over Android Auto instead of iDrive's split screen; nbt_decoder draws it).
-// CDS properties as BMW's apps read them (names from BimmerGestalt's IDriveConnectKit, all in this HmiMain3D's CDS
-// table). Car 2026-11-23: driving.averageConsumption {"averageConsumption":{"averageConsumption1":6.7,
-// "averageConsumption2":7.4,"unit":1}} (2 = the trip computer's), driving.averageSpeed (the same with averageSpeed1/2),
-// sensors.fuel {"fuel":{"range":833,"reserve":0,"tanklevel":52}}, sensors.temperatureExterior {"temperatureExterior":
-// 11.5}, engine.temperature {"temperature":{"engine":80,"oil":73}}, engine.consumption {"consumption":0}.
-// All latest values go to /fs/ram3/bcl-trip, one line "name json" each, rewritten on every change (RAM); only the
-// first value of each property goes to the plugin log. Trip start, duration and distance are not in CDS: nbt_knob
-// reads them from the cluster (/fs/ram3/bcl-tripkombi).
-// Car 2026-11-23: engine.consumption is a counter (rises at idle, wraps at 65536), not a rate: nbt_decoder turns it
-// into L/h, and with driving.speedActual into L/100 km.
-const char* const kTripNames[]={"driving.averageConsumption","driving.averageSpeed","sensors.fuel",
-    "sensors.temperatureExterior","engine.temperature","engine.consumption","driving.speedActual",
-    "sensors.battery"};
-const int kTrips=sizeof(kTripNames)/sizeof(kTripNames[0]);
-char g_trip[kTrips][160];
-bool g_tripLogged[kTrips];
+// driving.speedActual, for the car's GPS below: {"speedActual":..} as BMW's apps read it (CDS)
+char g_speed[160];
 // the number after "key": in a CDS value
 bool cdsNum(const char* t,const char* key,double* v){
     char k[32];const int n=snprintf(k,sizeof(k),"\"%s\":",key);
@@ -889,38 +874,15 @@ bool cdsNum(const char* t,const char* key,double* v){
     *v=strtod(p+n,&e);
     return e!=p+n;
 }
-// one write in place, whole for its readers, as the speed changes all the time while driving: a new file and a rename each
-// time also gave /fs/ram3 a new time stamp, and nbt_knob reads the directory again at each (flagsNew). Never shorter than
-// before (empty lines), so nothing old stays behind the text
-void tripFile(char* b,size_t n){
-    static const int fd=open("/fs/ram3/bcl-trip",O_WRONLY|O_CREAT|O_TRUNC,0644);
-    static size_t longest;
-    while(n<longest)b[n++]='\n';
-    longest=n;
-    pwrite(fd,b,n,0);
-}
-template<int I> bool onTrip(void*,const bmw::BasicString<unsigned short>& v){
-    cdsText(v,g_trip[I],sizeof(g_trip[I]));
-    if(!g_tripLogged[I]){
-        g_tripLogged[I]=true;
-        char line[220];snprintf(line,sizeof(line),"CDS %s = '%s' (first value)",kTripNames[I],g_trip[I]);
-        plog(line,0);
-    }
-    char buf[kTrips*200];size_t n=0;
-    for(int i=0;i<kTrips;++i)
-        if(g_trip[i][0])n+=snprintf(buf+n,sizeof(buf)-n,"%s %s\n",kTripNames[i],g_trip[i]);
-    tripFile(buf,n);
-    if(I==6&&g_gpsOn){   // driving.speedActual
-        double s;
-        if(cdsNum(g_trip[6],"speedActual",&s)&&vfeed::speed(g_vehicle,s,now_ms()))vehicleFile();
-    }
+bool onSpeed(void*,const bmw::BasicString<unsigned short>& v){
+    cdsText(v,g_speed,sizeof(g_speed));
+    double k;
+    if(cdsNum(g_speed,"speedActual",&k)&&vfeed::speed(g_vehicle,k,now_ms()))vehicleFile();
     return true;
 }
-bool (*const kTripFns[kTrips])(void*,const bmw::BasicString<unsigned short>&)={&onTrip<0>,&onTrip<1>,&onTrip<2>,
-    &onTrip<3>,&onTrip<4>,&onTrip<5>,&onTrip<6>,&onTrip<7>};
 // The car's GPS (Navigation's "Offer CarPlay / Android Auto data from vehicle's GPS", car-gps-on; Rainer Tok's, discussion
 // 56, 2026-12-14): only with the flag at the subscription (3 s after create; boot.sh decides NBT_CAR_GPS=1 at the same
-// boot), CDS navigation.GPSPosition and navigation.GPSExtendedInfo, with driving.speedActual from the trip computer,
+// boot), CDS navigation.GPSPosition and navigation.GPSExtendedInfo, with driving.speedActual,
 // become one line in /fs/ram3/bcl-gps at each change (gpsLine), which the Android Auto session gives the phone as the
 // car's location (aa_video_capture.cpp) and nbt_carplay the iPhone (cp_loc_feed.c; it also gets the speeds, the gear and
 // when the line was written: bcl-vehicle, vehicle_feed.hpp). Never logged. His findings, not checked here: the position comes in degrees or,
@@ -945,8 +907,8 @@ bool gpsLine(const char* pos,const char* ext,const char* speed,char* out,size_t 
 template<int I> bool onGps(void*,const bmw::BasicString<unsigned short>& v){
     cdsText(v,g_gps[I],sizeof(g_gps[I]));
     char line[96];
-    const int fd=gpsLine(g_gps[0],g_gps[1],g_trip[6]/*driving.speedActual*/,line,sizeof(line))?open("/fs/ram3/bcl-gps.new",O_WRONLY|O_CREAT|O_TRUNC,0644):-1;
-    if(fd>=0){write(fd,line,strlen(line));close(fd);rename("/fs/ram3/bcl-gps.new","/fs/ram3/bcl-gps");   // whole, as onTrip
+    const int fd=gpsLine(g_gps[0],g_gps[1],g_speed,line,sizeof(line))?open("/fs/ram3/bcl-gps.new",O_WRONLY|O_CREAT|O_TRUNC,0644):-1;
+    if(fd>=0){write(fd,line,strlen(line));close(fd);rename("/fs/ram3/bcl-gps.new","/fs/ram3/bcl-gps");   // whole
         vfeed::gps(g_vehicle,now_ms());vehicleFile();}
     return true;
 }
@@ -959,7 +921,7 @@ public:
         char t[240];
         snprintf(t,sizeof(t),"car GPS: navigation.GPSPosition %s, navigation.GPSExtendedInfo %s, driving.speedActual %s, driving.gear %s",
                  g_gps[0][0]?"available":"NOT available",g_gps[1][0]?"available":"NOT available",
-                 g_trip[6][0]?"available":"NOT available",g_gear>=0?"available":"NOT available");
+                 g_speed[0]?"available":"NOT available",g_gear>=0?"available":"NOT available");
         plog(t,0);
     }
 };
@@ -988,9 +950,9 @@ public:
         app->cdsAddPropertyChangedEventHandler(hd,0,dh);
         app->cdsAddPropertyChangedEventHandler(vn,0,dv);
         app->cdsAddPropertyChangedEventHandler(dm,0,ddm);
-        for(int i=0;i<kTrips;++i){
-            bmw::BasicString<char> t(kTripNames[i]);
-            bmw::CdsDelegate dt={app,kTripFns[i]};
+        if(g_gpsOn){
+            bmw::BasicString<char> t("driving.speedActual");
+            bmw::CdsDelegate dt={app,&onSpeed};
             app->cdsAddPropertyChangedEventHandler(t,0,dt);
         }
         for(int i=0;g_gpsOn&&i<2;++i){
@@ -1015,10 +977,7 @@ public:
         app->cdsRemovePropertyChangedEventHandler(kp);
         app->cdsRemovePropertyChangedEventHandler(hd);
         bmw::BasicString<char> vn("vehicle.VIN");app->cdsRemovePropertyChangedEventHandler(vn);
-        for(int i=0;i<kTrips;++i){
-            bmw::BasicString<char> t(kTripNames[i]);
-            app->cdsRemovePropertyChangedEventHandler(t);
-        }
+        if(g_gpsOn){bmw::BasicString<char> t("driving.speedActual");app->cdsRemovePropertyChangedEventHandler(t);}
         for(int i=0;g_gpsOn&&i<2;++i){bmw::BasicString<char> t(kGpsNames[i]);app->cdsRemovePropertyChangedEventHandler(t);}
     }
 };
@@ -1049,7 +1008,7 @@ struct PictureCell : bmw::Variant::Box {
     Box* clone() const { return new PictureCell(id); }
 };
 // the page each row with a value is on, as its menuMask bit: Connections, Display, Sound, Interaction
-const unsigned kRowPage[kChoiceCount]={kPageBit,kPageBit<<1,kPageBit<<1,kPageBit<<2,kPageBit<<1,kPageBit,kPageBit<<1,kPageBit<<3};
+const unsigned kRowPage[kChoiceCount]={kPageBit,kPageBit<<1,kPageBit<<1,kPageBit<<2,kPageBit<<1,kPageBit,kPageBit<<3};
 class Entry : public bmw::Runnable {
 public:
     BoxSlot boxSlots[kBoxCount];

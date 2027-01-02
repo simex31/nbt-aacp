@@ -129,8 +129,6 @@ reboot (**System** > **Reboot**).
 | Layout | Full screen, Split screen (a narrower picture that leaves room for iDrive's split screen) or MINI (leaves the round display's edges free). From the next connection. | Full screen |
 | Driver side | Which side the CarPlay dock and the Android Auto bar sit on. Automatic means left-hand drive for now, as the car's own side isn't read yet. From the next connection. | Automatic |
 | Suggested Appearance | Light or dark maps. Automatic follows the headlights. | Automatic |
-| Overlay | A box with trip data, vehicle data or both over the picture. | None |
-| Show overlay on the left side | Puts that box on the left, clear of the phone's navigation bar. | Off |
 | Android Auto DPI | Size of Android Auto's text and icons, 100 to 200. Changing it reconnects the phone. | 150 |
 
 **Sound**

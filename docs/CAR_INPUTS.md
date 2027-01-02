@@ -45,22 +45,18 @@ file, its name is the lead to follow (then a MOST trace or that file's contents 
 
 ## cp-navbar-width
 
-**Unknown:** how wide CarPlay's dock is in our 1280x480 picture. nbt_decoder keeps its overlays clear of it, or puts
-them right next to it with "Alternative overlay position" (`nbt_decoder.c`, `CP_NAVBAR_W`, provisional 140 px, a little
+**Unknown:** how wide CarPlay's dock is in our 1280x480 picture. nbt_decoder centres its volume popup beside it
+(`nbt_decoder.c`, `CP_NAVBAR_W`, provisional 140 px, a little
 wider than it looks so that nothing covers it). `decoder.cpbar` in the package overrides it at once (read every second).
 
 **In the car** (CarPlay on screen, parked):
 
-1. iDrive: Settings > Display > Overlay: pick the trip box; put it on the dock's side in Settings > Display: tick "Show overlay on the left
-   side" in a left-hand-drive car, leave it unticked in a right-hand-drive car (the dock runs down the driver's side, and
-   the box goes next to it only on that side, `nbt_decoder.c` panel_geometry). The trip box now sits next to the dock,
-   overlapping it by 33 px on purpose (`ALT_TRIP_INTO_BAR`), so its edge is 107 px from the driver's side.
-2. Try a width, e.g. 120 (the box moves within a second):
+1. Turn the volume knob: the popup shows at the top, centred in the columns beside the dock.
+2. Try a width, e.g. 120, and turn the knob again (read every second):
 ```
 %CAR% "echo 120 > /var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.cpbar"
 ```
-3. Repeat step 2 with other numbers until the box's edge sits 33 px inside the dock. Then the
-   log line with the places:
+3. The log line with the places:
 ```
 %CAR% "grep overlays: /fs/ram3/bcl-native/nbt_decoder-*.log"
 ```
@@ -69,8 +65,8 @@ wider than it looks so that nothing covers it). `decoder.cpbar` in the package o
 %CAR% "rm /var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.cpbar"
 ```
 
-**Send back:** the number from step 3 (and whether the dock looked the same on the home screen, in Maps and in Music),
-or a photo of the screen with the box at a known width.
+**Send back:** a photo of the screen showing the dock's edge, and whether the dock looked the same on the home screen,
+in Maps and in Music.
 
 ## aa-navbar-width
 
@@ -78,13 +74,12 @@ or a photo of the screen with the box at a known width.
 
 **In the car** (Android Auto on screen, parked):
 
-1. iDrive: Settings > Display > Overlay: pick the trip box; put it on the rail's side in Settings > Display, as in step 1 above: "Show
-   overlay on the left side" ticked in a left-hand-drive car, unticked in a right-hand-drive car.
-2. Try a width, e.g. 90:
+1. Turn the volume knob: the popup shows at the top, centred in the columns beside the rail.
+2. Try a width, e.g. 90, and turn the knob again:
 ```
 %CAR% "echo 90 > /var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.aabar"
 ```
-3. Repeat step 2 until the box's edge sits 33 px inside the rail; then:
+3. Then:
 ```
 %CAR% "grep overlays: /fs/ram3/bcl-native/nbt_decoder-*.log"
 ```
@@ -93,7 +88,7 @@ or a photo of the screen with the box at a known width.
 %CAR% "rm /var/opt/hmi/data/rw/BimmerConnectLiteRT/decoder.aabar"
 ```
 
-**Send back:** the number from step 3 (full screen display; it may differ in split screen, where there are no overlays).
+**Send back:** a photo of the screen showing the rail's edge (full screen; split screen has no popup).
 
 ## bt-sel-00-reconnect
 
