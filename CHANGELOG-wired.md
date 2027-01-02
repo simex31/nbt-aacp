@@ -888,5 +888,5 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   roller, nbt_knob's trip computer polling and the plugin's trip data file. It had nothing to do with CarPlay or Android
   Auto. The volume popup and the stability notice stay, and a long push still switches between recent calls and
   favourites while one of them is up. nbt_knob still learns the cluster's address from its FBlock E0/00 status.
-  "Reset values" removes the old setting files. Host test of the volume popup updated (compile-checked only);
+  "Reset values" removes the old setting files. Host test of the volume popup updated (164 checks pass on Windows, without sanitizers);
   test_overlay_menu_source_host.cpp is now test_list_source_host.cpp. Not tried in a car.
