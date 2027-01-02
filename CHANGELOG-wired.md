@@ -920,12 +920,14 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   question, or if the head unit's state changes between the question and the removal. Two new host tests cover the
   `--method usb` rejection and the IP-address case. Not a functional change to any install/uninstall/reboot path.
 - A batch of small fixes from the gap left since the fork, all picked from valinet's current main: the first picture
-  can be closed too without a crash (e845fcd2); with Resume playback off, CarPlay takes the phone's sound by itself
-  again on F3 instead of waiting for a fade-in (91992512); a NAV or PHONE screen with the ignition off gets its
-  picture back instead of staying blank, `KeyWatch`/`Checker`'s leave-key check factored into `leaveKey()` and
-  `stillInFront()` (b0e9e7a5); a call ending now hands AAW back only to what was already playing before the call,
-  not to whatever source table entry is free, `nbt_knob.cpp`'s `onSource()` (ba7d80a2, its wireless/Bluetooth part out
-  of scope here); two boundary tests for the navigation-prompt duck at 0% and 100%, AA and CarPlay sides (5e6aa287);
+  can be closed too without a crash (e845fcd2); with Resume playback off, the iPhone no longer grabs the sound by
+  itself on every connection, which used to cut off the radio — it now takes it only once the driver starts something
+  on the phone (91992512); a NAV or PHONE screen with the ignition off gets its picture back instead of staying blank,
+  `KeyWatch`/`Checker`'s leave-key check factored into `leaveKey()` and `stillInFront()` (b0e9e7a5); a call ending no
+  longer stays "active" just because of connections that were already in the source table before the call started
+  (samcastello-png's F11: 014, 08d, 013, 120 are always there); only a connection new since before the call now holds
+  it open, `nbt_knob.cpp`'s `onSource()` (ba7d80a2, its wireless/Bluetooth AAW part out of scope here); two boundary
+  tests for the navigation-prompt duck at 0% and 100%, AA and CarPlay sides (5e6aa287);
   `aps show -v` (BMW's own CPU budgets) added next to `pidin ttimes` in the saved diagnostic logs' overview.txt
   (aee325c9). Evaluated and **not ported**, with reasons: two Bluetooth log-persistence commits (308acd47, 94fa753f)
   touch `nbt_btlink`/`aa_bt.c`, which don't exist in this wired-only branch; the CarPlay Annex B in-place-convert
@@ -940,3 +942,13 @@ same commit. Upstream's own history stays in [CHANGELOG.md](CHANGELOG.md).
   the duck boundary checks, `installer/test_installer_guard.py` gains `aps`'s guard cases; all pass, along with the
   rest of the installer and `src/` host test suite, and `scripts/build_all.py`'s QNX build shows no new warnings.
   Nothing here is tried against a real head unit.
+- Installer redesign: a second, independent review of 7f790917 found the "Car" status window's race fix had moved
+  `check_number`'s increment before the early return for a busy/USB/quiet-window cable, instead of after it as
+  upstream has it; every 2 s poll then invalidated any probe already in flight, so once a probe (the gateway wait,
+  or an SSH port check after it) ran longer than the 2 s poll interval, its result was always discarded and the
+  status stuck on "Checking ...". Restored upstream's order. Also widened `car_status()`'s `except OSError` to
+  `except (OSError, ValueError)`, since a malformed address (e.g. a typo'd IP) can raise `UnicodeError` from the
+  socket/IDNA code, which is a `ValueError` subclass, and left the same "Checking ..." stuck for the same reason.
+  No automated test for `check_car()`/`look()` themselves (they're closures inside `run_gui()`, untested here as
+  `run_gui()` always has been); verified by reading the upstream diff and by running `run_gui()` with `car_status`
+  stubbed to a slow probe, before and after.

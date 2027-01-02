@@ -1644,7 +1644,7 @@ def car_status(args, known=None):
         port = args.port or next((p for p in SSH_PORTS if port_open(args.host, p, timeout=1.0)), None)
         if port and port_open(args.host, port, timeout=1.0):
             status.update(found=True, why=tr('car_log_ssh') % (args.host, port))
-    except OSError as exc:
+    except (OSError, ValueError) as exc:     # ValueError: a malformed address (e.g. a bad IPv4/IDNA host string)
         status['why'] = str(exc)
     return status
 
@@ -1827,11 +1827,11 @@ def run_gui(args):
     def check_car(fresh=False):
         """Is the car there. fresh: the head unit is read again; else, once known, only the gateway is asked."""
         nonlocal check_number
-        check_number += 1
         if fresh:
             show_car(None)
         if usb() or working or time.monotonic() < quiet_until or cable.locked() and not fresh:
             return
+        check_number += 1
         number, job, known = check_number, job_args('car'), car
 
         def read():
